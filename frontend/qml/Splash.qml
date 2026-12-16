@@ -110,6 +110,7 @@ Window {
                 model: 4
                 delegate: Rectangle {
                     required property int index
+                    visible: index !== 0 || !theme.edition.splashLogo
                     width: radar.width * (index + 1) / 4
                     height: width
                     radius: width / 2
@@ -252,13 +253,40 @@ Window {
                 anchors.centerIn: parent
                 color: splash.c.text
             }
-            Image {
+            // Il solo segno del radar, senza la piastrella dell'icona Windows.
+            Canvas {
                 visible: theme.edition.splashLogo
-                source: theme.edition.splashLogo ? theme.edition.logo : ""
-                sourceSize: Qt.size(96, 96)
-                width: 52; height: 52
+                width: 208; height: 208
                 anchors.centerIn: parent
-                smooth: true; mipmap: true
+                scale: 0.25
+                property color ink: splash.c.accent
+                property color hub: splash.c.text
+                onInkChanged: requestPaint()
+                onHubChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.scale(canvasSize.width / 256, canvasSize.height / 256)
+                    ctx.strokeStyle = ink
+                    ctx.lineWidth = 17
+                    ctx.beginPath()
+                    ctx.arc(128, 128, 88, -0.47, 1.65 * Math.PI)
+                    ctx.stroke()
+                    ctx.lineWidth = 12
+                    ctx.beginPath()
+                    ctx.arc(128, 128, 54, Math.PI, 1.5 * Math.PI)
+                    ctx.moveTo(128, 128)
+                    ctx.lineTo(206, 50)
+                    ctx.stroke()
+                    ctx.fillStyle = ink
+                    ctx.beginPath()
+                    ctx.arc(206, 50, 15, 0, 2 * Math.PI)
+                    ctx.fill()
+                    ctx.fillStyle = hub
+                    ctx.beginPath()
+                    ctx.arc(128, 128, 15, 0, 2 * Math.PI)
+                    ctx.fill()
+                }
             }
         }
 
