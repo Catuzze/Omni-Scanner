@@ -1,6 +1,10 @@
 # Omni-Scanner
 
-Omni-Scanner è un'applicazione per Windows 10 e 11 a 64 bit per lavorare con Modbus TCP, Modbus RTU e BACnet/IP. Include grafici, registri, simulatori e un'interfaccia in italiano e inglese.
+Omni-Scanner è uno strumento open source per i tecnici che collaudano impianti e diagnosticano problemi di comunicazione su reti **Modbus TCP, Modbus RTU e BACnet/IP**.
+
+Puoi individuare i dispositivi collegati, leggere i registri Modbus, esplorare gli oggetti BACnet e seguire l’andamento dei valori su grafici in tempo reale. I simulatori integrati ti permettono di provare una configurazione anche senza i dispositivi fisici.
+
+L’applicazione è disponibile in italiano e inglese per Windows 10 e 11 a 64 bit.
 
 Dalla versione 7.26.0 il programma è libero e non richiede attivazione. Le versioni precedenti conservano le condizioni originali.
 
