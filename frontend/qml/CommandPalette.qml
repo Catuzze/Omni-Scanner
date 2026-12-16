@@ -27,7 +27,7 @@ OriginPopup {
     modal: true
     width: 560
     padding: 0
-    background: Rectangle { radius: 14; color: cmdPalette.c.surface; border.color: cmdPalette.c.borderStrong }
+    background: GlassPanel { radius: 14; border.color: cmdPalette.c.borderStrong }
     Overlay.modal: Rectangle { color: "#99000000" }
 
     onOpened: {

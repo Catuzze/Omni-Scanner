@@ -35,7 +35,7 @@ OriginPopup {
     width: 480
     padding: 22
     closePolicy: busy ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    background: Rectangle { radius: 14; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 14; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
 
     Connections {
@@ -86,6 +86,7 @@ OriginPopup {
             Item { Layout.fillWidth: true }
             AppButton { text: qsTr("Annulla"); enabled: !dlg.busy; onClicked: dlg.close() }
             AppButton { objectName: "directWriteSubmit"; variant: "primary"; iconName: "\ue3c9"
+                        working: dlg.busy
                         text: dlg.busy ? qsTr("Scrittura…") : qsTr("Scrivi FC06"); enabled: !dlg.busy && backend.connected
                         onClicked: dlg.submit() }
         }

@@ -94,6 +94,7 @@ Item {
                     variant: "secondary"
                     iconName: "\ue8b6"
                     text: bacnet.discovering ? qsTr("Ricerca…") : qsTr("Cerca i dispositivi")
+                    working: bacnet.discovering
                     enabled: bacnet.running && !bacnet.discovering
                     onClicked: bacnet.discover()
                 }

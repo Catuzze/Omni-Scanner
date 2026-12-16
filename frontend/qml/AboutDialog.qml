@@ -9,9 +9,9 @@ OriginPopup {
     readonly property var c: theme.c
     anchors.centerIn: Overlay.overlay
     modal: true
-    width: 560
+    width: 620          // 7.29: Manuale, Termini, Cartella log e Ko-fi su una riga (IT e EN)
     padding: 26
-    background: Rectangle { radius: 16; color: about.c.surface; border.color: about.c.border }
+    background: GlassPanel { radius: 16; border.color: about.c.border }
     Overlay.modal: Rectangle { color: "#99000000" }
     // 7.17: le finestre stanno in Main.qml, che le apre anche dalla palette dei comandi
     signal openLegal()

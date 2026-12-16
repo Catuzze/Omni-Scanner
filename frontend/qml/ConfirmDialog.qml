@@ -23,7 +23,7 @@ OriginPopup {
     modal: true
     width: 460
     padding: 22
-    background: Rectangle { radius: 14; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 14; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
 
     ColumnLayout {

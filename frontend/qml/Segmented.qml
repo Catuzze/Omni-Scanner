@@ -59,20 +59,40 @@ Column {
             color: "transparent"; border.width: 2; border.color: root.c.accent
             visible: bar.activeFocus; opacity: 0.6
         }
+        // 7.29 (Tap Pill Glide): una sola pillola di vetro che scivola sotto la scelta
+        // (posizione e larghezza), invece del segmento che cambia colore sul posto
+        GlassPill {
+            id: pill
+            objectName: "segmentedPill"
+            readonly property int activeIndex: root.options.indexOf(root.current)
+            readonly property Item target: segments.count, activeIndex >= 0 ? segments.itemAt(activeIndex) : null
+            property bool settled: false
+            visible: target !== null
+            raised: true
+            radius: 6
+            height: 26
+            y: (bar.height - height) / 2
+            x: target ? row.x + target.x : row.x
+            width: target ? target.width : 0
+            Behavior on x { enabled: pill.settled; NumberAnimation { duration: theme.reduceMotion ? 0 : 180; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: pill.settled; NumberAnimation { duration: theme.reduceMotion ? 0 : 180; easing.type: Easing.OutCubic } }
+            Component.onCompleted: Qt.callLater(function() { pill.settled = true })
+        }
         Row {
             id: row
             x: 3; anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Repeater {
+                id: segments
                 model: root.options
                 delegate: Rectangle {
                     readonly property bool active: modelData === root.current
                     width: root.segmentWidth > 0 ? root.segmentWidth : label.implicitWidth + 22
                     height: 26
                     radius: 6
-                    color: active ? root.c.surface : area.containsMouse ? root.c.hover : "transparent"
-                    border.width: active ? 1 : 0
-                    border.color: root.c.border
+                    color: !active && area.containsMouse ? root.c.hover : "transparent"
+                    scale: area.pressed ? 0.96 : 1
+                    Behavior on scale { NumberAnimation { duration: theme.reduceMotion ? 0 : 90 } }
                     Accessible.role: Accessible.PageTab
                     Accessible.name: label.text
                     Accessible.checkable: true

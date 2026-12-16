@@ -52,7 +52,7 @@ OriginPopup {
     closePolicy: busy ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
     width: 480
     padding: 22
-    background: Rectangle { radius: 14; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 14; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
 
     Connections {

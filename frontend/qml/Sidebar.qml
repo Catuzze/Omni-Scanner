@@ -60,26 +60,8 @@ Rectangle {
     Timer { id: openTimer; objectName: "sidebarOpenTimer"; interval: 300; onTriggered: root.hoverOpen = true }
     Timer { id: closeTimer; interval: 250; onTriggered: root.hoverOpen = false }
 
-    // Lightweight layered highlights also work with the software renderer.
-    component GlassSelection: Rectangle {
-        id: glass
-        property bool raised: false
-        radius: height / 2
-        border.color: raised ? (theme.dark ? "#667be3dc" : "#7057a69f")
-                             : (theme.dark ? "#3949cfc5" : "#414caaa2")
-        gradient: Gradient {
-            GradientStop { position: 0; color: Qt.tint(root.c.selection, glass.raised ?
-                            (theme.dark ? "#3461dad1" : "#acffffff") : (theme.dark ? "#1461dad1" : "#55ffffff")) }
-            GradientStop { position: 1; color: root.c.selection }
-        }
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            color: "transparent"
-            radius: parent.radius - 1
-            border.color: theme.dark ? (glass.raised ? "#1dffffff" : "#09ffffff") : "#99ffffff"
-        }
-    }
+    // 7.29: la pillola di vetro e' GlassPill.qml, la stessa dei controlli a segmenti e dei filtri
+    component GlassSelection: GlassPill {}
     component FooterButton: Rectangle {
         id: footerItem
         property string what: ""

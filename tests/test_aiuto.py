@@ -280,7 +280,10 @@ def test_informazioni_chiudi_nell_angolo(qt_app, tmp_path, monkeypatch):
             top_right = close.mapToScene(QPointF(close.width(), 0))
             return corner.x() - top_right.x(), top_right.y() - corner.y()
 
-        about.setProperty("height", 360)
+        # 7.29: QQmlProperty.write toglie il binding dell'altezza; con setProperty il binding restava e,
+        # al primo cambio dell'Overlay, Informazioni tornava alta quanto il contenuto (non scorreva piu')
+        from PySide6.QtQml import QQmlProperty
+        QQmlProperty.write(about, "height", 360)
         assert wait_for(lambda: all(0 <= g <= 16 for g in gaps())), gaps()
         before = close.mapToScene(QPointF(0, 0))
         scroll = win.findChild(QObject, "aboutScroll")

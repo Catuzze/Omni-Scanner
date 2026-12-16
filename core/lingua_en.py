@@ -2315,6 +2315,10 @@ EN = {
     # ---- frontend/qml/ComingSoonPage.qml
     # ---- frontend/qml/CommandPalette.qml
     "Cerca un comando…": "Search for a command…",
+    "Cerca nel log": "Search the log",
+    "Oggetti dei dispositivi": "Device objects",
+    "Raggruppati per tipo": "Grouped by type",
+    "Elenco unico": "Single list",
     "Frecce per scegliere   ·   Invio per eseguire   ·   Esc per chiudere": "Arrows to choose   ·   Enter to run   ·   Esc to close",
     # ---- frontend/qml/ConfirmDialog.qml
     "Conferma": "Confirm",

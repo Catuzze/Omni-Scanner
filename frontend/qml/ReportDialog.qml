@@ -20,7 +20,7 @@ OriginPopup {
     width: Math.min(520, (Overlay.overlay ? Overlay.overlay.width : 600) - 40)
     height: Math.min(implicitHeight, (Overlay.overlay ? Overlay.overlay.height : 700) - 40)
     padding: 22
-    background: Rectangle { radius: 16; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 16; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#99000000" }
     onAboutToShow: { dlg.aiuto.resetReport(); description.text = "" }
     onOpened: description.forceActiveFocus()

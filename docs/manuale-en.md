@@ -87,7 +87,7 @@ Frozen readings. Check whether Pause is active, the Monitor has stopped or the s
 Unexpected values. Compare raw data, addressing, type, byte order, scale and unit. Repeat the comparison with a known reference value.
 If the local PDF is missing, the app tries to open the guide online. Find the installed version under Releases and download Omni-Scanner-EN.pdf from Assets.
 ## Logs and reports
-Press F1 and open Log folder. Each day has its own file. Compare the time of the incident with session activity and error messages.
+Press F1 and open Log folder. Each day has its own file. Compare the time of the incident with session activity and error messages. In the log at the bottom, Search the log shows only messages containing your text; Esc clears it.
 Select Report a problem, describe the steps and create the ZIP on your Desktop. The app does not send it. Inspect the contents and remove personal data, addresses, credentials and client references before sharing excerpts.
 For issues reproducible in Demo use github.com/Catuzze/Omni-Scanner/issues. For confidential information see SECURITY.md in the project.
 ## Updates and licenses

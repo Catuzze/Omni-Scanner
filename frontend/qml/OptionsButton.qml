@@ -55,7 +55,7 @@ AppButton {
         // il clic sul pulsante lo chiude da se' (onClicked): con CloseOnPressOutside si
         // richiuderebbe e riaprirebbe subito
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-        background: Rectangle { radius: 12; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 12; border.color: root.c.border }
 
         contentItem: Flickable {
             id: viewport

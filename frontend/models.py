@@ -169,12 +169,14 @@ class LevelFilter(QSortFilterProxyModel):
 
     levelChanged = Signal()
     sourceChanged = Signal()
+    textChanged = Signal()
     countChanged = Signal()
 
     def __init__(self, source, parent=None):
         super().__init__(parent)
         self._level = ""
         self._source = ""
+        self._text = ""
         self.setSourceModel(source)
         for sig in (self.rowsInserted, self.rowsRemoved, self.modelReset, self.layoutChanged):
             sig.connect(self.countChanged)
@@ -203,6 +205,21 @@ class LevelFilter(QSortFilterProxyModel):
             self.sourceChanged.emit()
             self.countChanged.emit()
 
+    # 7.29: testo da cercare nei messaggi (senza maiuscole/minuscole; "" = tutti); non si salva,
+    # come gli altri filtri di una ricerca
+    @Property(str, notify=textChanged)
+    def text(self):
+        return self._text
+
+    @text.setter
+    def text(self, value):
+        value = str(value or "").strip().casefold()
+        if value != self._text:
+            self._text = value
+            self.invalidateFilter()
+            self.textChanged.emit()
+            self.countChanged.emit()
+
     @Property(int, notify=countChanged)
     def count(self):
         return self.rowCount()
@@ -210,6 +227,8 @@ class LevelFilter(QSortFilterProxyModel):
     def filterAcceptsRow(self, row, parent):
         item = self.sourceModel().items[row]
         if self._level and item.get("level") != self._level:
+            return False
+        if self._text and self._text not in str(item.get("message", "")).casefold():
             return False
         return not self._source or item.get("source", "modbus") in (self._source, "app")
 

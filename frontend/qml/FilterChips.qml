@@ -40,22 +40,44 @@ Item {
         else if (event.key === Qt.Key_End) { step(options.length); event.accepted = true }
     }
 
+    // 7.29 (Tap Pill Glide): la pillola di vetro scivola sotto il filtro scelto
+    GlassPill {
+        id: pill
+        objectName: "filterPill"
+        readonly property Item target: {
+            chips.count
+            for (var k = 0; k < root.options.length; k++)
+                if (root.options[k][0] === root.current) return chips.itemAt(k)
+            return null
+        }
+        property bool settled: false
+        visible: target !== null
+        height: 24
+        x: target ? target.x : 0
+        width: target ? target.width : 0
+        Behavior on x { enabled: pill.settled; NumberAnimation { duration: theme.reduceMotion ? 0 : 170; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: pill.settled; NumberAnimation { duration: theme.reduceMotion ? 0 : 170; easing.type: Easing.OutCubic } }
+        Component.onCompleted: Qt.callLater(function() { pill.settled = true })
+    }
     Row {
         id: row
         spacing: 4
         Repeater {
+            id: chips
             model: root.options
             delegate: Rectangle {
                 readonly property bool active: root.current === modelData[0]
                 height: 24; radius: 12
                 width: chip.width + 20
-                color: active ? root.c.accentSoft : chipArea.containsMouse ? root.c.hover : "transparent"
+                color: !active && chipArea.containsMouse ? root.c.hover : "transparent"
+                scale: chipArea.pressed ? 0.95 : 1
+                Behavior on scale { NumberAnimation { duration: theme.reduceMotion ? 0 : 90 } }
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData[1]
                 Accessible.checkable: true
                 Accessible.checked: active
                 Text { id: chip; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: 12; font.weight: Font.Medium
-                       color: active ? root.c.accent : root.c.textMuted }
+                       color: active ? root.c.text : root.c.textMuted }
                 MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: root.picked(modelData[0]) }
             }

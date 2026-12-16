@@ -146,7 +146,7 @@ Item {
         modal: true
         width: 440
         padding: 22
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
         ColumnLayout {
             width: parent.width

@@ -53,6 +53,7 @@ Item {
                 panelWidth: 384
                 changed: bacnet.fields.treeGroup !== "network" || bacnet.fields.treeSort !== "instance"
                          || bacnet.fields.treeStatus !== "all" || bacnet.fields.treeOrder !== "asc"
+                         || bacnet.fields.treeObjects !== "type"
                 GridLayout {
                     columns: 2
                     columnSpacing: 12
@@ -93,6 +94,15 @@ Item {
                         value: bacnet.fields.treeOrder
                         onActivated: function(value) { bacnet.setField("treeOrder", value) }
                     }
+                    AppCombo {
+                        objectName: "treeObjects"
+                        label: qsTr("Oggetti dei dispositivi")
+                        fieldWidth: 168
+                        model: bacnet.treeChoices.treeObjects
+                        labels: [qsTr("Raggruppati per tipo"), qsTr("Elenco unico")]
+                        value: bacnet.fields.treeObjects
+                        onActivated: function(value) { bacnet.setField("treeObjects", value) }
+                    }
                 }
                 AppButton {
                     text: qsTr("Ripristina vista")
@@ -103,6 +113,7 @@ Item {
                         bacnet.setField("treeGroup", "network")
                         bacnet.setField("treeSort", "instance")
                         bacnet.setField("treeOrder", "asc")
+                        bacnet.setField("treeObjects", "type")
                     }
                 }
             }
@@ -271,6 +282,7 @@ Item {
                             visible: bacnet.running && bacnet.devices.count === 0
                             variant: "primary"; iconName: ""; text: qsTr("Cerca dispositivi")
                             enabled: !bacnet.discovering
+                            working: bacnet.discovering
                             onClicked: root.discover()
                         }
                     }
@@ -388,7 +400,7 @@ Item {
         padding: 18
         modal: false
         focus: true
-        background: Rectangle { radius: 12; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 12; border.color: root.c.border }
         ColumnLayout {
             width: parent.width
             spacing: 12
@@ -451,6 +463,7 @@ Item {
                 AppButton {
                     compact: true; variant: "primary"; iconName: ""; text: qsTr("Cerca")
                     enabled: bacnet.running && !bacnet.discovering
+                    working: bacnet.discovering
                     onClicked: { whoPopup.close(); root.discover() }
                 }
             }

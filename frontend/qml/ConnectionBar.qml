@@ -162,7 +162,7 @@ Rectangle {
                         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
                         y: parent.height + 6
                         padding: 16
-                        background: Rectangle { radius: 10; color: root.c.surface; border.color: root.c.border }
+                        background: GlassPanel { radius: 10; border.color: root.c.border }
                         Column {
                             spacing: 12
                             Text { text: qsTr("Parametri seriali"); color: root.c.text; font.pixelSize: 13; font.weight: Font.DemiBold }
