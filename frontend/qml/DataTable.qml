@@ -25,6 +25,8 @@ Item {
     property var columnChoices: null
     property var shownChoices: []
     signal columnChoiceToggled(string role, bool visible)
+    property var rowOffline: null
+    property var rowWarning: null   // testo di stato anche senza colore
     property var rowNote: function(row) { return row.errorDetail || row.error || row.detail || "" }
 
     // ordinamento: per ruolo, solo in questa sessione; "" = l'ordine del modello
@@ -351,14 +353,24 @@ Item {
             // la riga del modello (con la tabella ordinata non e' index)
             readonly property int sourceRow: root.sorted ? (sorter.revision, sorter.sourceRow(index)) : index
             readonly property bool selected: sourceRow === root.currentRow
+            readonly property bool offline: root.rowOffline ? root.rowOffline(model) : false
+            readonly property string warning: root.rowWarning ? root.rowWarning(model) : ""
             width: list.contentWidth
             height: root.rowHeight
             color: selected ? root.c.selection
+                 : offline ? root.c.warningSoft : warning ? root.c.dangerSoft
                  : area.containsMouse ? root.c.hover
                  // i gruppi (registri di un valore a 32 o 64 bit) hanno senso solo nell'ordine del modello
                  : root.groupRole.length && !root.sorted ? ((model[root.groupRole] % 2) ? root.c.groupA : root.c.groupB)
                  : (index % 2 ? root.c.rowAlt : "transparent")
             Rectangle { visible: rowItem.selected; width: 3; height: parent.height; color: root.c.accent }
+            Icon {
+                visible: !!rowItem.warning
+                name: rowItem.offline ? "\ue16f" : "\ue002"; size: 14
+                color: rowItem.offline ? root.c.warning : root.c.danger
+                x: 6; anchors.verticalCenter: parent.verticalCenter
+                Accessible.name: rowItem.warning
+            }
 
             Row {
                 x: 4
@@ -384,8 +396,8 @@ Item {
                         font.weight: modelData.strong ? Font.DemiBold : Font.Normal
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
-                        leftPadding: 8
-                        rightPadding: 8
+                        leftPadding: index === 0 && rowItem.warning ? 19 : 8
+                        rightPadding: index === 0 && rowItem.warning ? 5 : 8
                         elide: Text.ElideRight
                         Rectangle {
                             visible: cellText.index < root.visibleColumns.length - 1
@@ -451,7 +463,8 @@ Item {
         }
     }
     FocusRing { anchors.fill: list; shown: list.activeFocus; radius: 6 }
-    onCurrentRowChanged: {
+    onCurrentRowChanged: revealCurrentRow()
+    function revealCurrentRow() {
         var row = viewRow(currentRow)
         if (row >= 0) list.positionViewAtIndex(row, ListView.Contain)
     }

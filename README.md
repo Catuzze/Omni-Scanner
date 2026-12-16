@@ -1,5 +1,7 @@
 # Omni-Scanner
 
+[English](README.en.md) · [Manuale italiano](docs/manuale-it.md) · [User guide](docs/manuale-en.md) · [Novità](CHANGELOG.md)
+
 **Diagnostica e collaudo di impianti Modbus TCP, Modbus RTU e BACnet/IP per i tecnici dell’automazione.**
 
 Con Omni-Scanner puoi verificare quali dispositivi rispondono, interpretare i dati di un contatore, seguire una temperatura nel tempo e capire perché una comunicazione si interrompe. La modalità **Demo** permette di provare l’interfaccia con dispositivi simulati, anche senza collegarsi a un impianto.
@@ -26,7 +28,7 @@ La **Panoramica** riunisce lo stato delle connessioni, gli allarmi da confermare
 
 ## Modbus TCP e RTU
 
-Un contatore può restituire due registri consecutivi per una sola misura. In **Lettura registri** puoi confrontare il dato grezzo con il valore interpretato e vedere come cambia il risultato nei quattro ordini dei byte. Nella schermata, i primi due registri della Demo restituiscono circa **231,11** con il formato FLOAT32 e l’ordine ABCD.
+Un contatore può restituire due registri consecutivi per una sola misura. In **Lettura registri** puoi confrontare il dato grezzo con il valore interpretato e vedere come cambia il risultato nei quattro ordini dei byte. Nella schermata, i primi due registri della Demo restituiscono circa **230,75** con il formato FLOAT32 e l’ordine ABCD.
 
 ![Lettura Modbus in tema scuro con registri grezzi, valori FLOAT32 e confronto degli ordini dei byte](docs/img/modbus.png)
 
@@ -50,6 +52,8 @@ La sezione **Rete** riunisce gli host rilevati e le attività della sessione. **
 2. Esegui l’installer e segui le istruzioni. Il programma non richiede attivazione.
 3. Per una prima prova, seleziona **Modbus**, attiva **Demo** e premi **Connetti**. Apri **Lettura registri** e premi **Leggi** per visualizzare i valori simulati.
 
+Dalla 7.28 premi **F1 → Manuale** per aprire il PDF nella lingua attiva. In **Assets** trovi anche i manuali in Word. Per lavorare offline salva una copia sul PC.
+
 Ogni [release](https://github.com/Catuzze/Omni-Scanner/releases) include l’impronta SHA-256 dell’installer e i sorgenti corrispondenti in `source.zip`.
 
 ## Sostieni Omni-Scanner
@@ -70,6 +74,8 @@ python main_qt.py
 ```
 
 Per verificare le schermate legali e la configurazione usa `python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py`. Per creare l'installer installa Inno Setup 6 ed esegui `.\build.bat`. Il risultato si trova in `installer`. Il workflow Windows genera un artefatto su avvio manuale e pubblica una release per i tag v corrispondenti a VERSION.
+
+Per [rigenerare i manuali](docs/README.md) usa Python e LibreOffice.
 
 ## Licenza
 

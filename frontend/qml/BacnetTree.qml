@@ -18,6 +18,25 @@ Rectangle {
     radius: 16
     border.color: c.cardBorder
 
+    property var beforeLeaving: function(action) { action() }
+    function choose(index, menu, expand) {
+        // Il modello può cambiare durante la conferma. Ricerca per id prima di agire.
+        var key = rowAt(index).id
+        beforeLeaving(function() {
+            var current = rowAt(index)
+            if (!current || current.id !== key) {
+                for (var i = 0; i < bacnet.explorer.count; i++) {
+                    current = rowAt(i)
+                    if (current.id === key) break
+                }
+                if (!current || current.id !== key) return
+            }
+            bacnet.selectNode(key)
+            if (menu) root.openMenu(current)
+            else if (expand && current.expandable && !current.expanded && current.kind !== "device")
+                bacnet.setNodeOpen(key, true)
+        })
+    }
     function selectable(r) { return r && r.kind !== "info" && r.kind !== "error" && r.kind !== undefined }
     function rowAt(i) { return i >= 0 && i < bacnet.explorer.count ? bacnet.explorer.get(i) : null }
     function move(step) {
@@ -26,7 +45,7 @@ Rectangle {
         if (i < 0) i = step > 0 ? -1 : n
         for (var k = i + step; k >= 0 && k < n; k += step) {
             var r = rowAt(k)
-            if (selectable(r)) { bacnet.selectNode(r.id); return }
+            if (selectable(r)) { root.choose(k, false, false); return }
         }
     }
     function parentIndex(i) {
@@ -164,7 +183,7 @@ Rectangle {
             Keys.onLeftPressed: {
                 var r = root.rowAt(bacnet.selectedRow)
                 if (r && r.expandable && r.expanded) bacnet.setNodeOpen(r.id, false)
-                else { var p = root.rowAt(root.parentIndex(bacnet.selectedRow)); if (p) bacnet.selectNode(p.id) }
+                else { var p = root.parentIndex(bacnet.selectedRow); if (p >= 0) root.choose(p, false, false) }
             }
             Keys.onReturnPressed: { var r = root.rowAt(bacnet.selectedRow); if (r && r.expandable) bacnet.toggleNode(r.id) }
             Keys.onSpacePressed: { var r = root.rowAt(bacnet.selectedRow); if (r && r.expandable) bacnet.toggleNode(r.id) }
@@ -197,13 +216,12 @@ Rectangle {
                         if (rowItem.isMessage) return
                         var m = rowItem.model
                         if (mouse.button === Qt.RightButton) {
-                            if (!rowItem.selected) bacnet.selectNode(m.id)
-                            root.openMenu(bacnet.explorer.get(rowItem.index))
+                            if (!rowItem.selected) root.choose(rowItem.index, true, false)
+                            else root.openMenu(bacnet.explorer.get(rowItem.index))
                             return
                         }
                         if (!rowItem.selected) {
-                            bacnet.selectNode(m.id)
-                            if (m.expandable && !m.expanded && m.kind !== "device") bacnet.setNodeOpen(m.id, true)
+                            root.choose(rowItem.index, false, true)
                         } else if (m.expandable) {
                             bacnet.toggleNode(m.id)
                         }

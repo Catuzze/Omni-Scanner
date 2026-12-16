@@ -74,6 +74,7 @@ Item {
 
             BacnetTree {
                 id: tree
+                beforeLeaving: function(action) { detailView.beforeLeaving(action) }
                 visible: !root.treeHidden
                 Layout.preferredWidth: root.treeWidth
                 Layout.fillHeight: true
@@ -287,6 +288,7 @@ Item {
                 }
 
                 BacnetObjectView {
+                    id: detailView
                     toast: root.toast
                 }
             }

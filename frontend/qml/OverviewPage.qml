@@ -26,6 +26,8 @@ Flickable {
     ]
     readonly property var issues: {
         var rows = []
+        if (backend.monitorAlertCount > 0)
+            rows.push({text: qsTr("Monitor Modbus · %1 fuori soglia").arg(backend.monitorAlertCount), page: 3})
         if (backend.connectionError) rows.push({text: backend.connectionError, page: 1})
         if (bacnet.error) rows.push({text: bacnet.error, page: pageTools})
         if (bacnet.foreignTone === "warning" || bacnet.foreignTone === "danger") rows.push({text: bacnet.foreignStatus + " · " + bacnet.foreignDetail, page: pageTools})
@@ -63,6 +65,7 @@ Flickable {
             rowSpacing: 16
             OverviewSection {
                 objectName: "overviewModbus"
+                symbol: "\uf04e"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 title: qsTr("Modbus")
@@ -74,12 +77,15 @@ Flickable {
                     {label: qsTr("Dispositivi trovati"), value: backend.devices.count},
                     // 7.21: una riga per uno (prima "Lettura / Monitor: Ferma / Fermo")
                     {label: qsTr("Lettura continua"), value: backend.readerRunning ? qsTr("Attiva") : qsTr("Ferma", "stato"), tone: backend.readerRunning ? "success" : ""},
-                    {label: qsTr("Monitor"), value: backend.monitorRunning ? qsTr("Attivo") : qsTr("Fermo"), tone: backend.monitorRunning ? "success" : ""}
+                    {label: qsTr("Monitor"), value: backend.monitorAlertCount ? qsTr("%1 fuori soglia").arg(backend.monitorAlertCount)
+                                                              : backend.monitorRunning ? qsTr("Attivo") : qsTr("Fermo"),
+                     tone: backend.monitorAlertCount ? "danger" : backend.monitorRunning ? "success" : ""}
                 ]
                 onOpenSection: root.openSection("modbus")
             }
             OverviewSection {
                 objectName: "overviewBacnet"
+                symbol: "\ue97a"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 title: qsTr("BACnet")
@@ -100,6 +106,7 @@ Flickable {
             }
             OverviewSection {
                 objectName: "overviewNetwork"
+                symbol: "\ue1b8"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 title: qsTr("Rete")
@@ -221,7 +228,7 @@ Flickable {
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 2
                                 Text { Layout.fillWidth: true; text: modelData.name; color: root.c.text; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.detail; color: root.c.textMuted; font.pixelSize: 11; elide: Text.ElideRight }
+                                Text { Layout.fillWidth: true; text: modelData.detail; color: root.c.textMuted; font.pixelSize: 12; elide: Text.ElideRight }
                             }
                             Pill { text: modelData.section === "modbus" ? "Modbus" : modelData.section === "bacnet" ? "BACnet" : qsTr("Rete"); tone: modelData.tone === "error" ? "danger" : modelData.tone }
                             Icon { name: "\ue5c8"; size: 16; color: root.c.textFaint }

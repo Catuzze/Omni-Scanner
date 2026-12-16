@@ -296,3 +296,14 @@ def test_informazioni_chiudi_nell_angolo(qt_app, tmp_path, monkeypatch):
         QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         backend.shutdown()
         QCoreApplication.processEvents()
+
+
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_manual_language(lang, monkeypatch):
+    from frontend import aiuto
+    opened = []
+    monkeypatch.setattr(aiuto, "language", lambda: lang)
+    model = aiuto.HelpModel(lambda *args: None, None, None, opened.append, lambda: updates.RELEASES_REPO)
+    assert model.manualAvailable
+    model.openManual()
+    assert opened == [updates.manual_url(name=f"Omni-Scanner-{lang.upper()}.pdf")]

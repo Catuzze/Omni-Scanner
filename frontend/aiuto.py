@@ -50,7 +50,10 @@ class HelpModel(ViewModel):
 
     @Slot()
     def openManual(self):
-        url = updates.manual_url(self._repo())
+        name = updates.MANUAL
+        if language() == "en" and name.endswith("-IT.pdf"):
+            name = name[:-7] + "-EN.pdf"
+        url = updates.manual_url(self._repo(), name)
         if not url:
             self.log(tr("Il manuale non è disponibile per questa edizione."), "warning")
             return

@@ -46,6 +46,14 @@ Rectangle {
     radius: 16
     border.color: c.cardBorder
 
+    readonly property var editor: weekLoader.item || calendarLoader.item
+    function beforeLeaving(action) {
+        if (editor && editor.dirty)
+            discard.ask(qsTr("Modifiche non scritte"), qsTr("Se cambi selezione perderai le modifiche a %1.").arg(key),
+                        qsTr("Scarta modifiche"), action)
+        else action()
+    }
+    ConfirmDialog { id: discard; objectName: "scheduleDiscard" }
     function stateText(v) {
         if (isBinary && (v === "active" || v === "inactive")) return binaryTexts[v === "active" ? 1 : 0]
         if (isMulti) { var n = parseInt(v); if (n >= 1 && n <= states.length) return states[n - 1] }
@@ -177,7 +185,10 @@ Rectangle {
                 visible: root.tabs.length > 1
                 options: root.tabs
                 current: root.tab
-                onPicked: function(v) { root.tab = v; root.preferProps = v === "Proprietà" }
+                onPicked: function(v) {
+                    current = Qt.binding(function() { return root.tab })
+                    if (v !== root.tab) root.beforeLeaving(function() { root.tab = v; root.preferProps = v === "Proprietà" })
+                }
             }
             Item { Layout.fillWidth: true }
             AppButton {
@@ -551,10 +562,12 @@ Rectangle {
             }
             // ------------------------------------------------------------ orario e calendario
             Loader {
+                id: weekLoader
                 active: root.tab === "Orario"
                 sourceComponent: scheduleComponent
             }
             Loader {
+                id: calendarLoader
                 active: root.tab === "Calendario"
                 sourceComponent: scheduleComponent
             }
@@ -600,7 +613,8 @@ Rectangle {
         id: scheduleComponent
         ScrollPage {
             minContentHeight: width >= 820 ? 860 : 1500
-            BacnetSchedulePage { anchors.fill: parent; embedded: true; toast: root.toast }
+            readonly property bool dirty: schedule.dirty
+            BacnetSchedulePage { id: schedule; anchors.fill: parent; embedded: true; toast: root.toast }
         }
     }
 

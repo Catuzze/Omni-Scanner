@@ -72,7 +72,7 @@ Item {
     }
     function stateColor(state) {
         return state === "ok" ? c.success : state === "warn" || state === "silent" ? c.warning
-             : state === "offline" || state === "nolink" ? c.danger : c.textFaint
+             : state === "offline" || state === "nolink" ? c.warning : c.textFaint
     }
     // clic su uno slave della striscia: la prima riga di quello slave
     function selectSlave(slave) {
@@ -93,6 +93,23 @@ Item {
             Layout.fillWidth: true
             title: qsTr("Monitor")
             subtitle: qsTr("Polling di più slave e più valori, con grafico e soglie di allarme")
+            AppButton {
+                objectName: "monitorNextAlert"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: backend.monitorAlertCount > 0
+                variant: "dangerSoft"; compact: true; iconName: "\ue002"
+                text: qsTr("%1 fuori soglia").arg(backend.monitorAlertCount)
+                accessibleName: text + ". " + qsTr("Vai alla prossima riga fuori soglia")
+                ToolTip.visible: hovered; ToolTip.text: qsTr("Vai alla prossima riga fuori soglia")
+                onClicked: {
+                    var row = backend.nextMonitorAlert(table.currentRow)
+                    if (row >= 0) {
+                        if (row === table.currentRow) table.revealCurrentRow()
+                        else table.currentRow = row
+                        if (charts.visible) charts.positionViewAtIndex(row, ListView.Contain)
+                    }
+                }
+            }
             // 7.13: un solo avviso (prima anche un pallino nel titolo e una riga in piu' sotto)
             Pill {
                 anchors.verticalCenter: parent.verticalCenter
@@ -461,8 +478,8 @@ Item {
                                 height: 26
                                 width: chipRow.implicitWidth + 18
                                 radius: 13
-                                color: chipArea.containsMouse ? root.c.hover : root.c.surface2
-                                border.color: chip.model.state === "offline" || chip.model.state === "nolink" ? root.c.danger : root.c.border
+                                color: chipArea.containsMouse ? root.c.hover : chip.model.state === "offline" || chip.model.state === "nolink" ? root.c.warningSoft : root.c.surface2
+                                border.color: chip.model.state === "offline" || chip.model.state === "nolink" ? root.c.warning : root.c.border
                                 // 7.18.4: anche da tastiera e per i lettori di schermo (lo stato a parole)
                                 activeFocusOnTab: true
                                 Accessible.role: Accessible.Button
@@ -491,7 +508,7 @@ Item {
                                     }
                                     Text {
                                         text: chip.model.text
-                                        color: chip.model.state === "offline" || chip.model.state === "nolink" ? root.c.danger : root.c.textMuted
+                                        color: chip.model.state === "offline" || chip.model.state === "nolink" ? root.c.warning : root.c.textMuted
                                         font.family: theme.mono
                                         font.pixelSize: 11
                                         anchors.verticalCenter: parent.verticalCenter
@@ -575,14 +592,25 @@ Item {
                     readonly property var valueColor: function(v, row) {
                         // fermo: tutto in grigio, anche una soglia superata (e' storica, non di adesso)
                         return table.stale ? root.c.textMuted
-                               : row.state === "alarm" || row.state === "error" || row.state === "offline"
+                               : row.state === "offline" ? root.c.warning
+                               : row.state === "alarm" || row.state === "error"
                                ? root.c.danger : root.c.accent
                     }
+                    rowOffline: function(row) { return !table.stale && row.state === "offline" }
+                    rowWarning: function(row) {
+                        if (table.stale) return ""
+                        if (row.state === "alarm") return qsTr("Fuori soglia")
+                        if (row.state === "offline") return qsTr("Nessuna risposta")
+                        return row.state === "error" ? qsTr("Errore") : ""
+                    }
                     rowNote: function(row) {
+                        if (!table.stale && row.state === "alarm")
+                            return qsTr("Fuori soglia") + " · " + row.fullText + "  " + row.limitsText
                         return row.errorDetail || (table.stale && row.sampleAt ? qsTr("Ultimo campione alle %1, monitor fermo").arg(row.sampleAt) : "")
                     }
                     readonly property var rawColor: function(v, row) {
-                        return row.state === "error" || row.state === "offline" ? root.c.danger : root.c.textMuted
+                        return table.stale ? root.c.textMuted : row.state === "offline" ? root.c.warning
+                             : row.state === "error" ? root.c.danger : root.c.textMuted
                     }
                     readonly property var muted: function(v) { return root.c.textMuted }
                     // finestra stretta (grafici accanto): prima sparisce il tipo, poi il grezzo

@@ -288,7 +288,7 @@ def test_soglia_uguale_al_valore_non_scatta(backend, line):
 
 # ------------------------------------------------------ slave offline e stato
 def test_uno_slave_spento_non_ferma_gli_altri(backend, line, monkeypatch):
-    import frontend.backend as module
+    import frontend.monitor_backend as module
     monkeypatch.setattr(module, "MONITOR_RETRY_S", 1.0)
     fake = line({1: meter(230, 1, 0), 2: meter(231, 1, 0), 3: meter(232, 1, 0)})
     fake.mute.add(3)

@@ -5,6 +5,7 @@ Card {
     id: root
     padding: 16
     body.spacing: 8
+    property string symbol: ""
     property string status: ""
     property string tone: "neutral"
     property string detail: ""
@@ -56,8 +57,29 @@ Card {
             Layout.maximumWidth: root.width * 0.55
         }
     }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        Rectangle {
+            implicitWidth: 36; implicitHeight: 36; radius: 10
+            color: root.c.accentSoft
+            Icon { anchors.centerIn: parent; name: root.symbol; color: root.c.accent; size: 21 }
+        }
+        Text {
+            objectName: root.objectName + "Count"
+            text: root.metrics.length ? String(root.metrics[0].value) : "0"
+            color: root.c.text; font.family: theme.mono; font.pixelSize: 26; font.weight: Font.DemiBold
+        }
+        Text {
+            Layout.fillWidth: true
+            text: root.metrics.length ? root.metrics[0].label : ""
+            color: root.c.textMuted; font.pixelSize: 12
+            wrapMode: Text.Wrap
+        }
+    }
+    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: root.c.border }
     Repeater {
-        model: root.metrics
+        model: root.metrics.slice(1)
         delegate: MetricRow { required property var modelData; label: modelData.label; value: String(modelData.value); tone: modelData.tone || "" }
     }
     MetricRow {
@@ -88,5 +110,9 @@ Card {
         iconName: "\ue5c8"
         text: qsTr("Apri %1").arg(root.title)
         onClicked: root.openSection()
+        Icon {
+            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+            name: "\ue5c8"; size: 17; color: root.c.accent
+        }
     }
 }

@@ -26,12 +26,17 @@ Item {
     property bool exceptionsDirty: false
     property bool calendarDirty: false
     property int day: 0
+    readonly property bool dirty: weekDirty || exceptionsDirty || calendarDirty
+                                  || (isSchedule && defaultField.text !== (sd.default || ""))
+    Component.onCompleted: reset()
 
     function clone(x) { return JSON.parse(JSON.stringify(x || [])) }
     function reset() {
-        days = clone(sd.weekly)
-        exceptions = clone(sd.exceptions)
-        entries = clone(sd.entries)
+        var data = bacnet.scheduleData
+        days = clone(data.weekly)
+        exceptions = clone(data.exceptions)
+        entries = clone(data.entries)
+        defaultField.text = data.default || ""
         weekDirty = exceptionsDirty = calendarDirty = false
     }
     function keyAt(i) { return i >= 0 && i < bacnet.scheduleObjects.length ? bacnet.scheduleObjects[i].key : "" }
@@ -53,10 +58,8 @@ Item {
         out.sort(function(a, b) { var x = parseFloat(a), y = parseFloat(b); return isNaN(x) || isNaN(y) ? (a < b ? -1 : 1) : x - y })
         return out
     }
-    function shade(v) {
-        var i = distinct.indexOf(v)
-        return distinct.length <= 1 ? 0.75 : 0.3 + 0.55 * i / (distinct.length - 1)
-    }
+    // Due coppie di colori opachi garantiscono il contrasto anche sul giorno selezionato.
+    function strongBand(v) { return distinct.indexOf(v) >= Math.floor(distinct.length / 2) }
     function parseValues(text) {
         // "08:00 = 21; 18:00 = null" -> [{time, value}]
         var out = []
@@ -78,7 +81,7 @@ Item {
 
     Connections {
         target: bacnet
-        function onScheduleChanged() { if (!bacnet.scheduleLoading) root.reset() }
+        function onScheduleChanged() { root.reset() }
         function onScheduleSaved(ok, message) { if (root.toast && root.visible) root.toast.show(message, ok ? "success" : "danger") }
     }
 
@@ -94,7 +97,7 @@ Item {
                                          : qsTr("Apri prima un dispositivo nella pagina Dispositivi")
             Pill {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.weekDirty || root.exceptionsDirty || root.calendarDirty
+                visible: root.dirty
                 tone: "warning"
                 text: qsTr("Modifiche non scritte")
             }
@@ -103,19 +106,25 @@ Item {
         // dentro Esplora: solo gli avvisi (modifiche da scrivere, lettura)
         RowLayout {
             Layout.fillWidth: true
-            visible: root.embedded && (root.weekDirty || root.exceptionsDirty || root.calendarDirty || bacnet.scheduleLoading)
+            visible: root.embedded && (root.dirty || bacnet.scheduleLoading)
+            Text {
+                Layout.fillWidth: true
+                text: bacnet.deviceTitle + "  ·  " + bacnet.scheduleKey
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: root.c.textMuted
+                font.pixelSize: 12
+            }
             Pill {
-                visible: root.weekDirty || root.exceptionsDirty || root.calendarDirty
+                visible: root.dirty
                 tone: "warning"
                 text: qsTr("Modifiche non scritte")
             }
             Pill {
                 visible: bacnet.scheduleLoading
-                tone: "success"
-                pulse: true
+                tone: "neutral"
                 text: qsTr("Lettura in corso")
             }
-            Item { Layout.fillWidth: true }
         }
 
         Card {
@@ -188,7 +197,7 @@ Item {
                         },
                         AppButton {
                             compact: true; variant: "primary"; iconName: ""; text: qsTr("Scrivi la settimana")
-                            enabled: root.weekDirty && bacnet.running
+                            enabled: root.weekDirty && bacnet.scheduleReady
                             onClicked: bacnet.saveWeekly(root.days)
                         }
                     ]
@@ -217,11 +226,15 @@ Item {
                                 anchors.fill: parent
                                 anchors.leftMargin: 10; anchors.rightMargin: 10
                                 spacing: 10
-                                Text { text: root.dayNames[index]; color: root.c.text; font.pixelSize: 12; Layout.preferredWidth: 72 }
+                                Text {
+                                    text: root.dayNames[index]; color: root.c.text; font.pixelSize: 12
+                                    font.weight: root.day === index ? Font.DemiBold : Font.Normal
+                                    Layout.preferredWidth: 76
+                                }
                                 Item {
                                     id: bar
                                     Layout.fillWidth: true
-                                    height: 18
+                                    height: 22
                                     Rectangle { anchors.fill: parent; radius: 4; color: root.c.surface2; border.color: root.c.border }
                                     Repeater {
                                         model: dayRow.entries
@@ -232,14 +245,18 @@ Item {
                                             x: bar.width * start / 1440
                                             width: Math.max(2, bar.width * (end - start) / 1440 - 2)
                                             height: bar.height
-                                            // l'intensità dice il valore: il testo resta pieno sopra
-                                            Rectangle { anchors.fill: parent; radius: 4; color: root.c.accent; opacity: root.shade(modelData.value) }
+                                            readonly property bool strong: root.strongBand(modelData.value)
+                                            Rectangle {
+                                                anchors.fill: parent; radius: 4
+                                                color: parent.strong ? root.c.accent : root.c.accentSoft
+                                                border.color: root.c.accent
+                                            }
                                             Text {
                                                 anchors.centerIn: parent
                                                 visible: parent.width > implicitWidth + 8
                                                 text: modelData.value
-                                                color: root.c.onAccent
-                                                font.pixelSize: 10
+                                                color: parent.strong ? root.c.onAccent : root.c.text
+                                                font.pixelSize: 12
                                                 font.family: theme.mono
                                                 font.weight: Font.DemiBold
                                             }
@@ -247,12 +264,15 @@ Item {
                                     }
                                 }
                                 Text {
-                                    Layout.preferredWidth: 210
+                                    Layout.preferredWidth: root.width < 590 ? 162 : 210
                                     text: dayRow.entries.length ? root.valuesText(dayRow.entries) : qsTr("nessuna fascia")
-                                    color: root.c.textMuted
-                                    font.pixelSize: 11
+                                    color: dayRow.entries.length ? root.c.text : root.c.textMuted
+                                    font.pixelSize: 12
                                     font.family: theme.mono
                                     elide: Text.ElideRight
+                                    HoverHandler { id: timeHover }
+                                    ToolTip.visible: timeHover.hovered && truncated
+                                    ToolTip.text: text
                                 }
                             }
                             MouseArea { id: dayArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.day = index }
@@ -260,7 +280,7 @@ Item {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        Item { Layout.preferredWidth: 82 }
+                        Item { Layout.preferredWidth: 86 }
                         Repeater {
                             model: ["0", "6", "12", "18", "24"]
                             delegate: Text {
@@ -270,7 +290,7 @@ Item {
                                 font.pixelSize: 10
                             }
                         }
-                        Item { Layout.preferredWidth: 210 }
+                        Item { Layout.preferredWidth: root.width < 590 ? 162 : 210 }
                     }
                 }
 
@@ -386,7 +406,7 @@ Item {
                         AppButton {
                             Layout.alignment: Qt.AlignBottom
                             compact: true; variant: "secondary"; iconName: ""; text: qsTr("Scrivi")
-                            enabled: bacnet.running && defaultField.text !== (root.sd.default || "")
+                            enabled: bacnet.scheduleReady && defaultField.text !== (root.sd.default || "")
                             onClicked: bacnet.saveScheduleDefault(defaultField.text)
                         }
                     }
@@ -402,7 +422,7 @@ Item {
                     actions: [
                         AppButton {
                             compact: true; variant: "primary"; iconName: ""; text: qsTr("Scrivi")
-                            enabled: root.exceptionsDirty && bacnet.running
+                            enabled: root.exceptionsDirty && bacnet.scheduleReady
                             onClicked: bacnet.saveExceptions(root.exceptions)
                         }
                     ]
@@ -535,7 +555,7 @@ Item {
                     },
                     AppButton {
                         compact: true; variant: "primary"; iconName: ""; text: qsTr("Scrivi il calendario")
-                        enabled: root.calendarDirty && bacnet.running
+                        enabled: root.calendarDirty && bacnet.scheduleReady
                         onClicked: bacnet.saveCalendar(root.entries)
                     }
                 ]

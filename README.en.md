@@ -1,0 +1,46 @@
+# Omni-Scanner
+
+[Italiano](README.md) · [User guide](docs/manuale-en.md) · [Windows download](https://github.com/Catuzze/Omni-Scanner/releases/latest) · [Report a problem](https://github.com/Catuzze/Omni-Scanner/issues/new/choose)
+
+Omni-Scanner helps automation technicians check Modbus TCP, Modbus RTU and BACnet/IP devices on **64-bit Windows 10 and 11**. Try the built-in Demo without connecting to equipment. The interface is available in English and Italian.
+
+![Overview with simulated devices and recent activity](docs/img/panoramica-en.png)
+
+## Install and try it
+
+1. Under **Assets** in the [latest release](https://github.com/Catuzze/Omni-Scanner/releases/latest), download the file ending in `-Setup.exe`. Check its SHA-256 against the accompanying checksum and run the installer.
+2. Select English in the lower left. Open **Modbus**, enable **Demo** and choose **Connect**. Go to **Read registers** and select **Read**.
+3. Press **F1 → Manual** to open the PDF for your installed version. From 7.28 onward, each release includes PDF and Word guides in both languages. Save a copy before working offline.
+
+## Check measurements
+
+Compare raw registers with decoded values and byte orders. Save field names, types and units in a map. Monitor several devices together, review charts and jump to readings outside your limits. Export samples to CSV.
+
+![Modbus registers and a FLOAT32 interpretation](docs/img/modbus-en.png)
+
+Use line diagnostics to compare errors and response times. Match requests and replies in Bus traffic. The Network section summarizes session hosts and activity. Use the simulators on an isolated bench and only work on equipment you are authorized to manage.
+
+## Review BACnet history
+
+Expand a controller in Explore to inspect objects, units and properties. Compare a temperature trend with the weekly schedule, review calendars and priorities, follow change-of-value notifications and check alarms. Export object lists in EDE format.
+
+![BACnet trend log for the simulated office](docs/img/bacnet-en.png)
+
+## Build on Windows
+
+Use 64-bit Python 3.13 and PowerShell from the repository root.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-frontend.txt pytest pyinstaller
+python main_qt.py
+```
+
+Run `python -m pytest` for the tests. Install Inno Setup 6 and run `.\build.bat` to build the installer under `installer`. Release assets include corresponding source in `source.zip`.
+
+## License and community
+
+Copyright © 2026 Catalin Dodu. [GPL-3.0-only](LICENSE), without warranty to the extent allowed by law. [Third-party components](frontend/assets/licenze/terze-parti.txt) retain their licenses. See [commercial licensing](COMMERCIAL.md), [name and logo](TRADEMARK.md), [contribution guidelines](CONTRIBUTING.md) and the [CLA](CLA.md) for external contributions.
+
+[Support development on Ko-fi](https://ko-fi.com/catalindodu). Donations are optional. All features remain free.
