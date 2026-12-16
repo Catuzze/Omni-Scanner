@@ -3,8 +3,7 @@ import QtQuick.Shapes
 
 // Schermata di caricamento: il radar del logo gira mentre l'app si apre.
 // main_qt.py la mostra prima di importare il backend e di caricare Main.qml,
-// e chiama finish() quando la finestra dell'app ha disegnato (nascosta) il
-// primo fotogramma. L'uscita (leaving) ingrandisce e sfuma il radar fino a
+// e chiama finish() quando il caricamento della finestra è completo. L'uscita (leaving) ingrandisce e sfuma il radar fino a
 // lasciare solo il colore di fondo; alla fine done() fa comparire l'app, il
 // cui contenuto sfuma dentro dallo stesso colore (Main.qml, reveal()).
 //
@@ -72,8 +71,6 @@ Window {
             NumberAnimation { target: title; property: "opacity"; to: 0; duration: 220; easing.type: Easing.InQuad }
             NumberAnimation { target: frame; property: "opacity"; to: 0; duration: 420 }
         }
-        // prima l'app (main_qt la fa comparire), poi via il radar: mai un
-        // istante senza niente a schermo
         ScriptAction { script: { splash.done(); splash.close() } }
     }
 
@@ -254,39 +251,40 @@ Window {
                 color: splash.c.text
             }
             // Il solo segno del radar, senza la piastrella dell'icona Windows.
-            Canvas {
+            Shape {
+                objectName: "radarSymbol"
                 visible: theme.edition.splashLogo
-                width: 208; height: 208
                 anchors.centerIn: parent
-                scale: 0.25
-                property color ink: splash.c.accent
-                property color hub: splash.c.text
-                onInkChanged: requestPaint()
-                onHubChanged: requestPaint()
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.reset()
-                    ctx.scale(canvasSize.width / 256, canvasSize.height / 256)
-                    ctx.strokeStyle = ink
-                    ctx.lineWidth = 17
-                    ctx.beginPath()
-                    ctx.arc(128, 128, 88, -0.47, 1.65 * Math.PI)
-                    ctx.stroke()
-                    ctx.lineWidth = 12
-                    ctx.beginPath()
-                    ctx.arc(128, 128, 54, Math.PI, 1.5 * Math.PI)
-                    ctx.moveTo(128, 128)
-                    ctx.lineTo(206, 50)
-                    ctx.stroke()
-                    ctx.fillStyle = ink
-                    ctx.beginPath()
-                    ctx.arc(206, 50, 15, 0, 2 * Math.PI)
-                    ctx.fill()
-                    ctx.fillStyle = hub
-                    ctx.beginPath()
-                    ctx.arc(128, 128, 15, 0, 2 * Math.PI)
-                    ctx.fill()
+                width: 52; height: 52
+                asynchronous: false
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: splash.c.accent
+                    strokeWidth: 3.5
+                    capStyle: ShapePath.FlatCap
+                    fillColor: "transparent"
+                    startX: 26; startY: 26
+                    PathAngleArc {
+                        centerX: 26; centerY: 26
+                        radiusX: 18; radiusY: 18
+                        startAngle: -27; sweepAngle: 324
+                    }
                 }
+                ShapePath {
+                    strokeColor: splash.c.accent
+                    strokeWidth: 2.5
+                    capStyle: ShapePath.FlatCap
+                    fillColor: "transparent"
+                    startX: 26; startY: 26
+                    PathLine { x: 42; y: 10 }
+                    PathAngleArc {
+                        centerX: 26; centerY: 26
+                        radiusX: 11; radiusY: 11
+                        startAngle: 180; sweepAngle: 90
+                    }
+                }
+                Rectangle { x: 39; y: 7; width: 6; height: 6; radius: 3; color: splash.c.accent }
+                Rectangle { x: 23; y: 23; width: 6; height: 6; radius: 3; color: splash.c.text }
             }
         }
 

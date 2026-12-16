@@ -163,21 +163,6 @@ def _on_first_frame(window, callback, timeout_ms=3000):
     QTimer.singleShot(timeout_ms, lambda: once(False))
 
 
-def _cloak(window, hidden):
-    """Windows: nasconde (o rimostra) la finestra senza chiuderla: DWM continua
-    a disegnarla ("cloak"). False se non si puo' (altri sistemi, Windows 7)."""
-    if sys.platform != "win32":
-        return False
-    try:
-        import ctypes
-        flag = ctypes.c_int(1 if hidden else 0)
-        result = ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(int(window.winId())), 13,   # DWMWA_CLOAK
-                                                            ctypes.byref(flag), ctypes.sizeof(flag))
-        return result == 0
-    except (OSError, AttributeError):
-        return False
-
-
 def _round_corners(window):
     """Windows 11: angoli arrotondati come le altre finestre (Windows 10 ignora)."""
     if sys.platform != "win32":
@@ -224,36 +209,26 @@ def _close_splash():
         _splash.clear()
 
 
-def _open_behind_splash(window, splash, shown):
-    """La finestra dell'app si disegna nascosta mentre il radar gira. Al suo
-    primo fotogramma il radar fa l'uscita (Splash.qml, finish()); alla fine la
-    finestra compare gia' disegnata e il contenuto sfuma dentro dal colore di
-    fondo (Main.qml, reveal()), senza mai app e radar a schermo insieme.
-    Su Windows la finestra resta "cloaked" (DWM la disegna ma non la mostra);
-    altrove si vede sotto il radar, coperta dal velo del colore di fondo.
-    shown(pronta_dopo, disegnata) quando l'app e' a schermo."""
-    ready = {}
+def _open_after_splash(window, splash, shown):
+    """Mostra la finestra solo a radar nascosto, poi sfuma il primo fotogramma."""
     window.setProperty("curtain", 1.0)
-    cloaked = _cloak(window, True)
-    window.show()
-    # sopra la finestra appena aperta, anche senza "sempre in primo piano"
-    QMetaObject.invokeMethod(splash, "raise", Qt.QueuedConnection)
+    ready_at = _seconds_since_launch()
 
-    def drawn(ok):
-        ready.update(at=_seconds_since_launch(), drawn=ok)
-        QMetaObject.invokeMethod(splash, "finish")
-
-    def reveal():
-        if cloaked:
-            _cloak(window, False)
+    def reveal(drawn):
         if window.metaObject().indexOfMethod("reveal()") >= 0:
             QMetaObject.invokeMethod(window, "reveal")
+        shown(ready_at, drawn)
+
+    def open_window():
+        # Non creare la finestra nativa prima della fine del radar.
+        splash.hide()
+        _on_first_frame(window, reveal, timeout_ms=2000)
+        window.show()
         window.requestActivate()
-        shown(ready.get("at"), ready.get("drawn", False))
         QTimer.singleShot(0, _close_splash)
 
-    splash.done.connect(reveal)
-    _on_first_frame(window, drawn, timeout_ms=2000)
+    splash.done.connect(open_window)
+    QMetaObject.invokeMethod(splash, "finish")
 
 
 def _load_fonts():
@@ -326,7 +301,7 @@ def main():
             text = tr("radar a schermo dopo {0:.1f} s, finestra pronta dopo {1}, app a schermo dopo {2:.1f} s").format(splash_at, ready, now)
         _log(tr("Avvio: {0}").format(text) + ("" if drawn else tr(" (senza aspettare il primo fotogramma)")))
     if splash is not None:
-        _open_behind_splash(window, splash, started)
+        _open_after_splash(window, splash, started)
     else:
         _on_first_frame(window, lambda drawn: started(None, drawn))
     backend.startUpdateCheck()   # qualche secondo dopo, in sottofondo

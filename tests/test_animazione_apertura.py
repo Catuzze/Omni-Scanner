@@ -119,9 +119,7 @@ def test_l_uscita_del_radar_dura_davvero(qml, qt_app):
 
 
 def test_prima_il_radar_esce_poi_compare_l_app(qml, qt_app):
-    """La finestra dell'app si disegna nascosta (velo a 1) mentre il radar gira;
-    il radar esce solo dopo il primo fotogramma dell'app, e l'app compare
-    (reveal) solo alla fine dell'uscita del radar: mai tutti e due insieme."""
+    """Nessuna sovrapposizione, neanche se il sistema non supporta DWM."""
     import main_qt
     from PySide6.QtCore import QObject, QUrl
     splash = main_qt._show_splash(qt_app, qml.engine)
@@ -137,11 +135,13 @@ def test_prima_il_radar_esce_poi_compare_l_app(qml, qt_app):
     shown = []
     events = []
     splash.done.connect(lambda: events.append(("radar finito", win.property("curtain"))))
-    main_qt._open_behind_splash(win, splash, lambda at, drawn: shown.append((at, drawn)))
+    win.visibleChanged.connect(lambda visible: events.append(("app visibile", splash.isVisible())) if visible else None)
+    main_qt._open_after_splash(win, splash, lambda at, drawn: shown.append((at, drawn)))
+    assert not win.isVisible() and splash.isVisible()
     assert win.property("curtain") == 1.0            # coperta dal velo del colore di fondo
     assert wait_for(lambda: shown, timeout=5), "l'app non compare"
-    assert events == [("radar finito", 1.0)]         # a fine radar il velo copriva ancora tutto
-    assert shown[0][0] is not None                   # il primo fotogramma e' arrivato prima
+    assert events == [("radar finito", 1.0), ("app visibile", False)]
+    assert shown[0][0] is not None and shown[0][1]
     assert wait_for(lambda: not main_qt._splash, timeout=2), "il radar non si chiude"
     assert wait_for(lambda: win.property("curtain") == 0, timeout=2), "il contenuto non compare"
     assert not win.findChild(QObject, "curtain").property("visible")

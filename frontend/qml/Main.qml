@@ -999,7 +999,7 @@ ApplicationWindow {
     ReportDialog { id: reportDialog }
 
     // Velo del colore di fondo, sopra tutto. Con il radar di caricamento
-    // main_qt.py lo mette a 1 e disegna la finestra nascosta; finito il radar,
+    // main_qt.py lo mette a 1 prima di mostrare la finestra. Al primo fotogramma,
     // reveal() la fa comparire e il contenuto sfuma dentro dal fondo.
     property real curtain: 0
     function reveal() { curtainFade.start() }
