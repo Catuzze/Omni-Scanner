@@ -5,6 +5,7 @@ import QtQuick.Controls.Basic
 Flickable {
     id: root
     objectName: "overviewPage"
+    signal openFieldTools()
     signal openBbmd()
     signal openTool(int page)
     signal openDevice(string section, string key)
@@ -55,6 +56,13 @@ Flickable {
         PageHeader {
             Layout.fillWidth: true
             title: qsTr("Panoramica")
+            AppButton {
+                objectName: "openFieldTools"
+                text: qsTr("Strumenti rapidi")
+                onClicked: root.openFieldTools()
+                ToolTip.visible: hovered
+                ToolTip.text: "Ctrl+Shift+T"
+            }
             subtitle: qsTr("Connessioni, dispositivi e attività di tutte le sezioni")
         }
         GridLayout {

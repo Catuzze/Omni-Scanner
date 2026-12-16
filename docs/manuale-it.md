@@ -3,7 +3,8 @@ Installa Omni-Scanner su Windows 10 o 11 a 64 bit e prova una lettura con dati s
 ## Installazione e verifica
 1. Apri github.com/Catuzze/Omni-Scanner/releases e scegli la versione desiderata. In Assets scarica il file che termina in -Setup.exe e il relativo .sha256.
 2. Nella cartella di download apri PowerShell ed esegui Get-FileHash .\\OmniScanner-{version}-Setup.exe -Algorithm SHA256. Confronta tutte le cifre con il file .sha256. Se differiscono, interrompi l’installazione.
-3. Scegli Italiano o English nel setup. Al primo avvio l’app usa la lingua scelta. Gli aggiornamenti rispettano la preferenza salvata. Premi F1 per controllare la versione. Il pulsante Manuale apre nel browser il PDF della lingua attiva. Salvalo sul PC prima di lavorare senza Internet.
+3. Scegli Italiano o English nel setup. Al primo avvio l’app usa la lingua scelta. Gli aggiornamenti rispettano la preferenza salvata. Premi F1 per controllare la versione. Manuale apre il PDF locale nella lingua attiva.
+Versione portatile. Estrai tutto lo ZIP Portable in una cartella scrivibile e avvia OmniScanner.exe. Tieni portable.flag accanto al programma. Per aggiornare, chiudi l’app, estrai il nuovo ZIP e trasferisci solo la cartella Data con impostazioni e log.
 ## Prima prova
 Apri Modbus, attiva Demo e premi Connetti. In Lettura registri scegli Leggi. Se vedi valori nella tabella, hai completato la prima prova. Premi Ctrl+0 per tornare alla Panoramica.
 ## Dove trovare le istruzioni
@@ -20,6 +21,8 @@ Controlla quale sessione è attiva prima di interpretare i dati. Modbus e BACnet
 ![Dispositivi e attività di una sessione Demo.](img/panoramica.png)
 ## Cambiare strumento
 Usa i pulsanti Modbus, BACnet e Rete nella barra laterale. Le azioni rapide si raggiungono anche con Tab e si attivano con Invio o Spazio. Seleziona un dispositivo della sessione per passare ai dettagli.
+## Strumenti rapidi · Ctrl+Shift+T
+Converti DEC, HEX e BIN, confronta indirizzi Modbus o calcola una scala. Confronto mostra la differenza tra misura e riferimento. In Errori scegli il protocollo e la base del codice. Copia trasferisce un risultato negli appunti.
 ## Capire un avviso
 Confronta l’ora in Attività recenti con il log in basso. Una connessione aperta non garantisce che ogni misura sia aggiornata. Se il Monitor segnala valori fuori soglia, aprilo e controlla la riga indicata.
 ## Adattare la vista
@@ -82,11 +85,11 @@ Prima di chiudere una sessione salva mappe ed elenchi e conserva i CSV che ti se
 ## Se qualcosa non funziona
 Dati fermi. Controlla se è attiva Pausa, se il Monitor è fermo o se lo slave risulta offline. Verifica il timestamp dell’ultimo campione.
 Valori incoerenti. Confronta dati grezzi, numerazione, tipo, ordine dei byte, scala e unità. Ripeti il confronto con un valore di riferimento noto.
-Manuale non disponibile. Il collegamento richiede Internet. Nella pagina Releases cerca la versione installata e scarica Omni-Scanner-IT.pdf dagli allegati.
+Se manca il PDF locale, l’app prova ad aprire la guida online. Nella pagina Releases cerca la versione installata e scarica Omni-Scanner-IT.pdf dagli allegati.
 ## Log e segnalazioni
 Con F1 apri Cartella log. Ogni giorno ha un file dedicato. Confronta l’ora dell’evento con le attività della sessione e i messaggi di errore.
 Seleziona Segnala un problema, descrivi i passaggi e crea lo ZIP sul Desktop. L’app non lo invia. Controlla il contenuto e rimuovi dati personali, indirizzi, credenziali e riferimenti ai clienti prima di condividere estratti.
 Per problemi riproducibili in Demo usa github.com/Catuzze/Omni-Scanner/issues. Per informazioni riservate segui SECURITY.md nel progetto.
 ## Aggiornamenti e licenze
-Premi F1 per controllare gli aggiornamenti e scegliere se verificarli all’avvio. Prima di aggiornare salva il lavoro e interrompi le prove. Dopo il riavvio controlla la versione.
+Con F1 controlla gli aggiornamenti. Nella versione portatile usa il pulsante GitHub per scaricare il nuovo ZIP. Prima di aggiornare salva il lavoro e interrompi le prove. Dopo il riavvio controlla la versione.
 Termini e licenze elenca anche i componenti di terze parti. Omni-Scanner è distribuito con GPL-3.0-only. Le donazioni su ko-fi.com/catalindodu sono facoltative.

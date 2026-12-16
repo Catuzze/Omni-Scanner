@@ -10,7 +10,9 @@ Omni-Scanner helps automation technicians check Modbus TCP, Modbus RTU and BACne
 
 1. Under **Assets** in the [latest release](https://github.com/Catuzze/Omni-Scanner/releases/latest), download the file ending in `-Setup.exe`. Check its SHA-256 against the accompanying checksum and run the installer.
 2. Choose **English** or **Italiano** in Setup. The app uses that language on first launch and keeps your saved preference on updates. You can change it in the lower left. Open **Modbus**, enable **Demo** and choose **Connect**. Go to **Read registers** and select **Read**.
-3. Press **F1 → Manual** to open the PDF for your installed version. From 7.28 onward, each release includes PDF and Word guides in both languages. Save a copy before working offline.
+3. From 7.29, **F1 → Manual** opens the offline PDF in your language. **Ctrl+Shift+T** opens Quick tools for number conversion, Modbus addresses, scaling, comparison and error codes.
+
+**Portable** · Extract the entire `-Portable.zip` into a writable folder and run `OmniScanner.exe`. Keep `_internal` and `portable.flag` next to it. Settings and logs are stored in `Data`. To update, close the app, extract the new ZIP to a fresh folder and transfer only `Data`. Windows-protected data remains tied to the original user and PC. Keep the Data folder private.
 
 ## Check measurements
 

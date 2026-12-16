@@ -1,5 +1,13 @@
 # Novità / Release notes
 
+## 7.29.0-beta1
+
+- **Ctrl+Shift+T** apre Strumenti rapidi anche offline. Conversione DEC/HEX/BIN, indirizzi Modbus, scala, confronto ed errori Modbus e BACnet.
+- Il pacchetto ZIP portatile conserva le preferenze e i log in Data. Entrambi i pacchetti includono i manuali PDF in italiano e inglese.
+- Caricamento del server Modbus al primo utilizzo, orari condivisi nel Monitor e annullamento delle riconnessioni alla disconnessione.
+
+**English** · Quick tools (Ctrl+Shift+T) work offline. The portable ZIP keeps settings and logs in Data. Both packages include the English and Italian manuals. The Modbus server loads on demand, Monitor reuses timestamps and disconnect cancels pending retries.
+
 ## 7.28.1
 
 ### English

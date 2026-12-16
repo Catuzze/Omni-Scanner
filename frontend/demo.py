@@ -81,7 +81,9 @@ class DemoEngine:
     def disconnect(self):
         self.connected = False
 
-    def reconnect(self, retries=3, backoff=1.0):
+    def reconnect(self, retries=3, backoff=1.0, *, current=None):
+        if current and not current():
+            return False
         self.connected = True
         return True
 

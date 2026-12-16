@@ -61,7 +61,12 @@ def initial_language(settings, path, forced):
         return saved
     if path is None:
         return i18n.DEFAULT
-    lang = setup_language(path)
+    from core.edizione import PORTABLE
+    if PORTABLE:
+        from PySide6.QtCore import QLocale
+        lang = "it" if QLocale.system().language() == QLocale.Language.Italian else "en"
+    else:
+        lang = setup_language(path)
     settings.setValue("ui/lang", lang)
     return lang
 

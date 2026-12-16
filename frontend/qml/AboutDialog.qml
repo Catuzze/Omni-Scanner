@@ -153,8 +153,8 @@ Popup {
                         variant: upd.st === "available" ? "primary" : "secondary"
                         compact: true
                         iconName: upd.st === "available" ? "\uf053" : "\ue923"
-                        enabled: backend.updateConfigured && !upd.busy
-                        text: upd.st === "checking" ? qsTr("Controllo…")
+                        enabled: (backend.portable || backend.updateConfigured) && !upd.busy
+                        text: backend.portable ? "GitHub" : upd.st === "checking" ? qsTr("Controllo…")
                             : upd.busy ? qsTr("Aggiornamento…")
                             : upd.st === "available" ? qsTr("Aggiorna e riavvia") : qsTr("Controlla")
                         onClicked: upd.st === "available" ? win.guardUnsaved(function() { backend.installUpdate() }, qsTr("Aggiorna senza salvare"))
@@ -163,6 +163,7 @@ Popup {
                 }
                 AppSwitch {
                     objectName: "aboutUpdateAuto"
+                    visible: !backend.portable
                     Layout.leftMargin: 28        // 7.21: sotto il testo, non sotto l'icona
                     text: qsTr("Controlla gli aggiornamenti all'avvio")
                     checked: backend.updateAuto
@@ -183,7 +184,7 @@ Popup {
                     visible: backend.aiuto.manualAvailable
                     variant: "ghost"; compact: true; iconName: "\uea19"; text: qsTr("Manuale")
                     ToolTip.visible: hovered; ToolTip.delay: 400
-                    ToolTip.text: qsTr("Il manuale in PDF di questa versione (serve internet)")
+                    ToolTip.text: qsTr("Apri il manuale PDF di questa versione")
                     onClicked: backend.aiuto.openManual()
                 }
                 AppButton {

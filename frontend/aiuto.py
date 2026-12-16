@@ -1,6 +1,6 @@
 """Aiuto per il QML (7.17): `backend.aiuto`.
 
-- il manuale in PDF della versione installata, dalla release pubblica (core/updates.py);
+- il manuale in PDF della versione installata, locale o dalla release pubblica (core/updates.py);
 - i termini d'uso e le licenze dei componenti di terze parti (core/legale.py), letti in
   sottofondo la prima volta che si aprono;
 - "Segnala un problema": uno zip con descrizione, diagnostica e log recenti
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QStandardPaths, QUrl, Signal, Slot
 
-from core import legale, segnalazione, updates
+from core import edizione, legale, segnalazione, updates
 from core.i18n import N_, language, tr
 from frontend.viewmodel import ViewModel
 
@@ -25,6 +25,7 @@ class HelpModel(ViewModel):
         open_url(url) e repo() -> canale degli aggiornamenti: vengono dal Backend, che nelle
         prove li sostituisce (nessuna prova apre davvero il browser)."""
         super().__init__(parent)
+        self._manuals = edizione._BASE / "manuals"
         self._sink = log
         self._diagnostics = diagnostics
         self._log_folder = log_folder
@@ -53,6 +54,9 @@ class HelpModel(ViewModel):
         name = updates.MANUAL
         if language() == "en" and name.endswith("-IT.pdf"):
             name = name[:-7] + "-EN.pdf"
+        if name and (self._manuals / name).is_file():
+            self._open(QUrl.fromLocalFile(str(self._manuals / name)).toString())
+            return
         url = updates.manual_url(self._repo(), name)
         if not url:
             self.log(tr("Il manuale non è disponibile per questa edizione."), "warning")
