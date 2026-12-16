@@ -1,16 +1,56 @@
 # Omni-Scanner
 
-Omni-Scanner è uno strumento open source per i tecnici che collaudano impianti e diagnosticano problemi di comunicazione su reti **Modbus TCP, Modbus RTU e BACnet/IP**.
+**Diagnostica e collaudo di impianti Modbus TCP, Modbus RTU e BACnet/IP per i tecnici dell’automazione.**
 
-Puoi individuare i dispositivi collegati, leggere i registri Modbus, esplorare gli oggetti BACnet e seguire l’andamento dei valori su grafici in tempo reale. I simulatori integrati ti permettono di provare una configurazione anche senza i dispositivi fisici.
+Con Omni-Scanner puoi verificare quali dispositivi rispondono, interpretare i dati di un contatore, seguire una temperatura nel tempo e capire perché una comunicazione si interrompe. La modalità **Demo** permette di provare l’interfaccia con dispositivi simulati, anche senza collegarsi a un impianto.
 
-L’applicazione è disponibile in italiano e inglese per Windows 10 e 11 a 64 bit.
+**Windows 10 e 11 a 64 bit** · Italiano e inglese · Open source GPL v3 · Sviluppato da [Catalin Dodu](https://github.com/Catuzze)
 
-Dalla versione 7.26.0 il programma è libero e non richiede attivazione. Le versioni precedenti conservano le condizioni originali.
+**[Scarica Omni-Scanner per Windows](https://github.com/Catuzze/Omni-Scanner/releases/latest)** · [Guida all’installazione](#installazione) · [Segnala un problema](https://github.com/Catuzze/Omni-Scanner/issues/new)
+
+![Panoramica di Omni-Scanner con connessioni Modbus e BACnet, dispositivi della sessione e attività recenti](docs/img/panoramica.png)
+
+La **Panoramica** riunisce lo stato delle connessioni, gli allarmi da confermare e le ultime attività. Seleziona un dispositivo per aprirne i dettagli oppure usa le azioni rapide per passare allo strumento che ti serve.
+
+## Cosa fa
+
+| Strumento | A cosa serve |
+| --- | --- |
+| **Scansione Modbus** | Individua i dispositivi sulla linea e confronta i tempi di risposta e la qualità della comunicazione. |
+| **Lettura registri** | Legge registri, coil e ingressi digitali una volta o in continuo. Mostra un’anteprima dei valori da scrivere e consente di esportare i dati in CSV. |
+| **Monitor** | Mostra su grafico l’andamento di più grandezze e segnala il superamento delle soglie impostate. |
+| **Diagnosi linea** | Riepiloga errori, eccezioni e tempi di risposta per dispositivo, con indicazioni su cosa controllare. |
+| **Esplora BACnet** | Organizza dispositivi, oggetti e proprietà in un albero. Mostra valori, unità di misura e registri storici. |
+| **Monitor COV e allarmi** | Segue le variazioni di valore segnalate dai dispositivi BACnet e raccoglie le notifiche da confermare. |
+| **Server e simulatori** | Riproduce il comportamento di dispositivi Modbus e BACnet per provare un sistema di supervisione sul banco di collaudo. |
+
+## Modbus TCP e RTU
+
+Un contatore può restituire due registri consecutivi per una sola misura. In **Lettura registri** puoi confrontare il dato grezzo con il valore interpretato e vedere come cambia il risultato nei quattro ordini dei byte. Nella schermata, i primi due registri della Demo restituiscono circa **231,11** con il formato FLOAT32 e l’ordine ABCD.
+
+![Lettura Modbus in tema scuro con registri grezzi, valori FLOAT32 e confronto degli ordini dei byte](docs/img/modbus.png)
+
+La **Mappa di decodifica** associa a ogni misura un nome, un tipo di dato e un’unità. Puoi usare gli indirizzi del manuale del dispositivo con numerazione da zero, da uno o in notazione PLC, come 40001. Durante una lettura continua, **Pausa** conserva i valori e l’ora di acquisizione per consentirti di esaminarli.
+
+## BACnet/IP
+
+In **Esplora** puoi passare dal regolatore ai singoli oggetti e consultarne le proprietà. Per una sonda di temperatura, ad esempio, puoi leggere il valore attuale, seguire le variazioni con il monitor COV oppure aprire il registro storico (*Trend Log*) e confrontare il grafico con gli orari di funzionamento dell’impianto.
+
+![Registro storico BACnet in tema chiaro con il grafico della temperatura ambiente di un ufficio simulato](docs/img/bacnet.png)
+
+La sezione BACnet comprende anche orari settimanali, calendari, priorità di scrittura ed esportazione EDE. Le schermate di questa pagina mostrano dati della Demo.
+
+## Rete, traffico e log
+
+La sezione **Rete** riunisce gli host rilevati e le attività della sessione. **Traffico bus** affianca richieste e risposte Modbus, mentre **Ascolto bus** permette di osservare una linea RS-485 senza trasmettere. Il log riporta l’ora e l’esito delle operazioni, così puoi confrontare un’interruzione del grafico con gli errori registrati nello stesso momento.
 
 ## Installazione
 
-Nella pagina [Release](https://github.com/Catuzze/Omni-Scanner/releases) ogni nuova versione Windows include un installer, la sua impronta SHA-256 e i sorgenti corrispondenti. Se hai già installato la versione 7.25.1, esegui manualmente il primo aggiornamento. Il programma conserva la cartella dati e l'identificatore di installazione.
+1. Apri la [pagina di download](https://github.com/Catuzze/Omni-Scanner/releases/latest) e scarica il file che termina in `-Setup.exe` nella sezione **Assets**.
+2. Esegui l’installer e segui le istruzioni. Il programma non richiede attivazione.
+3. Per una prima prova, seleziona **Modbus**, attiva **Demo** e premi **Connetti**. Apri **Lettura registri** e premi **Leggi** per visualizzare i valori simulati.
+
+Ogni [release](https://github.com/Catuzze/Omni-Scanner/releases) include l’impronta SHA-256 dell’installer e i sorgenti corrispondenti in `source.zip`.
 
 ## Sviluppo su Windows
 
