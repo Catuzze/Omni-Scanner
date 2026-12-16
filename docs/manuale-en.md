@@ -3,7 +3,8 @@ Install Omni-Scanner on 64-bit Windows 10 or 11 and try a reading with simulated
 ## Install and verify
 1. Visit github.com/Catuzze/Omni-Scanner/releases and choose your version. Under Assets, download the file ending in -Setup.exe and its .sha256 file.
 2. Open PowerShell in your download folder and run Get-FileHash .\\OmniScanner-{version}-Setup.exe -Algorithm SHA256. Compare the entire result with the hash in the .sha256 file. Stop if they differ.
-3. Choose English or Italiano in Setup. The app uses that language on first launch. Updates keep your saved preference. Press F1 to check the version. Manual opens the PDF in your current language in a browser. Save a local copy before going offline.
+3. Choose English or Italiano in Setup. The app uses that language on first launch. Updates keep your saved preference. Press F1 to check the version. Manual opens the local PDF in your current language.
+Portable version. Extract the entire Portable ZIP to a writable folder and run OmniScanner.exe. Keep portable.flag next to the executable. To update, close the app, extract the new ZIP and transfer only the Data folder with your settings and logs.
 ## Try a reading
 Open Modbus, enable Demo and select Connect. Open Read registers and select Read. Values in the table confirm your first reading. Press Ctrl+0 to return to Overview.
 ## Find a topic
@@ -20,6 +21,8 @@ Check the active session before interpreting data. Modbus and BACnet have indepe
 ![Devices and recent activity in a Demo session.](img/panoramica-en.png)
 ## Switch tools
 Use the Modbus, BACnet and Network buttons on the sidebar. Tab moves between quick actions. Press Enter or Space to activate one. Select a session device to open its details.
+## Quick tools · Ctrl+Shift+T
+Convert DEC, HEX and BIN values, compare Modbus addresses or apply scaling. Compare shows the difference between a measurement and a reference. For errors choose the protocol and number base. Copy sends the result to the clipboard.
 ## Investigate a warning
 Compare the time in Recent activity with the log at the bottom. An open connection does not guarantee that each reading is current. If the Monitor reports values outside the limits, open it and inspect the affected row.
 ## Adjust the view
@@ -27,7 +30,7 @@ Change the language and theme at the bottom left. Hold Ctrl and press plus or mi
 # Modbus TCP and RTU
 Have the device documentation at hand. Use an isolated test bench and agree on who controls the connection.
 ## Choose a connection
-TCP uses the address and port of the device or gateway. The slave ID identifies the unit. If the connection opens but the read fails, check the selected unit as well.
+For TCP, enter an IP or host name or choose from the last 12 entries. Check the port and click Connect. The slave ID identifies the unit. If the connection opens but the read fails, check the selected unit as well.
 RTU uses a serial port. Check the COM port, speed, parity, data bits and stop bits. Close other programs holding the port. If the bus already has a master, avoid starting a second polling cycle.
 ## Interpret results
 Review the Demo results in Scan. The device count shows how many units replied. Compare response times and errors in Line diagnosis before starting a continuous read.
@@ -57,7 +60,7 @@ The CSV includes the last 600 samples per row. At one sample per second this cov
 Save the list as JSON to reuse your settings. Renaming a row preserves its session history. When opening a list, duplicates count once and rows with reversed limits are skipped.
 > If there are more than 1,000 distinct rows or no valid rows, the previous list stays open. Check the log before saving again.
 # BACnet/IP and trend logs
-In BACnet enable Demo, start the session and choose Find devices. Open Explore and expand the simulated office controller.
+In BACnet enable Demo, start the session and choose Find devices. In Explore, use View to group, sort or filter results. Search includes objects already read. Reset view clears filters.
 ![The trend-log,1 object shows temperature over time.](img/bacnet-en.png)
 ## From device to chart
 1. Expand the device and select an object. In Properties check its name, type, instance and engineering unit. The present value describes one point in time.
@@ -82,11 +85,11 @@ Save maps and lists before closing a session and keep any CSV files you need. No
 ## Common problems
 Frozen readings. Check whether Pause is active, the Monitor has stopped or the slave is offline. Check the timestamp of the last sample.
 Unexpected values. Compare raw data, addressing, type, byte order, scale and unit. Repeat the comparison with a known reference value.
-Manual unavailable. The link needs Internet access. Find the installed version under Releases and download Omni-Scanner-EN.pdf from Assets.
+If the local PDF is missing, the app tries to open the guide online. Find the installed version under Releases and download Omni-Scanner-EN.pdf from Assets.
 ## Logs and reports
-Press F1 and open Log folder. Each day has its own file. Compare the time of the incident with session activity and error messages.
+Press F1 and open Log folder. Each day has its own file. Compare the time of the incident with session activity and error messages. In the log at the bottom, Search the log shows only messages containing your text; Esc clears it.
 Select Report a problem, describe the steps and create the ZIP on your Desktop. The app does not send it. Inspect the contents and remove personal data, addresses, credentials and client references before sharing excerpts.
 For issues reproducible in Demo use github.com/Catuzze/Omni-Scanner/issues. For confidential information see SECURITY.md in the project.
 ## Updates and licenses
-Press F1 to check for updates and choose whether to check at startup. Save your work and stop tests before updating. Check the version after restarting.
+Press F1 to check for updates. In portable mode select GitHub to download the new ZIP. Save your work and stop tests before updating. Check the version after restarting.
 Terms and licenses includes third-party components. Omni-Scanner is distributed under GPL-3.0-only. Donations at ko-fi.com/catalindodu are optional.

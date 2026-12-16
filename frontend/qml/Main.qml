@@ -429,6 +429,12 @@ ApplicationWindow {
         return toast
     }
     function openPaletteHere() { showMain(); cmdPalette.open() }
+    function openFieldTools() {
+        fieldLoader.active = true
+        if (fieldLoader.item) fieldLoader.item.open()
+    }
+    Loader { id: fieldLoader; active: false; source: "FieldTools.qml" }
+    Shortcut { sequence: "Ctrl+Shift+T"; onActivated: win.openFieldTools() }
     function openAbout() { aboutDialog.open() }
     function focusExplorerSearch() { if (bacnetExplorerPage.item) bacnetExplorerPage.item.focusSearch() }
     function sectionStatus(s) {
@@ -565,7 +571,8 @@ ApplicationWindow {
                 objectName: "sidebar"
                 height: parent.height
                 width: implicitWidth
-                Behavior on width { enabled: sidebar.autoHide; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                availableWindowWidth: zoomRoot.width
+                Behavior on width { enabled: sidebar.autoHide && !theme.reduceMotion; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 autoHide: win.lay.sidebarAuto
                 onToggleAutoHide: win.lay.setSidebarAuto(!win.lay.sidebarAuto)
                 current: win.page === 0 ? -1 : win.page - win.offset
@@ -731,6 +738,7 @@ ApplicationWindow {
                 PageSlot {
                     pageIndex: 0
                     OverviewPage {
+                        onOpenFieldTools: win.openFieldTools()
                         pageBacnetExplore: win.pageBacnetExplore
                         pageAlarms: win.pageBacnetAlarms
                         pageTools: win.pageBacnetTools
@@ -1148,6 +1156,8 @@ ApplicationWindow {
               action: function() { backend.aiuto.openManual() } }
         ] : []
         readonly property var commonCommands: [
+            { title: qsTr("Strumenti rapidi"), group: qsTr("Generale"), hint: "Ctrl+Shift+T", icon: "\ue8b8",
+              keywords: qsTr("conversione HEX BIN DEC PLC scala confronto errori"), action: function() { win.openFieldTools() } },
             { title: qsTr("Vai a Panoramica"), group: qsTr("Generale"), icon: "", hint: "Ctrl+0", action: function() { win.go(0) } },
             // 7.22: pagine in una finestra a parte
             { title: win.isDetached(win.page) ? qsTr("Mostra la finestra di questa pagina") : qsTr("Apri questa pagina in una finestra"),

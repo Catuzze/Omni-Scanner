@@ -6,6 +6,8 @@ Button {
     property string variant: "secondary"
     property string iconName: ""
     property bool compact: false
+    property bool working: false
+    property real taskProgress: -1
     // 7.18.4: il nome per lettori di schermo e comandi vocali di un pulsante con la sola icona;
     // senza, si usa il testo del tooltip (prima il pulsante era solo "pulsante")
     property string accessibleName: ""
@@ -29,21 +31,31 @@ Button {
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
 
-    contentItem: Row {
-        spacing: 6
-        Icon {
-            visible: control.iconName.length > 0
-            name: control.iconName
-            size: control.compact ? 16 : 18
-            color: control.fg
+    // 7.29 (richiesta dell'utente): icona e testo al centro anche quando il pulsante e' piu' largo
+    // del contenuto (Avvia/Connetti a larghezza fissa); contentAlign: Qt.AlignLeft per tenerli a sinistra
+    property int contentAlign: Qt.AlignHCenter
+    contentItem: Item {
+        implicitWidth: content.implicitWidth
+        implicitHeight: content.implicitHeight
+        Row {
+            id: content
+            spacing: 6
+            x: control.contentAlign === Qt.AlignLeft ? 0 : Math.max(0, Math.round((parent.width - width) / 2))
             anchors.verticalCenter: parent.verticalCenter
-        }
-        Text {
-            visible: control.text.length > 0
-            text: control.text
-            font: control.font
-            color: control.fg
-            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                visible: control.iconName.length > 0
+                name: control.iconName
+                size: control.compact ? 16 : 18
+                color: control.fg
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                visible: control.text.length > 0
+                text: control.text
+                font: control.font
+                color: control.fg
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
 
@@ -61,6 +73,29 @@ Button {
         border.width: control.variant === "secondary" || (control.variant === "ghost" && (control.hovered || !control.enabled)) ? 1 : 0
         border.color: control.c.border
         opacity: control.enabled ? 1 : 0.7
+        Rectangle {
+            visible: control.working
+            x: 6
+            y: parent.height - 5
+            width: parent.width - 12
+            height: 3
+            radius: 1.5
+            color: Qt.rgba(control.fg.r, control.fg.g, control.fg.b, 0.18)
+            Rectangle {
+                height: parent.height
+                radius: parent.radius
+                color: control.enabled ? control.fg : control.c.accent
+                width: parent.width * (control.taskProgress < 0 ? 0.36 : Math.min(1, control.taskProgress))
+                x: control.taskProgress < 0 ? (parent.width - width) * phase : 0
+                property real phase: 0
+                SequentialAnimation on phase {
+                    running: control.visible && control.working && control.taskProgress < 0 && !theme.reduceMotion
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 1; duration: 620; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0; duration: 620; easing.type: Easing.InOutSine }
+                }
+            }
+        }
         Behavior on color { ColorAnimation { duration: theme.reduceMotion ? 0 : 100 } }
         Rectangle {
             anchors.fill: parent; anchors.margins: -3; radius: 9

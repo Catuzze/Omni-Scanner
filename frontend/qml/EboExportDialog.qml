@@ -7,7 +7,7 @@ import QtQuick.Dialogs
 // tabella, tipo di dispositivo, nome, slave (IP e porta per il TCP), versione di EBO e server,
 // poi il file. Versione, server e tipo restano ricordati; slave, IP e porta partono dalla
 // connessione di adesso.
-Popup {
+OriginPopup {
     id: dlg
     focus: true
     readonly property var c: theme.c
@@ -42,7 +42,7 @@ Popup {
     modal: true
     width: Math.min(520, (Overlay.overlay ? Overlay.overlay.width : 800) - 40)
     padding: 22
-    background: Rectangle { radius: 14; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 14; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
 
     ColumnLayout {

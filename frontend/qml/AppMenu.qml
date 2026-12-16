@@ -6,12 +6,25 @@ Menu {
     // 7.16: checks = le voci hanno la spunta (Action.checked, legato al modello: niente checkable,
     // che al clic cambierebbe lo stato da se' e romperebbe il legame)
     property bool checks: false
+    margins: 6
+    enter: OriginEnter { panelItem: appMenu; contextMenu: true }
+    property int fittedWidth: 220
+    readonly property FontMetrics metrics: FontMetrics { font.pixelSize: 13; font.family: theme.sans }
+    onAboutToShow: {
+        var size = 220
+        for (var i = 0; i < count; ++i) {
+            var entry = itemAt(i)
+            if (entry && entry.text)
+                size = Math.max(size, Math.ceil(metrics.advanceWidth(entry.text)) + (checks ? 66 : 44))
+        }
+        fittedWidth = size
+    }
+    width: Math.min(fittedWidth, Overlay.overlay ? Overlay.overlay.width - 12 : fittedWidth)
+    height: Math.min(implicitHeight, Overlay.overlay ? Overlay.overlay.height - 12 : implicitHeight)
     padding: 4
-    background: Rectangle {
+    background: GlassPanel {
         implicitWidth: 220
         radius: 9
-        color: theme.c.surface
-        border.color: theme.c.border
     }
     delegate: MenuItem {
         id: item
@@ -29,9 +42,13 @@ Menu {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - (appMenu.checks ? 30 : 8))
+                elide: Text.ElideRight
+                ToolTip.visible: truncated && item.hovered
+                ToolTip.text: text
                 text: item.text
                 color: item.enabled ? theme.c.text : theme.c.textFaint
-                font.pixelSize: 13
+                font: appMenu.metrics.font
             }
         }
         background: Rectangle {

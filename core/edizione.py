@@ -3,6 +3,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+
+def portable_folder(executable):
+    folder = Path(executable).parent
+    return folder / "Data" if (folder / "portable.flag").is_file() else None
+
+
+PORTABLE = portable_folder(sys.executable) if getattr(sys, "frozen", False) else None
 _BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
 FOLDER = _BASE / "edizioni"
 DEFAULT = "omni"

@@ -7,7 +7,30 @@ on:
 permissions:
   contents: read
 jobs:
+  # 7.29: le stesse prove sulle due famiglie di Windows supportate. windows-2022 ha il kernel di
+  # Windows 10 (build 20348), windows-2025 quello di Windows 11 24H2 (build 26100).
+  compat:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-frontend.txt pytest
+      - name: Windows version and system settings read by the app
+        run: |
+          [System.Environment]::OSVersion.Version
+          python -c "from frontend import theme; print('animations off:', theme._windows_animations_off(), '| transparency off:', theme._windows_transparency_off())"
+      - run: python -m pytest tests/test_lingua.py tests/test_field_tools.py tests/test_field_ui.py tests/test_vetro_729.py tests/test_reconnect_729.py tests/test_critica_interfaccia.py tests/test_tastiera.py
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
   windows:
+    needs: manuals
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,10 +38,15 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install -r requirements-frontend.txt pyinstaller pytest
-      - run: python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py tests/test_animazione_apertura.py tests/test_stabilita_728.py tests/test_release_7281.py tests/test_aggiornamenti.py tests/test_documenti_non_salvati.py
+      - run: python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py tests/test_animazione_apertura.py tests/test_stabilita_728.py tests/test_release_7281.py tests/test_aggiornamenti.py tests/test_documenti_non_salvati.py tests/test_field_tools.py tests/test_reconnect_729.py tests/test_field_ui.py tests/test_vetro_729.py
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: Manuals
+          path: build/manuali
       - name: Inno Setup 6
         if: github.event_name != 'pull_request'
         run: |
@@ -27,6 +55,26 @@ jobs:
           }
       - run: .\build.bat
         if: github.event_name != 'pull_request'
+      - run: python tools/portable.py
+        if: github.event_name != 'pull_request'
+      - name: Start portable app from extracted ZIP
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 3
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "Portable Test"
+          Expand-Archive -Path (Get-Item installer\*-Portable.zip).FullName -DestinationPath $dir
+          $proc = Start-Process "$dir\OmniScanner.exe" -WorkingDirectory $dir -PassThru
+          for ($i=0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 1
+            if ($proc.HasExited) { throw "Portable app exited before startup" }
+            $log = Get-ChildItem "$dir\Data\log\*.log" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($log -and (Select-String -Path $log.FullName -Pattern 'Startup:|Avvio:' -Quiet)) { break }
+          }
+          if ($i -eq 60) { throw "No startup confirmation in portable log" }
+          Get-Content $log.FullName -Tail 6
+          if (!(Get-ChildItem "$dir\Data" -Recurse -Filter "*.ini")) { throw "No portable settings" }
+          $proc.Refresh()
+          if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(15000)) { throw "Portable app did not close" }
       - name: Verify setup and uninstall in both languages
         if: github.event_name != 'pull_request'
         timeout-minutes: 5
@@ -39,7 +87,7 @@ jobs:
             if ($proc.ExitCode -ne 0) { throw "Setup failed for $lang" }
             $ini = Get-Content "$dir\setup-language.ini" -Raw
             if ($ini -notmatch "language=$lang\b") { throw "Incorrect setup language for $lang" }
-            foreach ($file in "OmniScanner.exe","Terms of use.txt","Termini d'uso.txt") {
+            foreach ($file in "OmniScanner.exe","_internal\manuals\Omni-Scanner-EN.pdf","_internal\manuals\Omni-Scanner-IT.pdf","Terms of use.txt","Termini d'uso.txt") {
               if (!(Test-Path "$dir\$file")) { throw "Missing $file" }
             }
             $proc = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
@@ -49,7 +97,9 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           name: OmniScanner
-          path: installer/*.exe
+          path: |
+            installer/*.exe
+            installer/*-Portable.zip
           if-no-files-found: error
   manuals:
     runs-on: ubuntu-latest
@@ -102,6 +152,10 @@ jobs:
             test -s "../manuals/Omni-Scanner-$lang.pdf"
             test -s "../manuals/Omni-Scanner-$lang.docx"
           done
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Omni-Scanner $version" --notes "GNU GPL v3. Sorgenti corrispondenti in source.zip." "$exe" "$exe.sha256" ../source.zip ../manuals/*.pdf ../manuals/*.docx
+          portable="OmniScanner-$version-Portable.zip"
+          sha256sum "$portable" > "$portable.sha256"
+          flags=()
+          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "${flags[@]}" "$GITHUB_REF_NAME" --verify-tag --title "Omni-Scanner $version" --notes "GNU GPL v3. Sorgenti corrispondenti in source.zip." "$exe" "$exe.sha256" "$portable" "$portable.sha256" ../source.zip ../manuals/*.pdf ../manuals/*.docx
         env:
           GH_TOKEN: ${{ github.token }}

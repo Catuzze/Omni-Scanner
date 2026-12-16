@@ -52,7 +52,9 @@ La sezione **Rete** riunisce gli host rilevati e le attività della sessione. **
 2. Scegli **Italiano** o **English** nel programma di installazione. L’app usa la stessa lingua al primo avvio e conserva la preferenza salvata durante gli aggiornamenti. Il programma non richiede attivazione.
 3. Per una prima prova, seleziona **Modbus**, attiva **Demo** e premi **Connetti**. Apri **Lettura registri** e premi **Leggi** per visualizzare i valori simulati.
 
-Dalla 7.28 premi **F1 → Manuale** per aprire il PDF nella lingua attiva. In **Assets** trovi anche i manuali in Word. Per lavorare offline salva una copia sul PC.
+Con la 7.29 premi **F1 → Manuale** per aprire il PDF offline nella lingua attiva. **Ctrl+Shift+T** apre gli strumenti rapidi per numeri, indirizzi Modbus, scala, confronto ed errori. Puoi usarli anche senza una connessione.
+
+**Portatile** · Estrai tutto il file `-Portable.zip` in una cartella scrivibile e avvia `OmniScanner.exe`. Tieni insieme `_internal`, `portable.flag` e l’eseguibile. Impostazioni e log si trovano in `Data`. Per aggiornare, chiudi l’app, estrai il nuovo ZIP in una nuova cartella e trasferisci solo `Data`. I dati protetti da Windows restano legati all’utente e al PC di origine. Evita di condividere la cartella Data.
 
 Ogni [release](https://github.com/Catuzze/Omni-Scanner/releases) include l’impronta SHA-256 dell’installer e i sorgenti corrispondenti in `source.zip`.
 

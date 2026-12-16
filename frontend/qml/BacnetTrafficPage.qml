@@ -45,8 +45,8 @@ Item {
                     text: bacnet.trafficOn ? qsTr("Ferma la cattura") : qsTr("Avvia la cattura")
                     onClicked: bacnet.toggleTraffic()
                 }
-                AppField {
-                    fieldWidth: 240
+                SearchField {
+                    expandedWidth: 240
                     placeholder: qsTr("Filtra: indirizzo, servizio, oggetto")
                     value: root.f.trafficFilter
                     onEdited: bacnet.setField("trafficFilter", text)

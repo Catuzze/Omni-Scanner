@@ -107,16 +107,18 @@ Rectangle {
             id: searchRow
             Layout.fillWidth: true
             Layout.preferredHeight: 32
-            AppField {
+            SearchField {
                 id: search
                 objectName: "treeSearch"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                fieldWidth: Math.max(80, searchRow.width - searchButtons.width - 6)
+                expandedWidth: searchRow.width
+                restingWidth: Math.max(80, searchRow.width - searchButtons.width - 6)
+                fieldWidth: field.activeFocus ? expandedWidth : restingWidth
                 placeholder: qsTr("Cerca: nome, AI 3, CO2…")
                 value: bacnet.fields.treeFilter
                 onEdited: bacnet.setField("treeFilter", text)
-                Keys.onEscapePressed: { text = ""; bacnet.setField("treeFilter", "") }
+                Keys.onEscapePressed: { text = ""; bacnet.setField("treeFilter", ""); list.forceActiveFocus() }
                 // una x per svuotare la ricerca
                 Icon {
                     parent: search.field
@@ -134,6 +136,7 @@ Rectangle {
             }
             Row {
                 id: searchButtons
+                visible: !search.field.activeFocus
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
@@ -427,7 +430,7 @@ Rectangle {
                 spacing: 6
                 Text {
                     width: parent.width
-                    text: bacnet.fields.treeFilter.length ? qsTr("Niente corrisponde alla ricerca")
+                    text: bacnet.fields.treeFilter.length || bacnet.fields.treeStatus !== "all" ? qsTr("Niente corrisponde alla ricerca")
                           : bacnet.discovering ? qsTr("Ricerca in corso…") : qsTr("Nessun dispositivo")
                     color: root.c.textMuted
                     font.pixelSize: 13
@@ -436,7 +439,8 @@ Rectangle {
                 }
                 Text {
                     width: parent.width
-                    text: bacnet.fields.treeFilter.length
+                    text: bacnet.fields.treeStatus !== "all" ? qsTr("Cambia il filtro dal menu Vista.")
+                          : bacnet.fields.treeFilter.length
                           ? qsTr("La ricerca guarda i dispositivi trovati e gli oggetti già letti: con Leggi tutti gli oggetti vale per tutta la rete.")
                           : !bacnet.running ? qsTr("Avvia BACnet dalla barra in alto (oppure la Demo), poi cerca i dispositivi.")
                           : qsTr("Premi Cerca dispositivi: il Who-Is trova i dispositivi della rete e quelli dietro i router.")
@@ -447,7 +451,7 @@ Rectangle {
                 }
                 AppButton {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: bacnet.running && !bacnet.discovering && !bacnet.fields.treeFilter.length
+                    visible: bacnet.running && !bacnet.discovering && !bacnet.fields.treeFilter.length && bacnet.fields.treeStatus === "all"
                     compact: true; variant: "primary"; iconName: ""; text: qsTr("Cerca dispositivi")
                     onClicked: root.discoverRequested()
                 }

@@ -108,6 +108,7 @@ Card {
     AppButton {
         Layout.fillWidth: true
         iconName: "\ue5c8"
+        contentAlign: Qt.AlignLeft          // la freccia sta a destra
         text: qsTr("Apri %1").arg(root.title)
         onClicked: root.openSection()
         Icon {

@@ -24,6 +24,12 @@ BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 QML_DIR = BASE_DIR / "frontend" / "qml"
 # un file al giorno in %LOCALAPPDATA%\<cartella dell'edizione>\log (core/logfiles.py): lo
 # stesso del log dell'app, scrivibile anche con l'app in Program Files
+if edizione.PORTABLE:
+    from PySide6.QtCore import QSettings
+    QSettings.setDefaultFormat(QSettings.IniFormat)
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(edizione.PORTABLE))
+    os.environ["SCANNER_LOG_DIR"] = str(edizione.PORTABLE / "log")
+    os.environ["SCANNER_DATI_DIR"] = str(edizione.PORTABLE)
 FILE_LOG = DailyLog()
 _splash = []   # schermata di caricamento aperta: [finestra, componente]
 

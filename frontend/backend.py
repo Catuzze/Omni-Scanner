@@ -32,7 +32,7 @@ from core.modbus import (  # noqa: E402
 )
 from core.documenti import save_json
 from core import updates  # noqa: E402
-from core.edizione import CURRENT as EDITION, EXE, NAME  # noqa: E402
+from core.edizione import CURRENT as EDITION, EXE, NAME, PORTABLE  # noqa: E402
 from core.logfiles import DailyLog  # noqa: E402
 from core.signals import CsvReplay, make_signal  # noqa: E402
 from core.version import VERSION  # noqa: E402
@@ -555,6 +555,11 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
     def setSetting(self, key, value):
         self._settings.setValue(key, value)
 
+    @Slot(str, "QVariantList", result="QVariantMap")
+    def fieldCalculation(self, mode, values):
+        from core.calcoli import calculate
+        return calculate(mode, values)
+
     @Slot(str)
     def copyText(self, text):
         QGuiApplication.clipboard().setText(text)
@@ -829,6 +834,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         if self._demo:
             self._endpoint = self._demo_endpoint()
         self._link_port = params["com"] if params["mode"] == "rtu" else ""
+        session, engine = self._session, self.engine
         self._set_state("connecting")
         self._set_status(tr("Connessione…"))
         self.log(tr("Connessione in corso: {0} (timeout {1:g} s)").format(self._endpoint, params['timeout']))
@@ -837,19 +843,23 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             t0 = time.perf_counter()
             try:
                 with self._link_io:     # RI-01: aspetta una scrittura ancora in invio
+                    if session != self._session:
+                        return
                     if params["mode"] == "tcp":
-                        ok = self.engine.connect_tcp(params["ip"], params["port"], params["timeout"])
+                        ok = engine.connect_tcp(params["ip"], params["port"], params["timeout"])
                     else:
-                        ok = self.engine.connect_rtu(params["com"], params["baud"], params["parity"],
-                                                     params["stopbits"], params["bytesize"], params["timeout"])
-                message = self.engine.last_error or (tr("Connesso") if ok else tr("Connessione fallita"))
+                        ok = engine.connect_rtu(params["com"], params["baud"], params["parity"],
+                                                params["stopbits"], params["bytesize"], params["timeout"])
+                message = engine.last_error or (tr("Connesso") if ok else tr("Connessione fallita"))
             except Exception as exc:
                 ok, message = False, f"{type(exc).__name__}: {exc}"
-            self._ui(self._connect_done, bool(ok), message, (time.perf_counter() - t0) * 1000)
+            self._ui(self._connect_done, session, bool(ok), message, (time.perf_counter() - t0) * 1000)
 
         self._thread(work)
 
-    def _connect_done(self, ok, message, elapsed_ms):
+    def _connect_done(self, session, ok, message, elapsed_ms):
+        if session != self._session or self._state != "connecting":
+            return
         if ok:
             self._session += 1
         self._set_state("connected" if ok else "disconnected")
@@ -873,6 +883,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self.stopLineTest()
         self._session += 1          # le letture ancora in volo non entrano piu' in tabella
         self._set_state("disconnecting")
+        self._set_reconnecting(False)
 
         def work():
             try:
@@ -929,13 +940,22 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self.log(tr("Riconnessione a {0}…").format(self._endpoint))
 
         def work():
-            ok = self.engine.reconnect(retries=1, backoff=0)
-            detail = "" if ok else (self.engine.last_error or tr("nessun dettaglio dal driver"))
-            self._ui(self._reconnect_now_done, ok, detail)
+            try:
+                with self._link_io:
+                    if session != self._session:
+                        return
+                    ok = engine.reconnect(retries=1, backoff=0)
+                    detail = "" if ok else (engine.last_error or tr("nessun dettaglio dal driver"))
+            except Exception as exc:
+                ok, detail = False, f"{type(exc).__name__}: {exc}"
+            self._ui(self._reconnect_now_done, session, ok, detail)
 
+        session, engine = self._session, self.engine
         self._thread(work)
 
-    def _reconnect_now_done(self, ok, detail):
+    def _reconnect_now_done(self, session, ok, detail):
+        if session != self._session:
+            return
         if ok:
             self.log(tr("Riconnesso a {0}").format(self._endpoint), "success")
         else:
@@ -974,20 +994,28 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         """Chiamato dai worker (via _ui) dopo errori di connessione ripetuti."""
         return self._auto_reconnect and not self._user_disconnected and failures >= 2
 
-    def _try_reconnect(self, failures, who):
+    def _try_reconnect(self, failures, who, current):
         """Riconnessione dal thread di lettura o del monitor; True se riuscita."""
-        self._ui(self.log, tr("Connessione persa ({0} errori di fila durante {1}): riconnessione a {2}, fino a 3 tentativi").format(failures, who, self._endpoint), "warning")
-        self._ui(self._set_reconnecting, True)
-        try:
-            if self.engine.reconnect(retries=3, backoff=1.0):
-                self._ui(self.log, tr("Riconnesso a {0}").format(self._endpoint), "success")
-                return True
-            detail = self.engine.last_error or tr("nessun dettaglio dal driver")
-            self._ui(self.log, tr("Riconnessione non riuscita ({0}): nuovo tentativo al prossimo ciclo").format(detail),
-                     "error")
+        session, engine, endpoint = self._session, self.engine, self._endpoint
+        if not current() or self._user_disconnected or self._state != "connected":
             return False
-        finally:
-            self._ui(self._set_reconnecting, False)
+
+        def notify(active, message, level):
+            if session == self._session and self._state == "connected":
+                self._set_reconnecting(active)
+                self.log(message, level)
+
+        self._ui(notify, True, tr("Connessione persa ({0} errori di fila durante {1}): riconnessione a {2}, fino a 3 tentativi").format(failures, who, endpoint), "warning")
+        try:
+            ok = engine.reconnect(retries=3, backoff=1.0, current=current)
+            detail = "" if ok else (engine.last_error or tr("nessun dettaglio dal driver"))
+        except Exception as exc:
+            ok, detail = False, f"{type(exc).__name__}: {exc}"
+        if ok:
+            self._ui(notify, False, tr("Riconnesso a {0}").format(endpoint), "success")
+        else:
+            self._ui(notify, False, tr("Riconnessione non riuscita ({0}): nuovo tentativo al prossimo ciclo").format(detail), "error")
+        return ok and session == self._session
 
     # =================================================================
     # scansione
@@ -2875,14 +2903,20 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
     def updateVersion(self):
         return self._update.version if self._update else ""
 
+    @Property(bool, constant=True)
+    def portable(self):
+        return PORTABLE is not None
+
     @Property(bool, notify=updateChanged)
     def updateConfigured(self):
         """L'edizione ha un canale di aggiornamento (voce aggiornamenti di
         edizione.ini)? Senza, niente controlli, barra e pulsanti."""
-        return updates.configured(self._updates_repo)
+        return not self.portable and updates.configured(self._updates_repo)
 
     @Property(str, notify=updateChanged)
     def updateMessage(self):
+        if self.portable:
+            return tr("Versione portatile. Per aggiornare scarica il nuovo ZIP da GitHub.")
         return self._update_message if self.updateConfigured else updates.unavailable_message()
 
     @Property(float, notify=updateChanged)
@@ -2937,6 +2971,10 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
 
     @Slot(bool)
     def checkUpdates(self, manual=True):
+        if self.portable:
+            if manual:
+                self.openUpdatePage()
+            return
         if self._update_state in ("checking", "downloading", "installing"):
             return
         if not self.updateConfigured:
@@ -3044,7 +3082,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
 
     @Slot()
     def openUpdatePage(self):
-        if not self.updateConfigured:
+        if not updates.configured(self._updates_repo):
             self._set_update("disabled", updates.unavailable_message())
             return
         self._open_url(self._update.page_url if self._update
@@ -3052,6 +3090,8 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
 
     # =================================================================
     def shutdown(self):
+        self._user_disconnected = True
+        self._session += 1
         self._sniffer.shutdown()
         self._network.shutdown()
         try:
@@ -3079,7 +3119,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             except Exception:
                 pass
         try:
-            self.engine.disconnect()
+            getattr(self.engine, "user_disconnect", self.engine.disconnect)()
         except Exception:
             pass
         self._file_log.close()

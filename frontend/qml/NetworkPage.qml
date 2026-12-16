@@ -66,6 +66,8 @@ Item {
                 AppButton {
                     text: root.net.busy ? qsTr("Ferma") : qsTr("Scansiona")
                     objectName: "networkScan"
+                    working: root.net.busy
+                    taskProgress: root.net.total ? root.net.done / root.net.total : -1
                     variant: root.net.busy ? "dangerSoft" : "primary"
                     iconName: root.net.busy ? "" : ""
                     Layout.alignment: Qt.AlignBottom
@@ -101,9 +103,9 @@ Item {
             padding: 12
             RowLayout {
                 Layout.fillWidth: true
-                AppField {
+                SearchField {
                     id: hostFilter
-                    fieldWidth: 245
+                    expandedWidth: 245
                     placeholder: qsTr("Filtra indirizzo, porta o testo")
                     onEdited: root.activityView ? root.net.filterActivity(text) : root.net.filterHosts(text)
                 }
@@ -224,7 +226,7 @@ Item {
     }
     // dettaglio di una riga (doppio clic): con i colori del tema (il Dialog di base aveva intestazione e
     // pulsante bianchi anche nel tema scuro); i testi lunghi scorrono dentro
-    Popup {
+    OriginPopup {
         id: detailDialog
         objectName: "networkDetail"
         focus: true
@@ -233,7 +235,7 @@ Item {
         width: Math.min(650, (Overlay.overlay ? Overlay.overlay.width : 800) - 80)
         height: Math.min(details.implicitHeight + 130, (Overlay.overlay ? Overlay.overlay.height : 700) - 60)
         padding: 20
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
         ColumnLayout {
             anchors.fill: parent

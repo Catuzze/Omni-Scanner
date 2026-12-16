@@ -5,8 +5,9 @@ import QtQuick.Controls.Basic
 // Palette dei comandi (Ctrl+K): un solo posto da cui raggiungere tutto, senza
 // ricordare dove sta il pulsante. L'id non può chiamarsi "palette": è già una
 // proprietà dei Control di Qt e vincerebbe sulla nostra nella risoluzione.
-Popup {
+OriginPopup {
     id: cmdPalette
+    focus: true
     property var commands: []
     readonly property var c: theme.c
     readonly property var matches: {
@@ -26,7 +27,7 @@ Popup {
     modal: true
     width: 560
     padding: 0
-    background: Rectangle { radius: 14; color: cmdPalette.c.surface; border.color: cmdPalette.c.borderStrong }
+    background: GlassPanel { radius: 14; border.color: cmdPalette.c.borderStrong }
     Overlay.modal: Rectangle { color: "#99000000" }
 
     onOpened: {

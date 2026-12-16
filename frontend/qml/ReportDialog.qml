@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic
 // 7.17: Segnala un problema. Il tecnico scrive cosa è successo; l'app prepara uno zip con la
 // descrizione, la diagnostica e i log degli ultimi giorni (backend.aiuto, core/segnalazione.py)
 // e apre la cartella. Non manda niente da sola.
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true
@@ -20,7 +20,7 @@ Popup {
     width: Math.min(520, (Overlay.overlay ? Overlay.overlay.width : 600) - 40)
     height: Math.min(implicitHeight, (Overlay.overlay ? Overlay.overlay.height : 700) - 40)
     padding: 22
-    background: Rectangle { radius: 16; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 16; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#99000000" }
     onAboutToShow: { dlg.aiuto.resetReport(); description.text = "" }
     onOpened: description.forceActiveFocus()

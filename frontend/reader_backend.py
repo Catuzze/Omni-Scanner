@@ -474,8 +474,8 @@ class ReaderMixin:
                 self._reader_failed = getattr(self, "_reader_failed", 0) + 1
                 self._ui(self._reader_failed_now, spec, tr("Slave {0}: {1}").format(spec["slave"], exc.message), generation)
                 self._log_reader_error_once(tr("Lettura continua non riuscita: {0}: {1}{2}").format(self._req(spec), exc.message, self._tag(spec)))
-                if exc.category == "connection" and self._on_connection_lost(failures):
-                    if self._try_reconnect(failures, tr("la lettura continua")):
+                if current() and exc.category == "connection" and self._on_connection_lost(failures):
+                    if self._try_reconnect(failures, tr("la lettura continua"), current):
                         failures = 0
                         self._reader_error_sig = None
             except Exception as exc:

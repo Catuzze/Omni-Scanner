@@ -232,8 +232,8 @@ Rectangle {
                     readonly property bool wide: width > 700
                     Layout.fillWidth: true
                     spacing: 6
-                    AppField {
-                        fieldWidth: toolbar.wide ? 200 : 150
+                    SearchField {
+                        expandedWidth: toolbar.wide ? 200 : 150
                         placeholder: qsTr("Filtra per nome o tipo")
                         value: root.f.filter
                         onEdited: bacnet.setField("filter", text)
@@ -432,6 +432,7 @@ Rectangle {
                         spacing: 8
                         AppButton {
                             compact: true; variant: "secondary"; iconName: ""; text: qsTr("Leggi l'ora")
+                            working: root.isBusy("time")
                             enabled: bacnet.running && !root.isBusy("time")
                             onClicked: bacnet.readDeviceTime(String(root.info.instance))
                         }
@@ -469,6 +470,7 @@ Rectangle {
                             Layout.alignment: Qt.AlignBottom
                             compact: true; variant: "dangerSoft"; iconName: ""; text: qsTr("Invia")
                             enabled: bacnet.running && !root.isBusy("reinit")
+                            working: root.isBusy("reinit")
                             onClicked: confirm.ask(qsTr("Riavviare ") + root.target + "?",
                                                    reinitState.currentText === "coldstart"
                                                    ? qsTr("Riavvio a freddo: il dispositivo riparte da zero, le uscite tornano ai valori di partenza e l'impianto si ferma per qualche secondo.")
@@ -499,6 +501,7 @@ Rectangle {
                                 anchors.bottom: parent.bottom
                                 compact: true; variant: dccState.currentText === "enable" ? "secondary" : "dangerSoft"; iconName: ""; text: qsTr("Invia")
                                 enabled: bacnet.running && !root.isBusy("dcc")
+                                working: root.isBusy("dcc")
                                 onClicked: {
                                     var run = function() { bacnet.communicationControl(String(root.info.instance), dccState.currentText, dccMinutes.text, dccPassword.text) }
                                     if (dccState.currentText === "enable") run()
@@ -541,6 +544,7 @@ Rectangle {
                             Layout.alignment: Qt.AlignBottom
                             compact: true; variant: "dangerSoft"; iconName: ""; text: qsTr("Cambia…")
                             enabled: bacnet.running && !root.isBusy("devid") && devIdField.text.trim().length > 0
+                            working: root.isBusy("devid")
                             function ask() {
                                 if (!enabled) return
                                 var id = devIdField.text.trim()
@@ -711,7 +715,7 @@ Rectangle {
     }
 
     // --- 7.13.3: rinomina il dispositivo
-    Popup {
+    OriginPopup {
         id: renameDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         objectName: "renameDeviceDialog"
@@ -748,7 +752,7 @@ Rectangle {
                 }
             }
         }
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
         ColumnLayout {
             width: parent.width
@@ -791,14 +795,14 @@ Rectangle {
     }
 
     // --- nuovo oggetto (CreateObject)
-    Popup {
+    OriginPopup {
         id: newDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         anchors.centerIn: Overlay.overlay
         modal: true
         width: 440
         padding: 22
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
         ColumnLayout {
             width: parent.width
@@ -837,7 +841,7 @@ Rectangle {
     }
 
     // --- scrittura multipla (WritePropertyMultiple)
-    Popup {
+    OriginPopup {
         id: multiDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         property var picked: ({})
@@ -858,7 +862,7 @@ Rectangle {
         width: 560
         height: Math.min(640, (Overlay.overlay ? Overlay.overlay.height : 700) - 60)
         padding: 22
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
         ColumnLayout {
             anchors.fill: parent

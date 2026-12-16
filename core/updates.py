@@ -29,7 +29,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-from .edizione import CURRENT, EXE, NAME, RELEASES_REPO
+from .edizione import CURRENT, EXE, NAME, PORTABLE, RELEASES_REPO
 from .version import VERSION, version_key
 from .i18n import tr
 
@@ -292,7 +292,7 @@ def installer_command(path):
 def can_self_update():
     """Solo l'app installata su Windows si aggiorna da sola: dai sorgenti si
     aggiorna con git, su altri sistemi non c'e' l'installer."""
-    return sys.platform == "win32" and bool(getattr(sys, "frozen", False))
+    return PORTABLE is None and sys.platform == "win32" and bool(getattr(sys, "frozen", False))
 
 
 def launch_installer(path):

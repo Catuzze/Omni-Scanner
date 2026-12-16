@@ -840,8 +840,8 @@ class MonitorMixin:
                         elif exc.category == "connection":
                             failures += 1
                         self._monitor_block_error(spans, start, count, slave, regtype, exc.message, exc.category)
-                        if exc.category == "connection" and self._on_connection_lost(failures):
-                            if self._try_reconnect(failures, tr("il monitor")):
+                        if current() and exc.category == "connection" and self._on_connection_lost(failures):
+                            if self._try_reconnect(failures, tr("il monitor"), current):
                                 failures = 0
                             break
                         if silent and self._monitor_slave_silent(slave, state, spans):
@@ -1034,7 +1034,13 @@ class MonitorMixin:
         state = monitor.alarm_state(value, conf)
         alarm = state is not None
         when = datetime.now()
-        self._monitor_history[key].append((when.strftime("%H:%M:%S"), raw_text, value, when))
+        # Grafico e CSV hanno risoluzione di un secondo. Condividi le due
+        # rappresentazioni fra le righe lette nello stesso secondo.
+        second = when.replace(microsecond=0)
+        if second != getattr(self, "_sample_second", None):
+            self._sample_second = second
+            self._sample_time = second.strftime("%H:%M:%S")
+        self._monitor_history[key].append((self._sample_time, raw_text, value, self._sample_second))
         self._monitor_last_sample = when
         self._monitor_samples = getattr(self, "_monitor_samples", 0) + 1
         states = getattr(self, "_monitor_alarm", None)
@@ -1055,7 +1061,7 @@ class MonitorMixin:
                 self.log(tr("Monitor: {0} = {1}, di nuovo nei limiti ({2})").format(where, shown, raw_note))
         self._monitor_rows.update(row, {
             "rawText": raw_text, "valueText": text, "fullText": full, "state": "alarm" if alarm else "ok",
-            "errorDetail": "", "sampleAt": when.strftime("%H:%M:%S"),
+            "errorDetail": "", "sampleAt": self._sample_time,
         })
         self._set_monitor_alert(key, self._monitor_running and alarm)
         self.monitorSample.emit(key, number, alarm)

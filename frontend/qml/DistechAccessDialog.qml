@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic
 // 7.22: l'accesso ai controller Distech per EC-gfxProgram (utente, password, HTTPS, porta).
 // Si scrive una volta e vale per tutti; "Ricorda su questo PC" lo salva cifrato.
 // La password non torna mai dal backend: il campo vuoto vuol dire "lascia quella di prima".
-Popup {
+OriginPopup {
     id: root
     objectName: "distechAccessDialog"
     readonly property var c: theme.c
@@ -42,7 +42,7 @@ Popup {
         if (device >= 0) accessReady(device)
     }
 
-    background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+    background: GlassPanel { radius: 14; border.color: root.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
     ColumnLayout {
         width: parent.width

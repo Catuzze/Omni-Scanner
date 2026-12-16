@@ -915,7 +915,7 @@ Item {
     ConfirmDialog { id: confirmStart; danger: false }
 
     // 7.12: più dispositivi "su un IP" in una volta, con indirizzi consecutivi
-    Popup {
+    OriginPopup {
         id: rangeDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         objectName: "simRangeDialog"
@@ -924,7 +924,7 @@ Item {
         modal: true
         width: 520
         padding: 22
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
         function create() {
             error = bacnet.addSimRange(rangeFirst.text, rangeCount.text, rangeProfile.currentText || bacnet.profiles[0])

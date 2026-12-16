@@ -515,7 +515,7 @@ Item {
     }
 
     // ------------------------------------------------ scrittura manuale
-    Popup {
+    OriginPopup {
         id: serverWrite
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         objectName: "serverWriteDialog"
@@ -525,7 +525,7 @@ Item {
         modal: true
         width: 400
         padding: 22
-        background: Rectangle { radius: 14; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 14; border.color: root.c.border }
         Overlay.modal: Rectangle { color: "#80000000" }
 
         function openFor(row) {

@@ -173,6 +173,7 @@ class ModbusEngine:
         # avviino due sequenze disconnect/connect intrecciate. Chi non lo
         # ottiene non riprova: attende l'esito dell'altro e lo riusa.
         self._reconnect_lock = threading.Lock()
+        self._cancel_retry = threading.Event()
 
         # Messaggio testuale dell'ultimo errore di connessione, utile alla
         # GUI per loggare il motivo esatto di un connect_tcp/connect_rtu
@@ -469,7 +470,7 @@ class ModbusEngine:
     # RECONNECT
     # ==========================================================
 
-    def reconnect(self, retries=3, backoff=1.0):
+    def reconnect(self, retries=3, backoff=1.0, *, current=None):
         """
         Tenta di riconnettersi usando gli ultimi parametri validi.
         backoff: secondi di attesa, raddoppia ad ogni tentativo fallito.
@@ -483,7 +484,8 @@ class ModbusEngine:
         Disconnect manuale.
         """
 
-        if self._last_mode is None:
+        cancel = self._cancel_retry
+        if self._last_mode is None or cancel.is_set() or (current and not current()):
             return False
 
         # BUGFIX (reconnect concorrenti): se un altro thread sta gia'
@@ -492,60 +494,41 @@ class ModbusEngine:
         # e restituiamo lo stato risultante.
         if not self._reconnect_lock.acquire(blocking=False):
             with self._reconnect_lock:
-                return self.connected
+                return not cancel.is_set() and self.connected
 
         try:
-            return self._reconnect_locked(retries, backoff)
+            return self._reconnect_locked(retries, backoff, cancel, current)
         finally:
             self._reconnect_lock.release()
 
     def user_disconnect(self):
         """Disconnetti del tecnico (7.18.4): ferma anche una riconnessione automatica in corso,
         che prima fra un tentativo e l'altro riapriva il socket dopo "Disconnetti"."""
-        self._user_epoch = getattr(self, "_user_epoch", 0) + 1
-        self.disconnect()
+        self._cancel_retry.set()
+        with self._lock:
+            self.disconnect()
+            self._cancel_retry = threading.Event()
 
-    def _reconnect_locked(self, retries, backoff):
-
-        epoch = getattr(self, "_user_epoch", 0)
-        self.disconnect()
-
-        wait = backoff
-
-        for attempt in range(1, retries + 1):
-
-            if self._last_mode == "tcp":
-
-                ok = self.connect_tcp(
-                    self._last_params["ip"],
-                    self._last_params["port"],
-                    self._last_params["timeout"]
-                )
-
-            else:
-
-                ok = self.connect_rtu(
-                    self._last_params["port"],
-                    self._last_params["baudrate"],
-                    self._last_params["parity"],
-                    self._last_params["stopbits"],
-                    self._last_params["bytesize"],
-                    self._last_params["timeout"]
-                )
-
-            if getattr(self, "_user_epoch", 0) != epoch:
-                self.disconnect()            # il tecnico ha disconnesso nel frattempo
+    def _reconnect_locked(self, retries, backoff, cancel, current):
+        for attempt in range(retries):
+            # Controllo e tentativo devono appartenere alla stessa sessione.
+            # Il lock non viene mai trattenuto durante l'attesa.
+            with self._lock:
+                if cancel.is_set() or (current and not current()):
+                    return False
+                if attempt == 0:
+                    self.disconnect()
+                params = self._last_params
+                if self._last_mode == "tcp":
+                    ok = self.connect_tcp(params["ip"], params["port"], params["timeout"])
+                else:
+                    ok = self.connect_rtu(params["port"], params["baudrate"], params["parity"],
+                                          params["stopbits"], params["bytesize"], params["timeout"])
+                if ok:
+                    return not cancel.is_set()
+            if attempt + 1 < retries and cancel.wait(backoff):
                 return False
-
-            if ok:
-                return True
-
-            # BUGFIX: niente attesa dopo l'ULTIMO tentativo fallito — il
-            # backoff serve a distanziare i tentativi, non a ritardare il
-            # ritorno del False finale al chiamante.
-            if attempt < retries:
-                time.sleep(wait)
-                wait *= 2
+            backoff *= 2
 
         return False
 
@@ -2373,7 +2356,6 @@ from bisect import bisect_right
 from pymodbus.constants import ExcCodes
 from pymodbus.exceptions import NoSuchIdException
 from pymodbus.simulator import SimData, SimDevice, DataType
-from pymodbus.server import ModbusTcpServer, ModbusSerialServer
 
 
 # Function code standard usati per indirizzare le 4 tabelle dati Modbus
@@ -2955,6 +2937,8 @@ class ModbusServerEngine:
 
                 try:
 
+                    # Il server importa anche il simulatore HTTP. Caricalo solo al primo avvio.
+                    from pymodbus.server import ModbusTcpServer, ModbusSerialServer
                     if runtime.kind == "rtu":
 
                         server = ModbusSerialServer(
