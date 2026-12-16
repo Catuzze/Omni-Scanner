@@ -1,4 +1,4 @@
-"""7.25.2. Prove di regressione del Monitor, dei documenti e degli orari BACnet."""
+"""7.28.0. Prove di regressione del Monitor, dei documenti e degli orari BACnet."""
 import json
 import os
 import threading

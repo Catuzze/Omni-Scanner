@@ -1,42 +1,71 @@
-"""Run from the project root with PYTHONPATH=.:tests and SCANNER_LANG=it or en."""
+"""Generate the guide screenshots from an isolated Demo session. See docs/README.md."""
 import os
-import finestra as f,tempfile,pytest
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
+
+import finestra as ui
 from test_backend_e2e import demo_read
-a=f.make_app(SimpleNamespace(mktemp=lambda n:tempfile.mkdtemp()),"README")
-ctx=f.open_window(Path(tempfile.mkdtemp()),pytest.MonkeyPatch(),1440,940)
-out=Path('docs/img')
-out.mkdir(parents=True,exist_ok=True)
-def save(n):
- f.spin(.55)
- assert ctx.win.grabWindow().save(str(out/(n+('-en' if os.getenv('SCANNER_LANG')=='en' else '')+'.png')))
-try:
- m=ctx.backend
- f.go(ctx,2)
- demo_read(m,'0-based','0')
- save('modbus')
- f.go(ctx,3)
- from test_valori_non_finiti import fields
- for i,value in enumerate([99,101,102]):
-  fields(m,address=str(i),high="100")
-  m.addMonitorRow()
-  row=m.monitorRows.get(i)["key"]
-  m._apply_monitor_sample(row,[value],m._monitor_conf[row])
- save('monitor')
- b=m.bacnet
- b.setField('demo','true')
- b.setField('whoWait','0.5')
- b.start()
- assert f.until(lambda:b.running and b.demo)
- b.discover()
- assert f.until(lambda:not b.discovering and b.devices.count>0)
- f.go(ctx,ctx.win.property('pageBacnetExplore'))
- b.selectNode('obj:1001:trend-log,1')
- assert f.until(lambda:len(b.trendSeries)==1)
- ctx.theme.dark=False
- save('bacnet')
- ctx.theme.dark=True
- f.go(ctx,0)
- save('panoramica')
-finally:f.close_window(ctx)
+from test_valori_non_finiti import fields
+
+
+def save(ctx, name):
+    suffix = "-en" if os.getenv("SCANNER_LANG") == "en" else ""
+    target = Path("docs/img") / f"{name}{suffix}.png"
+    ui.spin(0.55)
+    if not ctx.win.grabWindow().save(str(target)):
+        raise OSError(target)
+
+
+def monitor_example(ctx):
+    """Feed fixed samples without starting a polling thread."""
+    model = ctx.backend
+    ui.go(ctx, 3)
+    for index in range(3):
+        fields(model, address=str(index), high="100")
+        model.addMonitorRow()
+    model._monitor_running = True
+    model.monitorChanged.emit()
+    try:
+        for index, value in enumerate((99, 101, 102)):
+            row = model.monitorRows.get(index)["key"]
+            model._apply_monitor_sample(row, [value], model._monitor_conf[row])
+        assert model.monitorAlertCount == 2
+        save(ctx, "monitor")
+    finally:
+        model.stopMonitor()
+
+
+def capture(ctx):
+    ui.go(ctx, 2)
+    demo_read(ctx.backend, "0-based", "0")
+    save(ctx, "modbus")
+    bacnet = ctx.backend.bacnet
+    bacnet.setField("demo", "true")
+    bacnet.setField("whoWait", "0.5")
+    bacnet.start()
+    assert ui.until(lambda: bacnet.running and bacnet.demo)
+    bacnet.discover()
+    assert ui.until(lambda: not bacnet.discovering and bacnet.devices.count > 0)
+    ui.go(ctx, ctx.win.property("pageBacnetExplore"))
+    bacnet.selectNode("obj:1001:trend-log,1")
+    assert ui.until(lambda: len(bacnet.trendSeries) == 1)
+    ctx.theme.dark = False
+    save(ctx, "bacnet")
+    ctx.theme.dark = True
+    ui.go(ctx, 0)
+    save(ctx, "panoramica")
+    monitor_example(ctx)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder, pytest.MonkeyPatch.context() as patches:
+        factory = SimpleNamespace(mktemp=lambda name: tempfile.mkdtemp(dir=folder))
+        app = ui.make_app(factory, "Manual")
+        window = ui.open_window(Path(folder), patches, 1440, 940)
+        try:
+            capture(window)
+        finally:
+            ui.close_window(window)

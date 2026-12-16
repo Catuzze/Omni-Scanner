@@ -28,7 +28,7 @@ La **Panoramica** riunisce lo stato delle connessioni, gli allarmi da confermare
 
 ## Modbus TCP e RTU
 
-Un contatore può restituire due registri consecutivi per una sola misura. In **Lettura registri** puoi confrontare il dato grezzo con il valore interpretato e vedere come cambia il risultato nei quattro ordini dei byte. Nella schermata, i primi due registri della Demo restituiscono circa **230,75** con il formato FLOAT32 e l’ordine ABCD.
+Un contatore può restituire due registri consecutivi per una sola misura. In **Lettura registri** puoi confrontare il dato grezzo con il valore interpretato e vedere come cambia il risultato nei quattro ordini dei byte. Nella schermata, i primi due registri della Demo restituiscono circa **230** con il formato FLOAT32 e l’ordine ABCD.
 
 ![Lettura Modbus in tema scuro con registri grezzi, valori FLOAT32 e confronto degli ordini dei byte](docs/img/modbus.png)
 
