@@ -1,7 +1,7 @@
 """7.29, controlli della vista e della cronologia senza connessioni di rete."""
 import json
 
-from PySide6.QtCore import QMetaObject, QPointF, QSettings, Qt
+from PySide6.QtCore import QMetaObject, QObject, QPointF, QSettings, Qt
 from PySide6.QtQml import QQmlProperty
 
 from tests import finestra
@@ -63,6 +63,8 @@ def test_tcp_recents_and_tree_controls(app, tmp_path, monkeypatch):
         host = finestra.named(ctx, "tcpHost")
         assert host.property("editable")
         QMetaObject.invokeMethod(host, "openPopup")
+        combo = next(c for c in host.childItems() if c.inherits("QQuickComboBox"))
+        assert finestra.until(lambda: QQmlProperty.read(combo, "popup.opened"))
         assert finestra.until(lambda: finestra.texts(ctx, long_name))
         choice = finestra.texts(ctx, long_name)[0]
         assert finestra.until(lambda: choice.width() >= choice.property("contentWidth") - 1)
@@ -82,6 +84,7 @@ def test_tcp_recents_and_tree_controls(app, tmp_path, monkeypatch):
         finestra.key(ctx, Qt.Key_Escape)
         assert finestra.until(lambda: search.width() == before)
         finestra.click(ctx, finestra.named(ctx, "treeViewOptions"))
+        assert finestra.until(lambda: any(p.property("opened") for p in ctx.win.findChildren(QObject, "optionsPanel")))
         for name in ("treeGroup", "treeOrder", "treeSort", "treeStatus"):
             control = finestra.named(ctx, name)
             combo = next(c for c in control.childItems() if c.inherits("QQuickComboBox"))

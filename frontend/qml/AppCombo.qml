@@ -74,7 +74,7 @@ Column {
         onAccepted: root.activated(editText)
 
         contentItem: TextField {
-            ToolTip.visible: combo.hovered && contentWidth > availableWidth && !combo.popup.visible
+            ToolTip.visible: combo.hovered && contentWidth > width - leftPadding - rightPadding && !combo.popup.visible
             ToolTip.delay: 400
             ToolTip.text: text
             enabled: combo.editable
