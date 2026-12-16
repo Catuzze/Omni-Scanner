@@ -48,7 +48,7 @@ sys.path.insert(0, os.path.join(SPECPATH, "tools"))
 from pacchetto_qt import keep as _keep  # noqa: E402
 
 a.binaries = [e for e in a.binaries if _keep(e[0])]
-a.datas = [("LICENSE", "."), e for e in a.datas if _keep(e[0])]
+a.datas = [e for e in a.datas if _keep(e[0])]
 
 # Dettagli dell'exe (Proprieta' > Dettagli in Windows)
 _ver = ".".join(map(str, APP_VERSION))
