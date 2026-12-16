@@ -131,3 +131,38 @@ def test_informazioni_aiuto_su_una_riga(app, tmp_path, monkeypatch):
     finally:
         ctx.backend.i18n.setLanguage("it")
         finestra.close_window(ctx)
+
+
+def test_oggetti_raggruppati_o_elenco_unico(app):
+    """7.29 (richiesta dell'utente): in Esplora gli oggetti di un dispositivo si possono vedere
+    raggruppati per tipo (come prima) o in un elenco unico; la scelta si salva."""
+    from PySide6.QtCore import QSettings
+    from frontend.bacnet_backend import BacnetBackend
+    QSettings().clear()
+    b = BacnetBackend()
+    try:
+        def obj(kind, short, n, name):
+            return dict(type=kind, instance=n, key=f"{kind},{n}", name=name, short=f"{short} {n}", value="1",
+                        units="", alarm=False, flags="", description="")
+
+        b.devices.replace([dict(instance=7, name="AHU 7", address="192.0.2.7", vendor="V", modelName="X",
+                                location="", state="ok")])
+        b._object_cache[7] = [obj("binary-value", "BV", 1, "Pompa"), obj("analog-input", "AI", 2, "Mandata"),
+                              obj("analog-input", "AI", 1, "Ripresa")]
+        b._node_open["dev:7"] = True
+        b._render_explorer()
+        kinds = [r["kind"] for r in b.explorer.items]
+        assert kinds.count("group") == 2
+        b.setField("treeObjects", "flat")
+        rows = [r for r in b.explorer.items if r["kind"] == "object"]
+        assert not [r for r in b.explorer.items if r["kind"] == "group"]
+        assert [r["key"] for r in rows] == ["analog-input,1", "analog-input,2", "binary-value,1"]
+        assert all(r["depth"] == 2 for r in rows)
+        b.setField("treeFilter", "pompa")
+        assert [r["key"] for r in b.explorer.items if r["kind"] == "object"] == ["binary-value,1"]
+        assert QSettings().value("bacnet/treeObjects") == "flat"
+        b.setField("treeObjects", "nessuno")          # valore sconosciuto: rifiutato
+        assert b.fields["treeObjects"] == "flat"
+    finally:
+        b.shutdown()
+        QSettings().clear()

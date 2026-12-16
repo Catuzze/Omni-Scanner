@@ -53,6 +53,7 @@ Item {
                 panelWidth: 384
                 changed: bacnet.fields.treeGroup !== "network" || bacnet.fields.treeSort !== "instance"
                          || bacnet.fields.treeStatus !== "all" || bacnet.fields.treeOrder !== "asc"
+                         || bacnet.fields.treeObjects !== "type"
                 GridLayout {
                     columns: 2
                     columnSpacing: 12
@@ -93,6 +94,15 @@ Item {
                         value: bacnet.fields.treeOrder
                         onActivated: function(value) { bacnet.setField("treeOrder", value) }
                     }
+                    AppCombo {
+                        objectName: "treeObjects"
+                        label: qsTr("Oggetti dei dispositivi")
+                        fieldWidth: 168
+                        model: bacnet.treeChoices.treeObjects
+                        labels: [qsTr("Raggruppati per tipo"), qsTr("Elenco unico")]
+                        value: bacnet.fields.treeObjects
+                        onActivated: function(value) { bacnet.setField("treeObjects", value) }
+                    }
                 }
                 AppButton {
                     text: qsTr("Ripristina vista")
@@ -103,6 +113,7 @@ Item {
                         bacnet.setField("treeGroup", "network")
                         bacnet.setField("treeSort", "instance")
                         bacnet.setField("treeOrder", "asc")
+                        bacnet.setField("treeObjects", "type")
                     }
                 }
             }

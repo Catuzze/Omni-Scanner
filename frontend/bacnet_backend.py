@@ -125,6 +125,8 @@ TREE_VIEW = {
     "treeSort": ("instance", "name", "address", "vendor", "modelName", "location"),
     "treeOrder": ("asc", "desc"),
     "treeStatus": ("all", "loaded", "unread", "errors", "alarms"),
+    # 7.29 (richiesta dell'utente): gli oggetti di un dispositivo raggruppati per tipo o in un elenco unico
+    "treeObjects": ("type", "flat"),
 }
 
 
@@ -1679,7 +1681,17 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             name, instance, item["address"], item["vendor"], item["modelName"], item.get("location", ""), f"device,{instance}"))
         objects = [r for r in cached or [] if r["type"] != "device"]
         children, matched = [], False
-        if cached is not None:
+        if cached is not None and self._fields["treeObjects"] == "flat":
+            # elenco unico: per tipo (nell'ordine dei gruppi) e istanza, senza le righe dei gruppi
+            rank = {group: i for i, (group, _l, _t, _i) in enumerate(TREE_GROUPS)}
+            icons = {group: icon for group, _l, _t, icon in TREE_GROUPS}
+            shown = objects if device_match else [r for r in objects if self._object_matches(r, needle)]
+            matched = bool(shown) and not device_match
+            for row in sorted(shown, key=lambda r: (rank.get(_GROUP_OF.get(r["type"], "other"), len(rank)),
+                                                    r["type"], r["instance"])):
+                group = _GROUP_OF.get(row["type"], "other")
+                children.append(self._object_node(instance, row, icons.get(group, icons.get("other", "")), depth=2))
+        elif cached is not None:
             many = len(objects) > GROUPS_OPEN_UP_TO
             groups = {}
             for row in objects:
@@ -1729,11 +1741,11 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             out.extend(children)
         return out
 
-    def _object_node(self, instance, row, icon):
+    def _object_node(self, instance, row, icon, depth=3):
         flags = row.get("flags", "")
         tone = ("alarm" if "in-alarm" in flags else "fault" if "fault" in flags
                 else "oos" if "out-of-service" in flags else "overridden" if "overridden" in flags else "")
-        return self._node(id=f"obj:{instance}:{row['key']}", depth=3, kind="object", label=row["name"] or row["short"],
+        return self._node(id=f"obj:{instance}:{row['key']}", depth=depth, kind="object", label=row["name"] or row["short"],
                           sub=row["short"], value=self._tree_value(row), units=row["units"], tone=tone, icon=icon,
                           device=instance, key=row["key"], type=row["type"])
 
