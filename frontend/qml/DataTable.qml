@@ -287,7 +287,6 @@ Item {
                             color: headCell.active || headArea.containsMouse && headCell.sortable ? root.c.text : root.c.textMuted
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
-                            font.letterSpacing: 0.4
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
                         }

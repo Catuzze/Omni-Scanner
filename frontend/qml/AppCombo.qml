@@ -87,7 +87,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
         }
         background: Rectangle {
-            radius: 7
+            radius: 6
             color: root.c.input
             border.width: combo.activeFocus || combo.popup.visible ? 2 : 1
             border.color: combo.activeFocus || combo.popup.visible ? root.c.accent

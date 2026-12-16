@@ -45,7 +45,7 @@ Column {
         onTextEdited: root.edited()
         onAccepted: root.accepted()
         background: Rectangle {
-            radius: 7
+            radius: 6
             color: field.enabled ? root.c.input : root.c.surface2
             border.width: field.activeFocus ? 2 : 1
             border.color: root.error ? root.c.danger : field.activeFocus ? root.c.accent

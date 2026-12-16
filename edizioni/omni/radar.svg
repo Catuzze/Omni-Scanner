@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Omni-Scanner</title>
+  <rect x="2" y="2" width="252" height="252" rx="56" fill="#0c1a20"/>
+  <g fill="none" stroke="#56d5c9">
+    <path d="M206 88 A88 88 0 1 1 168 50" stroke-width="17"/>
+    <path d="M74 128 A54 54 0 0 1 128 74" stroke-width="12"/>
+    <path d="M128 128 L206 50" stroke-width="12"/>
+  </g>
+  <circle cx="206" cy="50" r="15" fill="#52f2cf"/>
+  <circle cx="128" cy="128" r="15" fill="#f3fffe"/>
+</svg>

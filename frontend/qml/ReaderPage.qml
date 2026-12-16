@@ -298,7 +298,7 @@ Item {
                     Layout.fillHeight: true
                     spacing: 12
 
-                    GradientText { text: qsTr("VALORE INTERPRETATO"); pixelSize: 10; letterSpacing: 1.2 }
+                    Text { text: qsTr("Valore interpretato"); color: theme.c.textMuted; font.pixelSize: 12; font.weight: Font.Medium }
                     Text {
                         Layout.fillWidth: true
                         text: backend.interpretedValue
@@ -319,7 +319,7 @@ Item {
                     Text { Layout.fillWidth: true; text: backend.interpretedInfo; color: root.c.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: root.c.border; visible: backend.orderPreview.length > 0; Layout.topMargin: 4 }
-                    Text { visible: backend.orderPreview.length > 0; text: qsTr("TUTTI GLI ORDINI  ·  clic per scegliere"); color: root.c.textFaint; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1 }
+                    Text { visible: backend.orderPreview.length > 0; text: qsTr("Tutti gli ordini  ·  clic per scegliere"); color: root.c.textFaint; font.pixelSize: 12; font.weight: Font.Medium }
                     Repeater {
                         model: backend.orderPreview
                         delegate: Rectangle {

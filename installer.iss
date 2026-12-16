@@ -63,7 +63,7 @@ MinVersion=10.0
 OutputDir=installer
 OutputBaseFilename={#AppExeName}-{#AppVersion}-Setup
 SetupIconFile={#EdizioneDir}\app.ico
-; immagini del marchio generate da tools\make_icon.py (100% e 200% DPI)
+; immagini del marchio generate da tools\icons.mjs (100% e 200% DPI)
 WizardImageFile={#EdizioneDir}\wizard.bmp,{#EdizioneDir}\wizard@2x.bmp
 WizardSmallImageFile={#EdizioneDir}\wizard-small.bmp,{#EdizioneDir}\wizard-small@2x.bmp
 UninstallDisplayIcon={app}\{#AppExe}

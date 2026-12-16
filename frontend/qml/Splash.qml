@@ -169,6 +169,12 @@ Window {
                         GradientStop { position: 1; color: splash.tint(splash.brandB, 0.15) }
                     }
                 }
+                // Il punto sulla circonferenza segue il raggio nello stesso thread di disegno.
+                Rectangle {
+                    width: 10; height: 10; radius: 5
+                    x: radar.r - radius; y: -radius
+                    color: splash.brandA
+                }
             }
 
             // gli slave trovati: si accendono quando il raggio ci passa sopra.
@@ -250,7 +256,7 @@ Window {
                 visible: theme.edition.splashLogo
                 source: theme.edition.splashLogo ? theme.edition.logo : ""
                 sourceSize: Qt.size(96, 96)
-                width: 44; height: 44
+                width: 52; height: 52
                 anchors.centerIn: parent
                 smooth: true; mipmap: true
             }
@@ -262,11 +268,12 @@ Window {
             y: radar.y + radar.height + 26
             spacing: 6
             opacity: 0
-            GradientText {
+            Text {
+                color: splash.c.text
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: theme.edition.name
-                pixelSize: 30
-                weight: Font.DemiBold
+                font.pixelSize: 30
+                font.weight: Font.DemiBold
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter

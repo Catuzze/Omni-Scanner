@@ -3,8 +3,8 @@ import QtQuick.Layouts
 
 Card {
     id: root
-    padding: 14
-    body.spacing: 7
+    padding: 16
+    body.spacing: 8
     property string status: ""
     property string tone: "neutral"
     property string detail: ""
@@ -20,6 +20,7 @@ Card {
     Text {
         Layout.fillWidth: true
         text: root.detail
+        textFormat: Text.PlainText
         color: root.c.textMuted
         font.pixelSize: 12
         wrapMode: Text.Wrap
@@ -38,17 +39,18 @@ Card {
         property string value: ""
         property string tone: ""
         Layout.fillWidth: true
-        spacing: 10
+        spacing: 8
         Text { Layout.fillWidth: true; text: metricRow.label; color: root.c.textMuted; font.pixelSize: 12; elide: Text.ElideRight }
         Rectangle {
             visible: metricRow.tone.length > 0 && metricRow.tone !== "neutral"
-            width: 7; height: 7; radius: 3.5
+            width: 8; height: 8; radius: 4
             color: root.toneColor(metricRow.tone)
         }
         Text {
             text: metricRow.value
             color: metricRow.tone.length > 0 && metricRow.tone !== "neutral" ? root.toneColor(metricRow.tone) : root.c.text
-            font.pixelSize: 13; font.weight: Font.DemiBold
+            font.family: /^\d+$/.test(text) ? theme.mono : theme.sans
+            font.pixelSize: 13; font.weight: Font.Medium
             textFormat: Text.PlainText
             elide: Text.ElideRight
             Layout.maximumWidth: root.width * 0.55
@@ -69,6 +71,7 @@ Card {
         Layout.fillWidth: true
         visible: text.length > 0
         text: root.error
+        textFormat: Text.PlainText
         color: root.c.danger
         font.pixelSize: 12
         wrapMode: Text.Wrap
@@ -82,6 +85,7 @@ Card {
     }
     AppButton {
         Layout.fillWidth: true
+        iconName: "\ue5c8"
         text: qsTr("Apri %1").arg(root.title)
         onClicked: root.openSection()
     }

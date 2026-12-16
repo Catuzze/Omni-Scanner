@@ -20,10 +20,11 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        GradientText {
-            text: qsTr("MAPPA DI DECODIFICA") + (backend.decodeDirty ? " •" : "")
-            pixelSize: 10
-            letterSpacing: 1.2
+        Text {
+            text: qsTr("Mappa di decodifica") + (backend.decodeDirty ? " •" : "")
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            color: root.c.textMuted
         }
         Item { Layout.fillWidth: true }
         Text {

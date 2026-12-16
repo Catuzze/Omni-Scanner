@@ -53,16 +53,12 @@ Rectangle {
     Timer { id: openTimer; objectName: "sidebarOpenTimer"; interval: 300; onTriggered: root.hoverOpen = true }
     Timer { id: closeTimer; interval: 250; onTriggered: root.hoverOpen = false }
 
-    // 7.14: segno della voce attiva, barretta con la sfumatura del marchio sul bordo sinistro
     component ActiveMark: Rectangle {
         x: 0
         width: 3; radius: 1.5
         height: parent.height - 14
         anchors.verticalCenter: parent.verticalCenter
-        gradient: Gradient {
-            GradientStop { position: 0; color: root.c.brandA }
-            GradientStop { position: 1; color: root.c.brandB }
-        }
+        color: root.c.accent
     }
     component FooterButton: Rectangle {
         id: footerItem
@@ -242,8 +238,7 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 10; anchors.rightMargin: 10
                     spacing: 10
-                    Icon { visible: !root.overviewActive; name: "\ue88a"; size: 19; color: root.c.textMuted }
-                    GradientIcon { visible: root.overviewActive; name: "\ue88a"; size: 19 }
+                    Icon { name: "\ue88a"; size: 20; color: root.overviewActive ? root.c.accent : root.c.textMuted }
                     Text { visible: !root.compact; text: qsTr("Panoramica"); color: root.overviewActive ? root.c.text : root.c.textMuted; font.pixelSize: 13
                            font.weight: root.overviewActive ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
                 }
@@ -350,7 +345,7 @@ Rectangle {
                 }
             }
 
-            GradientText { visible: !root.compact; text: root.section === "network" ? qsTr("RETE IP") : root.section === "bacnet" ? qsTr("BACNET/IP") : qsTr("MODBUS TCP · RTU"); pixelSize: 10; letterSpacing: 1.2; Layout.leftMargin: 10; Layout.bottomMargin: 6 }
+            Text { visible: !root.compact; text: root.section === "network" ? qsTr("Rete IP") : root.section === "bacnet" ? "BACnet/IP" : "Modbus TCP · RTU"; font.pixelSize: 12; font.weight: Font.Medium; color: root.c.textMuted; Layout.leftMargin: 10; Layout.bottomMargin: 6 }
 
             // BACnet ha 10 pagine: in una finestra bassa l'elenco scorre invece di spingere giu' il resto
             ListView {
@@ -409,9 +404,6 @@ Rectangle {
                     width: navList.width
                     height: root.pages.length > 8 ? 36 : 38
                     radius: 8
-                    // 7.14: voce attiva con fondo tenue e una barretta sfumata a sinistra (come la riga
-                    // scelta nell'albero di Esplora). Prima aveva il contorno sfumato del pulsante
-                    // principale e "dove sono" si confondeva con "cosa faccio".
                     color: nav.active ? root.c.selection : navArea.containsMouse ? root.c.hover : "transparent"
                     ActiveMark { visible: nav.active }
                     Accessible.role: Accessible.ListItem
@@ -422,8 +414,7 @@ Rectangle {
                         anchors.leftMargin: 10; anchors.rightMargin: 10
                         spacing: 10
                         z: 1                    // sopra navArea: i pulsanti della riga hanno il loro clic
-                        Icon { visible: !nav.active; name: modelData.icon; size: 19; color: root.c.textMuted }
-                        GradientIcon { visible: nav.active; name: modelData.icon; size: 19 }
+                        Icon { name: modelData.icon; size: 20; color: nav.active ? root.c.accent : root.c.textMuted }
                         Text { id: navTitle; visible: !root.compact; text: modelData.title; color: nav.active ? root.c.text : root.c.textMuted; font.pixelSize: 13; font.weight: nav.active ? Font.DemiBold : Font.Medium; Layout.fillWidth: true; elide: Text.ElideRight }
                         Text { visible: !!modelData.soon && !root.editing && !root.compact; text: qsTr("presto"); color: root.c.textFaint; font.pixelSize: 10 }
                         // pastiglia: rossa (allarmi, cattura), azzurra (oggetti nel monitor), verde (simulatore acceso)

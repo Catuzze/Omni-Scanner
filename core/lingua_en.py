@@ -7,6 +7,13 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Valore interpretato": "Interpreted value",
+    "Rete IP": "IP network",
+    "Qui vedrai i primi tre dispositivi trovati per ogni protocollo e i primi tre host di rete.": "The first three devices per protocol and the first three network hosts will appear here.",
+    "Nessuna connessione aperta": "No open connection",
+    "Verifica le sottoreti": "Check subnets",
+    "Scegli la scheda di rete": "Select an adapter",
+    "Configura la linea": "Configure the bus",
     # 7.18-beta1: scrittura diretta FC06, senza letture
     'Scrivi FC06…': 'Write FC06…',
     'Scrivi FC06': 'Write FC06',
@@ -135,11 +142,7 @@ EN = {
     "Ferma|stato": "Stopped",
     "Azioni rapide": "Quick actions",
     "Scansione Modbus": "Modbus scan",
-    "Configura la linea e cerca gli slave.": "Configure the bus and search for slaves.",
     "Ricerca BACnet": "BACnet discovery",
-    "Avvia BACnet e cerca i dispositivi.": "Start BACnet and discover devices.",
-    "Scegli la scheda di rete e osserva il traffico.": "Choose the network adapter and inspect traffic.",
-    "Verifica il collegamento fra sottoreti.": "Check the connection between subnets.",
     "Oggetti nel monitor COV": "Objects in the COV monitor",
     "Allarmi da confermare": "Alarms to acknowledge",
     "Da controllare": "Needs attention",
@@ -196,7 +199,6 @@ EN = {
     "Filtra indirizzo, porta o testo": "Filter address, port or text",
     "Pausa": "Pause",
     "Registra": "Record",
-    "RETE IP": "IP NETWORK",
     # ---- Rete IP: cattura dei pacchetti (7.4)
     "Trova i dispositivi che rispondono al ping o a una porta TCP, fino a 1024 indirizzi. Con la Cattura accesa compaiono anche quelli che mandano pacchetti.": "Finds devices that answer ping or a TCP port, up to 1024 addresses. With Capture running, devices that send packets appear too.",
     "%1 trovati": "%1 found",
@@ -2291,7 +2293,6 @@ EN = {
     "Etichetta | nomi dei bit": "Label | bit names",
     "fattore e unità. Il profilo si salva in un file .json e si riusa.": "factor and unit. The profile is saved to a .json file and can be reused.",
     "Indirizzo ": "Address ",
-    "MAPPA DI DECODIFICA": "DECODE MAP",
     "Mappa vuota": "Empty map",
     "Ordine": "Order",
     "Profilo %1 (*.json)": "%1 profile (*.json)",
@@ -2539,9 +2540,8 @@ EN = {
     "Quantità": "Quantity",
     "Scrivi valore…": "Write value…",
     "Suggerimenti": "Tips",
-    "TUTTI GLI ORDINI  ·  clic per scegliere": "ALL ORDERS  ·  click to choose",
+    "Tutti gli ordini  ·  clic per scegliere": "All orders  ·  click to choose",
     "Ultima lettura · ": "Last read · ",
-    "VALORE INTERPRETATO": "INTERPRETED VALUE",
     # ---- frontend/qml/ScanPage.qml
     " ID interrogati": " IDs polled",
     " trovato": " found",
@@ -2923,8 +2923,6 @@ EN = {
     'Fissa la barra aperta': 'Keep the sidebar open',
     'Barra a comparsa: resta solo con le icone e si apre passandoci sopra': 'Auto-hide sidebar: only the icons stay, it opens when you hover over it',
     # 7.18-beta1: grafica piu' sobria (Panoramica)
-    'Ancora nessun dispositivo in questa sessione: i primi tre trovati da Scansione, Esplora BACnet e Scanner IP compaiono qui.':
-        'No devices in this session yet: the first three found by Scan, BACnet Explore and IP scanner show up here.',
     'Nessun dispositivo trovato': 'No devices found',
     # 7.18-beta1 (grafica): opzioni a comparsa in Lettura registri e Monitor
     'Opzioni della lettura': 'Read options',
@@ -3526,7 +3524,6 @@ SAME = {
     "APDU",
     "Automatic Life Safety",
     "BACnet",
-    "BACNET/IP",
     "BACnet/IP",
     "Baud",
     "BBMD", "BDT",
@@ -3571,7 +3568,6 @@ SAME = {
     "Min on/off",
     "Minimum On/Off",
     "Modbus",
-    "MODBUS TCP · RTU",
     "Modbus · BACnet  ·  v",
     "Monitor",
     "Monitor: {0}",

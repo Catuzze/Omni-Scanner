@@ -29,7 +29,7 @@ class Edition:
     symbol: str
     splash_logo: bool
     splash_signature: bool
-    look: dict = field(repr=False)      # la sezione [aspetto] intera (tools/make_icon.py)
+    look: dict = field(repr=False)      # la sezione [aspetto] intera (tools/icons.mjs)
     dark: dict = field(repr=False)
     light: dict = field(repr=False)
 

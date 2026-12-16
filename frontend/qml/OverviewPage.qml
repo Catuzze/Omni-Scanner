@@ -19,10 +19,10 @@ Flickable {
     property int pageCapture: -1
     property int pageActivity: -1
     readonly property var quickActions: [
-        {title: qsTr("Scansione Modbus"), detail: qsTr("Configura la linea e cerca gli slave."), icon: "\uf04e", page: 1},
-        {title: qsTr("Ricerca BACnet"), detail: qsTr("Avvia BACnet e cerca i dispositivi."), icon: "\ue97a", page: pageBacnetExplore},
-        {title: qsTr("Cattura pacchetti"), detail: qsTr("Scegli la scheda di rete e osserva il traffico."), icon: "\ue1b8", page: pageCapture},
-        {title: qsTr("Strumenti BBMD"), detail: qsTr("Verifica il collegamento fra sottoreti."), icon: "\ue869", page: pageTools}
+        {title: qsTr("Scansione Modbus"), detail: qsTr("Configura la linea"), icon: "\uf04e", page: 1},
+        {title: qsTr("Ricerca BACnet"), detail: qsTr("Cerca dispositivi"), icon: "\ue97a", page: pageBacnetExplore},
+        {title: qsTr("Cattura pacchetti"), detail: qsTr("Scegli la scheda di rete"), icon: "\ue1b8", page: pageCapture},
+        {title: qsTr("Strumenti BBMD"), detail: qsTr("Verifica le sottoreti"), icon: "\ue869", page: pageTools}
     ]
     readonly property var issues: {
         var rows = []
@@ -49,7 +49,7 @@ Flickable {
         // 7.18.4: alta almeno quanto la pagina, cosi' le schede in fondo (Dispositivi, Attivita')
         // prendono lo spazio libero invece di lasciare un vuoto sotto
         height: Math.max(implicitHeight, root.height - 8)
-        spacing: 18
+        spacing: 16
         PageHeader {
             Layout.fillWidth: true
             title: qsTr("Panoramica")
@@ -59,8 +59,8 @@ Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: false        // 7.18.4: l'altezza libera va solo alle schede in fondo
             columns: root.width >= 850 ? 3 : 1
-            columnSpacing: 14
-            rowSpacing: 14
+            columnSpacing: 16
+            rowSpacing: 16
             OverviewSection {
                 objectName: "overviewModbus"
                 Layout.fillWidth: true
@@ -68,7 +68,7 @@ Flickable {
                 title: qsTr("Modbus")
                 status: backend.connected ? qsTr("Connesso") : backend.connectionState === "disconnected" ? qsTr("Non connesso") : qsTr("Connessione…")
                 tone: backend.connected ? "success" : "neutral"
-                detail: backend.connected ? backend.endpoint : qsTr("nessuna connessione aperta")
+                detail: backend.connected ? backend.endpoint : qsTr("Nessuna connessione aperta")
                 error: backend.connectionError
                 metrics: [
                     {label: qsTr("Dispositivi trovati"), value: backend.devices.count},
@@ -85,7 +85,7 @@ Flickable {
                 title: qsTr("BACnet")
                 status: bacnet.running ? (bacnet.demo ? qsTr("Demo") : qsTr("Attivo")) : bacnet.state === "stopped" ? qsTr("Fermo") : qsTr("Avvio…")
                 tone: bacnet.running ? "success" : "neutral"
-                detail: bacnet.running ? bacnet.endpoint : qsTr("nessuna connessione aperta")
+                detail: bacnet.running ? bacnet.endpoint : qsTr("Nessuna connessione aperta")
                 error: bacnet.error
                 metrics: [
                     {label: qsTr("Dispositivi trovati"), value: bacnet.devices.count},
@@ -119,30 +119,58 @@ Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: 12
-            Text { text: qsTr("Azioni rapide"); color: root.c.text; font.pixelSize: 17; font.weight: Font.DemiBold }
-            GridLayout {
+            Text { text: qsTr("Azioni rapide"); color: root.c.text; font.pixelSize: 16; font.weight: Font.DemiBold }
+            Rectangle {
                 Layout.fillWidth: true
-                columns: root.width >= 850 ? 4 : 2
-                columnSpacing: 12; rowSpacing: 12
-                Repeater {
-                    model: root.quickActions
-                    delegate: Rectangle {
-                        objectName: "overviewQuick_" + index
-                        Layout.fillWidth: true
-                        implicitHeight: 76
-                        color: quickMouse.containsMouse ? root.c.surface2 : root.c.surface
-                        radius: 14; border.color: quickMouse.containsMouse ? root.c.accent : root.c.cardBorder
-                        ColumnLayout {
-                            anchors.fill: parent; anchors.margins: 14; spacing: 6
-                            RowLayout {
-                                Layout.fillWidth: true; spacing: 8
-                                GradientIcon { name: modelData.icon; size: 20 }
-                                Text { Layout.fillWidth: true; text: modelData.title; color: root.c.text; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                implicitHeight: shortcuts.implicitHeight + 8
+                radius: 10
+                color: root.c.surface
+                border.color: root.c.cardBorder
+                GridLayout {
+                    id: shortcuts
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    columns: width >= 920 ? 4 : 2
+                    uniformCellWidths: true
+                    uniformCellHeights: true
+                    columnSpacing: 4
+                    rowSpacing: 4
+                    Repeater {
+                        model: root.quickActions
+                        delegate: Rectangle {
+                            objectName: "overviewQuick_" + index
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            implicitHeight: quickRow.implicitHeight + 16
+                            radius: 6
+                            color: quickMouse.pressed ? root.c.selection : quickMouse.containsMouse || activeFocus ? root.c.hover : "transparent"
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.title
+                            Accessible.onPressAction: root.openTool(modelData.page)
+                            Keys.onReturnPressed: root.openTool(modelData.page)
+                            Keys.onSpacePressed: root.openTool(modelData.page)
+                            border.color: activeFocus ? root.c.accent : "transparent"
+                            Rectangle {
+                                visible: index % shortcuts.columns !== 0
+                                x: -2; width: 1; height: parent.height - 16; y: 8
+                                color: root.c.border
                             }
-                            Text { Layout.fillWidth: true; text: modelData.detail; color: root.c.textMuted; font.pixelSize: 11; wrapMode: Text.Wrap }
-                            Item { Layout.fillHeight: true }
+                            RowLayout {
+                                id: quickRow
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 8
+                                Icon { name: modelData.icon; size: 20; color: root.c.accent }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Text { text: modelData.title; color: root.c.text; font.pixelSize: 13; font.weight: Font.Medium }
+                                    Text { Layout.fillWidth: true; text: modelData.detail; color: root.c.textMuted; font.pixelSize: 12; wrapMode: Text.Wrap }
+                                }
+                            }
+                            MouseArea { id: quickMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openTool(modelData.page) }
                         }
-                        MouseArea { id: quickMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openTool(modelData.page) }
                     }
                 }
             }
@@ -206,7 +234,7 @@ Flickable {
                     visible: backend.overviewDevices.length === 0
                     Layout.fillWidth: true
                     Layout.topMargin: 4
-                    text: qsTr("Ancora nessun dispositivo in questa sessione: i primi tre trovati da Scansione, Esplora BACnet e Scanner IP compaiono qui.")
+                    text: qsTr("Qui vedrai i primi tre dispositivi trovati per ogni protocollo e i primi tre host di rete.")
                     color: root.c.textMuted
                     font.pixelSize: 12
                     wrapMode: Text.Wrap

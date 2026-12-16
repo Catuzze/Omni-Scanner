@@ -15,15 +15,11 @@ Rectangle {
     readonly property color fg: tone === "success" ? c.success : tone === "warning" ? c.warning
                               : tone === "danger" ? c.danger : tone === "info" ? c.accent : c.textMuted
     readonly property color bg: tone === "success" ? c.successSoft : tone === "warning" ? c.warningSoft
-                              // 7.21: neutra su hover, non su surface2: nel tema chiaro surface2 e' il
-                              // colore del fondo della pagina e la pillola non si vedeva
-                              : tone === "danger" ? c.dangerSoft : tone === "info" ? c.accentSoft : c.hover
+                              : tone === "danger" ? c.dangerSoft : tone === "info" ? c.accentSoft : "transparent"
     height: 24
     width: maxWidth > 0 ? Math.min(fullWidth, maxWidth) : fullWidth
-    radius: 12
+    radius: 5
     color: bg
-    border.width: tone === "neutral" ? 1 : 0
-    border.color: c.border
     Row {
         id: row
         anchors.centerIn: parent
@@ -44,7 +40,7 @@ Rectangle {
             text: root.text
             color: root.fg
             font.pixelSize: 12
-            font.weight: Font.DemiBold
+            font.weight: Font.Medium
             anchors.verticalCenter: parent.verticalCenter
         }
     }

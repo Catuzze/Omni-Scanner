@@ -15,7 +15,7 @@ Rectangle {
     // passando sopra si leggono interi
     readonly property bool narrow: width < 240
     color: c.surface
-    radius: 16
+    radius: 10
     border.color: c.cardBorder
     implicitHeight: 104
     HoverHandler { id: hover }
@@ -24,19 +24,19 @@ Rectangle {
     ToolTip.text: root.caption + (root.detail.length ? "\n" + root.detail : "")
     RowLayout {
         anchors.fill: parent
-        anchors.margins: root.narrow ? 14 : 18
-        spacing: root.narrow ? 10 : 14
+        anchors.margins: root.narrow ? 12 : 16
+        spacing: root.narrow ? 8 : 12
         Rectangle {
             width: root.narrow ? 34 : 40; height: width; radius: 10
             color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
             Layout.alignment: Qt.AlignTop
-            Icon { anchors.centerIn: parent; name: root.icon; size: root.narrow ? 19 : 21; color: root.accent }
+            Icon { anchors.centerIn: parent; name: root.icon; size: 20; color: root.accent }
         }
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 3
+            spacing: 4
             Text { id: captionText; text: root.caption; color: root.c.textMuted; font.pixelSize: 12; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
-            Text { text: root.value; color: root.c.text; font.pixelSize: 22; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
+            Text { text: root.value; color: root.c.text; font.pixelSize: 22; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
             Text { id: detailText; text: root.detail; color: root.c.textFaint; font.pixelSize: 11; visible: text.length > 0; elide: Text.ElideRight; Layout.fillWidth: true }
         }
     }

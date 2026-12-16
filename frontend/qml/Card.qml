@@ -14,7 +14,7 @@ Rectangle {
     id: root
     property string title: ""
     property string subtitle: ""
-    property int padding: 18
+    property int padding: 16
     default property alias content: body.data
     property alias actions: actionRow.data
     property alias body: body
@@ -63,7 +63,7 @@ Rectangle {
     Layout.minimumHeight: collapsed ? 0 : Math.max(minHeight, userHeight)
 
     color: c.surface
-    radius: 16
+    radius: 10
     border.color: editing ? c.accent : c.cardBorder
     border.width: editing ? 1.5 : 1
     implicitHeight: col.implicitHeight + padding * 2
@@ -111,7 +111,7 @@ Rectangle {
         id: col
         anchors.fill: parent
         anchors.margins: root.padding
-        spacing: 14
+        spacing: 12
 
         // 7.13: la riga della personalizzazione; per una scheda compressa, il suo nome
         RowLayout {

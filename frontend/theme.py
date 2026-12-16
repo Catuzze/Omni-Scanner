@@ -1,14 +1,12 @@
 """Palette chiara/scura esposta a QML come `theme` (colori in theme.c.*),
 con il marchio dell'edizione in theme.edition (nome, firma, logo...)."""
 from PySide6.QtCore import QObject, Property, QSettings, QUrl, Signal, Slot
-from PySide6.QtGui import QFont, QPainterPath
 
 from core.edizione import CURRENT as EDITION
 
 # I colori sono dell'edizione: sezioni [scuro] e [chiaro] di
 # edizioni/<id>/edizione.ini, con le stesse voci per tutte le edizioni
-# (brandA -> brandB e' la sfumatura del marchio per etichette, icone e
-# pulsante principale; onX e' il testo sopra il colore X).
+# brandA e brandB colorano il radar. onX indica il testo sopra il colore X.
 DARK = EDITION.dark
 LIGHT = EDITION.light
 
@@ -103,15 +101,3 @@ class Theme(QObject):
     def icons(self):
         # versione a contorno, come le icone del sito (stessi codepoint della piena)
         return "Material Icons Outlined"
-
-    @Slot(str, str, int, int, result=float)
-    def glyphTop(self, text, family, pixel_size, weight):
-        """Distanza (negativa) dalla linea di base alla cima del disegno del testo.
-        PathText (GradientText, GradientIcon) mette in y la cima del disegno, non
-        la riga: con questa misura il testo sfumato si allinea a un Text normale."""
-        font = QFont(family)
-        font.setPixelSize(max(1, pixel_size))
-        font.setWeight(QFont.Weight(weight))
-        path = QPainterPath()
-        path.addText(0, 0, font, text)
-        return path.boundingRect().y() if text else 0.0
