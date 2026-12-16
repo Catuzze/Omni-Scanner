@@ -1,6 +1,6 @@
 # Novità / Release notes
 
-## 7.29.0-beta1
+## 7.29.0
 
 - Modbus TCP ricorda fino a 12 indirizzi nella tendina modificabile. La scelta di un indirizzo lascia a te il comando Connetti.
 - BACnet → Esplora → Vista raggruppa e ordina i dispositivi già trovati. I filtri per stato si combinano con la ricerca e valgono anche nel dettaglio del gruppo.
