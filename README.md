@@ -52,6 +52,12 @@ La sezione **Rete** riunisce gli host rilevati e le attività della sessione. **
 
 Ogni [release](https://github.com/Catuzze/Omni-Scanner/releases) include l’impronta SHA-256 dell’installer e i sorgenti corrispondenti in `source.zip`.
 
+## Sostieni Omni-Scanner
+
+Se Omni-Scanner ti ha aiutato durante un collaudo o a risolvere un problema sul campo, puoi offrirmi un caffè per sostenere lo sviluppo del progetto. Il contributo è facoltativo e tutte le funzioni restano gratuite.
+
+[![Offrimi un caffè su Ko-fi](https://img.shields.io/badge/Offrimi_un_caff%C3%A8-Ko--fi-00645f?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/catalindodu)
+
 ## Sviluppo su Windows
 
 Usa Python 3.13 a 64 bit. Da PowerShell, nella cartella del progetto, esegui

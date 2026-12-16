@@ -7,6 +7,8 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Offrimi un caffè": "Buy me a coffee",
+    "Sostieni lo sviluppo su Ko-fi (si apre nel browser)": "Support development on Ko-fi (opens in your browser)",
     "Valore interpretato": "Interpreted value",
     "Rete IP": "IP network",
     "Qui vedrai i primi tre dispositivi trovati per ogni protocollo e i primi tre host di rete.": "The first three devices per protocol and the first three network hosts will appear here.",

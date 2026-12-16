@@ -184,6 +184,17 @@ def test_informazioni_termini_e_segnalazione(qt_app, tmp_path, monkeypatch):
         assert copyright_.property("visible")
         assert f"© 2026 {theme.edition['author']} · GNU GPL v3 (GPL-3.0-only)" in copyright_.property("text")
 
+        support = win.findChild(QObject, "aboutKoFi")
+        assert support.property("text") == "Offrimi un caffè"
+        backend.i18n.setLanguage("en")
+        engine.retranslate()
+        assert support.property("text") == "Buy me a coffee"
+        assert not opened
+        click(win, "aboutKoFi")
+        assert opened == ["https://ko-fi.com/catalindodu"]
+        backend.i18n.setLanguage("it")
+        engine.retranslate()
+
         manual = win.findChild(QObject, "aboutManual")
         assert manual.property("visible") == backend.aiuto.manualAvailable
         if manual.property("visible"):

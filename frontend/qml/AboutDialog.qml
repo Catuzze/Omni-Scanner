@@ -200,6 +200,14 @@ Popup {
                     ToolTip.text: qsTr("Un file al giorno con tutto il log")
                     onClicked: backend.openLogFolder()
                 }
+                AppButton {
+                    objectName: "aboutKoFi"
+                    variant: "ghost"; compact: true; iconName: "\ue541"
+                    text: qsTr("Offrimi un caffè")
+                    ToolTip.visible: hovered; ToolTip.delay: 400
+                    ToolTip.text: qsTr("Sostieni lo sviluppo su Ko-fi (si apre nel browser)")
+                    onClicked: backend.aiuto.openKoFi()
+                }
             }
 
             RowLayout {

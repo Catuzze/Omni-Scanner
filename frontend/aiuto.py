@@ -57,6 +57,10 @@ class HelpModel(ViewModel):
         self.log(tr("Apro il manuale nel browser (serve internet): {0}").format(url))
         self._open(url)
 
+    @Slot()
+    def openKoFi(self):
+        self._open("https://ko-fi.com/catalindodu")
+
     # ------------------------------------------------------------------ termini e licenze
     @Property(str, notify=legalChanged)
     def termsText(self):
