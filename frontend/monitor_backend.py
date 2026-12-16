@@ -1034,7 +1034,7 @@ class MonitorMixin:
         state = monitor.alarm_state(value, conf)
         alarm = state is not None
         when = datetime.now()
-        self._monitor_history[key].append((when.strftime("%H:%M:%S"), raw_text, value))
+        self._monitor_history[key].append((when.strftime("%H:%M:%S"), raw_text, value, when))
         self._monitor_last_sample = when
         self._monitor_samples = getattr(self, "_monitor_samples", 0) + 1
         states = getattr(self, "_monitor_alarm", None)
@@ -1105,15 +1105,7 @@ class MonitorMixin:
         l'etichetta sotto il mouse nel grafico)."""
         return [point[0] for point in self._monitor_history.get(key, ())]
 
-    @Slot(QUrl)
-    def exportMonitorCsv(self, url):
-        path = url.toLocalFile() if isinstance(url, QUrl) else str(url)
-        if not path.lower().endswith(".csv"):
-            path += ".csv"
-        samples = sum(len(h) for h in self._monitor_history.values())
-        if not samples:
-            self.log(tr("CSV del monitor non salvato: nessun valore letto"), "warning")
-            return
+    def _csv_snapshot(self):
         # 7.18.4 (prestazioni): fino a 600 campioni x 1000 righe formattati e scritti sul thread
         # dell'interfaccia fermavano la finestra per secondi. Qui si copiano solo i dati (veloce);
         # testo e file nel lavoro, su un file a parte rinominato alla fine (compare solo intero)
@@ -1124,7 +1116,37 @@ class MonitorMixin:
             with self._monitor_lock:
                 conf = self._monitor_conf.get(key)
             snapshot.append((dict(item), conf, list(self._monitor_history.get(key, ()))))
-        count = self._monitor_rows.count
+        return header, snapshot
+
+    @Slot(result=str)
+    def prepareMonitorCsv(self):
+        self._csv_pending = self._csv_snapshot()
+        histories = [rows for _, _, rows in self._csv_pending[1] if rows]
+        if not histories:
+            self.cancelMonitorCsv()
+            self.log(tr("CSV del monitor non salvato: nessun valore letto"), "warning")
+            return ""
+        first = min(rows[0][3] for rows in histories)
+        last = max(rows[-1][3] for rows in histories)
+        return tr("Campioni disponibili: {0}. Dal {1} al {2}. Il CSV include solo gli ultimi {3} campioni per riga.").format(
+            sum(map(len, histories)), first.isoformat(" ", "seconds"), last.isoformat(" ", "seconds"), MONITOR_HISTORY)
+
+    @Slot()
+    def cancelMonitorCsv(self):
+        self._csv_pending = None
+
+    @Slot(QUrl)
+    def exportMonitorCsv(self, url):
+        path = url.toLocalFile() if isinstance(url, QUrl) else str(url)
+        if not path.lower().endswith(".csv"):
+            path += ".csv"
+        header, snapshot = getattr(self, "_csv_pending", None) or self._csv_snapshot()
+        self.cancelMonitorCsv()
+        count = len(snapshot)
+        samples = sum(len(rows) for _, _, rows in snapshot)
+        if not samples:
+            self.log(tr("CSV del monitor non salvato: nessun valore letto"), "warning")
+            return
 
         def work():
             partial = path + ".part"
@@ -1133,7 +1155,7 @@ class MonitorMixin:
                     writer = csv.writer(stream, delimiter=";")
                     writer.writerow(header)
                     for item, conf, history in snapshot:
-                        for when, raw, value in history:
+                        for when, raw, value, _ in history:
                             # virgola decimale: il separatore di campo è ';' perché il
                             # foglio di calcolo è italiano, e il numero deve seguirlo
                             writer.writerow([when, item["slave"], item["name"], item["regtype"], item["addressText"],

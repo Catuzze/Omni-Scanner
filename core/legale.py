@@ -71,19 +71,21 @@ def third_party():
     return THIRD_PARTY.read_text(encoding="utf-8")
 
 
-def write_installer_terms(target, edition=CURRENT):
+def write_installer_terms(target, edition=CURRENT, lang="it"):
     """I termini per Inno Setup (LicenseFile): UTF-8 con BOM e a capo di Windows, se no le
     lettere accentate escono storte."""
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(terms(edition, "it"), encoding="utf-8-sig", newline="\r\n")
+    target.write_text(terms(edition, lang), encoding="utf-8-sig", newline="\r\n")
     return target
 
 
 def main():
     if len(sys.argv) != 3 or sys.argv[1] != "installer":
         raise SystemExit(__doc__)
-    print(write_installer_terms(sys.argv[2]))
+    target = write_installer_terms(sys.argv[2])
+    print(target)
+    print(write_installer_terms(target.with_suffix(".en.txt"), lang="en"))
 
 
 if __name__ == "__main__":

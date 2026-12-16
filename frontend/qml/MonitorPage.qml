@@ -861,15 +861,30 @@ Item {
         id: listMenu
         Action { text: qsTr("Apri elenco…"); onTriggered: openListDialog.open() }
         Action { text: qsTr("Salva elenco…"); enabled: backend.monitorRows.count > 0; onTriggered: saveListDialog.open() }
-        Action { text: qsTr("Esporta i campioni in CSV…"); enabled: backend.monitorRows.count > 0; onTriggered: saveDialog.open() }
+        Action { text: qsTr("Esporta i campioni in CSV…"); enabled: backend.monitorRows.count > 0; onTriggered: {
+            const summary = backend.prepareMonitorCsv()
+            if (summary) {
+                csvPreview.text = summary
+                csvPreview.open()
+            }
+        } }
         MenuSeparator {}
         Action { text: qsTr("Rimuovi la riga selezionata"); enabled: table.currentRow >= 0
                  onTriggered: backend.removeMonitorRow(table.currentRow) }
         Action { text: qsTr("Svuota l'elenco"); enabled: backend.monitorRows.count > 0; onTriggered: backend.clearMonitorRows() }
     }
 
+    MessageDialog {
+        id: csvPreview
+        title: qsTr("Esporta i campioni del Monitor")
+        buttons: MessageDialog.Ok | MessageDialog.Cancel
+        onAccepted: saveDialog.open()
+        onRejected: backend.cancelMonitorCsv()
+    }
+
     FileDialog {
         id: saveDialog
+        onRejected: backend.cancelMonitorCsv()
         title: qsTr("Esporta i campioni del Monitor")
         fileMode: FileDialog.SaveFile
         nameFilters: [qsTr("File CSV (*.csv)")]

@@ -1,5 +1,21 @@
 # Novità / Release notes
 
+## 7.28.1
+
+### English
+
+- **English and Italian in one Windows installer.** Setup suggests the Windows display language, with English as the fallback. The app starts in the selected language on first use and keeps your saved preference when you update.
+- The Monitor shows the number of samples and the time range before CSV export. The file contains the previewed data, up to 600 samples per row.
+- Reports created in the same minute get separate ZIP files. Interrupted saves preserve previous exploration profiles, clones, LogicMachine profiles and BACnet simulator point files.
+
+### Italiano
+
+- **Un solo installer per Windows in italiano e inglese.** Il setup propone la lingua di Windows e usa l’inglese per le altre lingue. Al primo avvio l’app segue la scelta del setup. Gli aggiornamenti conservano la preferenza salvata.
+- Prima di esportare il CSV, il Monitor mostra il numero di campioni e l’intervallo temporale. Il file contiene i dati dell’anteprima, fino a 600 campioni per riga.
+- Le segnalazioni create nello stesso minuto hanno ZIP distinti. Se un salvataggio si interrompe, restano intatti i profili di esplorazione, i cloni, i profili LogicMachine e i punti del simulatore BACnet precedenti.
+
+Windows 10/11 x64 · GPL-3.0-only · PDF & DOCX · Sorgenti / Source in `source.zip`
+
 ## 7.28.0
 
 - Premi **F1 → Manuale** per aprire il PDF in italiano o inglese. La release include anche le guide Word modificabili.

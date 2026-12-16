@@ -3,7 +3,7 @@ Installa Omni-Scanner su Windows 10 o 11 a 64 bit e prova una lettura con dati s
 ## Installazione e verifica
 1. Apri github.com/Catuzze/Omni-Scanner/releases e scegli la versione desiderata. In Assets scarica il file che termina in -Setup.exe e il relativo .sha256.
 2. Nella cartella di download apri PowerShell ed esegui Get-FileHash .\\OmniScanner-{version}-Setup.exe -Algorithm SHA256. Confronta tutte le cifre con il file .sha256. Se differiscono, interrompi l’installazione.
-3. Esegui l’installer e segui le istruzioni. Premi F1 per controllare la versione. Il pulsante Manuale apre nel browser il PDF della lingua attiva. Salvalo sul PC prima di lavorare senza Internet.
+3. Scegli Italiano o English nel setup. Al primo avvio l’app usa la lingua scelta. Gli aggiornamenti rispettano la preferenza salvata. Premi F1 per controllare la versione. Il pulsante Manuale apre nel browser il PDF della lingua attiva. Salvalo sul PC prima di lavorare senza Internet.
 ## Prima prova
 Apri Modbus, attiva Demo e premi Connetti. In Lettura registri scegli Leggi. Se vedi valori nella tabella, hai completato la prima prova. Premi Ctrl+0 per tornare alla Panoramica.
 ## Dove trovare le istruzioni
@@ -51,6 +51,8 @@ Prova tre misure con massimo 100. Con i campioni 99, 101 e 102, due valori super
 ## Seguire una misura
 1. Apri Monitor e premi Aggiungi riga. Scegli slave, tabella, indirizzo e tipo. Dai un nome alla misura e verifica scala e unità prima di impostare minima e massima. Lascia vuoto il limite che non ti serve.
 2. Avvia il Monitor. Seleziona una riga per esaminare il grafico. Premi fuori soglia per passare al prossimo superamento. Il triangolo rosso segnala un errore o un superamento. Il collegamento interrotto color ambra indica uno slave offline.
+## Esportare i campioni
+Il CSV include gli ultimi 600 campioni per riga. A un campione al secondo copre circa 10 minuti. Verifica quantità e intervallo prima di confermare. Il file riporta l’ora senza la data.
 ## Salvare e riaprire
 Salva l’elenco JSON per riutilizzare le impostazioni. Rinomina una riga per cambiarne la descrizione senza perdere lo storico della sessione. All’apertura i duplicati contano una volta e le soglie invertite vengono scartate.
 > Con più di 1.000 righe distinte o nessuna riga valida rimane aperto l’elenco precedente. Controlla il log prima di salvare di nuovo.

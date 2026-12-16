@@ -49,7 +49,7 @@ La sezione **Rete** riunisce gli host rilevati e le attività della sessione. **
 ## Installazione
 
 1. Apri la [pagina di download](https://github.com/Catuzze/Omni-Scanner/releases/latest) e scarica il file che termina in `-Setup.exe` nella sezione **Assets**.
-2. Esegui l’installer e segui le istruzioni. Il programma non richiede attivazione.
+2. Scegli **Italiano** o **English** nel programma di installazione. L’app usa la stessa lingua al primo avvio e conserva la preferenza salvata durante gli aggiornamenti. Il programma non richiede attivazione.
 3. Per una prima prova, seleziona **Modbus**, attiva **Demo** e premi **Connetti**. Apri **Lettura registri** e premi **Leggi** per visualizzare i valori simulati.
 
 Dalla 7.28 premi **F1 → Manuale** per aprire il PDF nella lingua attiva. In **Assets** trovi anche i manuali in Word. Per lavorare offline salva una copia sul PC.

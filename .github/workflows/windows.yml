@@ -1,5 +1,6 @@
 name: Omni-Scanner Windows
 on:
+  pull_request:
   workflow_dispatch:
   push:
     tags: ['v*']
@@ -14,17 +15,38 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install -r requirements-frontend.txt pyinstaller pytest
-      - run: python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py tests/test_animazione_apertura.py tests/test_stabilita_728.py
+      - run: python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py tests/test_animazione_apertura.py tests/test_stabilita_728.py tests/test_release_7281.py tests/test_aggiornamenti.py tests/test_documenti_non_salvati.py
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
       - name: Inno Setup 6
+        if: github.event_name != 'pull_request'
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup -y --no-progress
           }
       - run: .\build.bat
+        if: github.event_name != 'pull_request'
+      - name: Verify setup and uninstall in both languages
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 5
+        run: |
+          $setup = (Get-Item "installer\OmniScanner-$(Get-Content VERSION)-Setup.exe").FullName
+          foreach ($lang in 'english','italian') {
+            $dir = Join-Path $env:RUNNER_TEMP "Omni-$lang"
+            $argsSetup = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /LANG=$lang /DIR=""$dir"""
+            $proc = Start-Process $setup -ArgumentList $argsSetup -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { throw "Setup failed for $lang" }
+            $ini = Get-Content "$dir\setup-language.ini" -Raw
+            if ($ini -notmatch "language=$lang\b") { throw "Incorrect setup language for $lang" }
+            foreach ($file in "OmniScanner.exe","Terms of use.txt","Termini d'uso.txt") {
+              if (!(Test-Path "$dir\$file")) { throw "Missing $file" }
+            }
+            $proc = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+            if ($proc.ExitCode -ne 0 -or (Test-Path "$dir\OmniScanner.exe")) { throw "Uninstall failed for $lang" }
+          }
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: OmniScanner
           path: installer/*.exe

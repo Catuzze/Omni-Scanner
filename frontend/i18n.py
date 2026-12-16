@@ -9,6 +9,9 @@ La scelta resta nelle impostazioni (ui/lang); SCANNER_LANG=en|it nell'ambiente
 la sostituisce senza salvarla (schermate del manuale, prove).
 """
 import os
+import sys
+from configparser import ConfigParser, Error
+from pathlib import Path
 
 from PySide6.QtCore import Property, QCoreApplication, QObject, QSettings, QTranslator, Signal, Slot
 
@@ -40,6 +43,29 @@ class Translator(QTranslator):
         return False
 
 
+def setup_language(path):
+    ini = ConfigParser(interpolation=None)
+    try:
+        ini.read(path, encoding="utf-8-sig")
+        name = ini.get("setup", "language", fallback="")
+    except (Error, UnicodeError):
+        return i18n.DEFAULT
+    return {"english": "en", "italian": "it"}.get(name, i18n.DEFAULT)
+
+
+def initial_language(settings, path, forced):
+    if forced in i18n.LANGUAGES:
+        return forced
+    saved = settings.value("ui/lang", "")
+    if saved in i18n.LANGUAGES:
+        return saved
+    if path is None:
+        return i18n.DEFAULT
+    lang = setup_language(path)
+    settings.setValue("ui/lang", lang)
+    return lang
+
+
 def install():
     """La lingua salvata e il traduttore dell'app, installato una volta sola.
     main_qt lo chiama appena c'e' l'applicazione, cosi' e' tradotto anche il
@@ -49,7 +75,8 @@ def install():
     if app is None or _translator is not None:
         return
     forced = os.environ.get("SCANNER_LANG", "").strip().lower()
-    i18n.set_language(forced if forced in i18n.LANGUAGES else str(QSettings().value("ui/lang", i18n.DEFAULT)))
+    path = Path(sys.executable).with_name("setup-language.ini") if getattr(sys, "frozen", False) else None
+    i18n.set_language(initial_language(QSettings(), path, forced))
     _translator = Translator(app)
     app.installTranslator(_translator)
 

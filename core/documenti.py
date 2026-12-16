@@ -5,11 +5,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
-def save_json(path, data):
+def save_json(path, data, *, indent=2, separators=None):
     destination = Path(path)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent,
                             prefix=".scanner-", suffix=".tmp", delete_on_close=False) as stream:
-        json.dump(data, stream, ensure_ascii=False, indent=2)
+        json.dump(data, stream, ensure_ascii=False, indent=indent, separators=separators)
         stream.flush()
         os.fsync(stream.fileno())
         stream.close()  # su Windows il file va chiuso prima di rinominarlo

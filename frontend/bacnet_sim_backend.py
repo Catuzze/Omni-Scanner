@@ -20,6 +20,7 @@ from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
 
 from core import bacnet as bn
 from core import bacnet_sim as sim_points
+from core.documenti import save_json
 from core import ip_alias
 from core.bacnet_plant import BEHAVIOUR
 from core.bacnet_sim import (
@@ -1045,8 +1046,7 @@ class SimulatorMixin:
         if not path.lower().endswith(".json"):
             path += ".json"
         try:
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(sim_points.points_json(self._custom_points))
+            save_json(path, sim_points.points_document(self._custom_points), indent=1)
         except OSError as exc:
             self.log(tr("BACnet: punti del simulatore non salvati: {0} ({1})").format(path, exc), "error")
             return

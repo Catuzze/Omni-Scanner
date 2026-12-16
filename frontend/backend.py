@@ -30,6 +30,7 @@ from core.modbus import (  # noqa: E402
     ModbusServerEngine, ModbusServerError, RtuPortError, autodetect_rtu_full, format_duration, new_slave_stats,
     record_stats,
 )
+from core.documenti import save_json
 from core import updates  # noqa: E402
 from core.edizione import CURRENT as EDITION, EXE, NAME  # noqa: E402
 from core.logfiles import DailyLog  # noqa: E402
@@ -256,7 +257,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self._monitor_pause_ms = 0
         self._monitor_specs = {}        # key -> (slave, regtype, address, registri), letto dal thread
         self._monitor_conf = {}         # key -> soglie e conversione, letto dal thread
-        self._monitor_history = {}      # key -> deque di (ora, grezzo, convertito)
+        self._monitor_history = {}      # key -> deque di (ora, grezzo, convertito, istante)
         self._monitor_index = {}        # key -> riga nel modello
         self._monitor_lock = threading.Lock()
         self._monitor_running = False
@@ -1612,8 +1613,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         profile = {"format": EDITION.file_format("device-profile"), "version": 1, "table": regtype,
                    "source": tr("mappa automatica (da verificare)"), "entries": entries}
         try:
-            with open(path, "w", encoding="utf-8") as stream:
-                json.dump(profile, stream, ensure_ascii=False, indent=2)
+            save_json(path, profile)
             self.log(tr("Esplora: profilo salvato, {0} ({1}) in {2}").format(plural(len(entries), 'voce', 'voci'), TABLE_NAMES[regtype][0], path), "success")
         except OSError as exc:
             self.log(tr("Esplora: profilo non salvato: {0} ({1})").format(path, exc), "error")
@@ -1638,8 +1638,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
                                   absent=absent, identity=result["identity"], connection=result["endpoint"],
                                   proposals=proposals, app=self.version)
         try:
-            with open(path, "w", encoding="utf-8") as stream:
-                json.dump(data, stream, ensure_ascii=False, separators=(",", ":"))
+            save_json(path, data, indent=None, separators=(",", ":"))
             self.log(tr("Esplora: clone salvato ({0}) in {1}").format(clones.describe(data), path), "success")
         except OSError as exc:
             self.log(tr("Esplora: clone non salvato: {0} ({1})").format(path, exc), "error")

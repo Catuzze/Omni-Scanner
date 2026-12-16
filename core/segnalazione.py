@@ -9,6 +9,8 @@ L'app non manda niente da sola: lo zip resta sul PC (di solito sul Desktop) e il
 se e a chi mandarlo.
 """
 import re
+from itertools import count
+from tempfile import NamedTemporaryFile
 import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -56,7 +58,8 @@ def create(folder, description, diagnostics, log_folder, now=None, days=LOG_DAYS
     target = folder / file_name(now)
     text = description.strip() or tr("(nessuna descrizione)")
     header = f"{NAME} {VERSION}\n{tr('Data')}: {now:%Y-%m-%d %H:%M}\n\n"
-    partial = target.with_name(target.name + ".tmp")
+    with NamedTemporaryFile(dir=folder, suffix=".tmp", delete=False) as temp:
+        partial = Path(temp.name)
     try:
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("descrizione.txt", header + text + "\n")
@@ -66,8 +69,18 @@ def create(folder, description, diagnostics, log_folder, now=None, days=LOG_DAYS
                     archive.write(path, f"log/{path.name}")
                 except OSError:
                     pass    # il file del giorno aperto in scrittura altrove: si va avanti
-        partial.replace(target)
-    except BaseException:
+        # Reserve a distinct destination even when reports finish simultaneously.
+        for index in count(1):
+            candidate = target if index == 1 else target.with_name(f"{target.stem}-{index}.zip")
+            try:
+                candidate.touch(exist_ok=False)
+            except FileExistsError:
+                continue
+            try:
+                partial.replace(candidate)
+            except BaseException:
+                candidate.unlink(missing_ok=True)
+                raise
+            return candidate
+    finally:
         partial.unlink(missing_ok=True)
-        raise
-    return target

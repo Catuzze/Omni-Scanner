@@ -72,14 +72,22 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
-#ifdef Termini
-; 7.17: i termini d'uso dell'edizione nella pagina della licenza; li scrive build.bat con
-; core\legale.py (senza /DTermini, compilando a mano, la pagina non c'e')
-InfoBeforeFile={#Termini}
-#endif
+ShowLanguageDialog=yes
+LanguageDetectionMethod=uilanguage
+UsePreviousLanguage=no
 
 [Languages]
+; First entry is the fallback for unsupported Windows UI languages.
+#ifdef Termini
+Name: "english"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "build\termini.en.txt"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"; InfoBeforeFile: "{#Termini}"
+#else
+Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+#endif
+
+[INI]
+Filename: "{app}\setup-language.ini"; Section: "setup"; Key: "language"; String: "{language}"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -96,6 +104,7 @@ Source: "dist\{#AppExeName}\*"; DestDir: "{app}"; Flags: ignoreversion recursesu
 ; 7.17: licenze dei componenti e termini anche in chiaro nella cartella del programma
 Source: "frontend\assets\licenze\terze-parti.txt"; DestDir: "{app}"; DestName: "Licenze di terze parti.txt"; Flags: ignoreversion
 #ifdef Termini
+Source: "build\termini.en.txt"; DestDir: "{app}"; DestName: "Terms of use.txt"; Flags: ignoreversion
 Source: "{#Termini}"; DestDir: "{app}"; DestName: "Termini d'uso.txt"; Flags: ignoreversion
 #endif
 
@@ -110,6 +119,7 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: DopoAggiornamento
 
 [UninstallDelete]
+Type: files; Name: "{app}\setup-language.ini"
 ; i log (core/logfiles.py, uno al giorno) e quelli accanto all'exe delle
 ; versioni fino alla 6.1.1; le impostazioni (registro utente) restano
 Type: filesandordirs; Name: "{localappdata}\{#AppDataDir}\log"

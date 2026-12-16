@@ -583,9 +583,13 @@ def new_cov_stats():
             "pending": 0}
 
 
+def points_document(points):
+    return {"format": CUSTOM_FORMAT, "version": 1, "points": check_points(points)}
+
+
 def points_json(points):
     """Il file .json dei punti (Salva nella pagina Simulatore)."""
-    return json.dumps({"format": CUSTOM_FORMAT, "version": 1, "points": check_points(points)},
+    return json.dumps(points_document(points),
                       ensure_ascii=False, indent=1)
 
 

@@ -3,7 +3,7 @@ Install Omni-Scanner on 64-bit Windows 10 or 11 and try a reading with simulated
 ## Install and verify
 1. Visit github.com/Catuzze/Omni-Scanner/releases and choose your version. Under Assets, download the file ending in -Setup.exe and its .sha256 file.
 2. Open PowerShell in your download folder and run Get-FileHash .\\OmniScanner-{version}-Setup.exe -Algorithm SHA256. Compare the entire result with the hash in the .sha256 file. Stop if they differ.
-3. Run the installer and follow the prompts. Press F1 to check the version. Manual opens the PDF in your current language in a browser. Save a local copy before going offline.
+3. Choose English or Italiano in Setup. The app uses that language on first launch. Updates keep your saved preference. Press F1 to check the version. Manual opens the PDF in your current language in a browser. Save a local copy before going offline.
 ## Try a reading
 Open Modbus, enable Demo and select Connect. Open Read registers and select Read. Values in the table confirm your first reading. Press Ctrl+0 to return to Overview.
 ## Find a topic
@@ -51,6 +51,8 @@ Try three measurements with an upper limit of 100. For samples of 99, 101 and 10
 ## Follow a reading
 1. Open Monitor and choose Add row. Select the slave, table, address and type. Name the reading and check the scale and unit before entering the minimum and maximum. Leave an unused limit blank.
 2. Select Start monitor. Select a row to inspect its chart. Press out of range to move to the next affected row. A red triangle indicates an error or a limit violation. An amber broken link indicates an offline slave.
+## Export samples
+The CSV includes the last 600 samples per row. At one sample per second this covers about 10 minutes. Check the count and time range before confirming. The file includes time without the date.
 ## Save and reopen
 Save the list as JSON to reuse your settings. Renaming a row preserves its session history. When opening a list, duplicates count once and rows with reversed limits are skipped.
 > If there are more than 1,000 distinct rows or no valid rows, the previous list stays open. Check the log before saving again.

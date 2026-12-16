@@ -304,8 +304,7 @@ class ProfileMixin:
             path += ".json"
         profile, downgraded = dec.logicmachine_profile(self._decode_map, regtype, manufacturer, description)
         try:
-            with open(path, "w", encoding="utf-8") as stream:
-                json.dump(profile, stream, ensure_ascii=False, indent=2)
+            save_json(path, profile)
         except OSError as exc:
             self.log(tr("Profilo LogicMachine non salvato: {0} ({1})").format(path, exc), "error")
             return

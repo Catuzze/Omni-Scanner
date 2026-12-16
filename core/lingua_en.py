@@ -7,6 +7,7 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Campioni disponibili: {0}. Dal {1} al {2}. Il CSV include solo gli ultimi {3} campioni per riga.": "Available samples: {0}. From {1} to {2}. The CSV includes only the last {3} samples per row.",
     "Offrimi un caffè": "Buy me a coffee",
     "Sostieni lo sviluppo su Ko-fi (si apre nel browser)": "Support development on Ko-fi (opens in your browser)",
     "Valore interpretato": "Interpreted value",
