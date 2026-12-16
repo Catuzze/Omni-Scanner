@@ -2,6 +2,11 @@ name: Omni-Scanner Windows
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Pubblica la release di VERSION (solo da main): crea l'etichetta vX.Y.Z"
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 permissions:
@@ -126,7 +131,9 @@ jobs:
             build/manuali/*.docx
           if-no-files-found: error
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # da un'etichetta v*, oppure avviato a mano da main con "publish" (senza un clone locale:
+    # l'etichetta la crea gh release create sul commit della build)
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
     needs: [windows, manuals]
     runs-on: ubuntu-latest
     permissions:
@@ -143,7 +150,15 @@ jobs:
           path: manuals
       - run: |
           version=$(cat VERSION)
-          test "$GITHUB_REF_NAME" = "v$version"
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "$tag"
+            target=(--verify-tag)
+          else
+            # mai sopra un'etichetta che esiste gia'
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then echo "$tag esiste gia'"; exit 1; fi
+            target=(--target "$GITHUB_SHA")
+          fi
           git archive --prefix="Omni-Scanner-$version/" -o source.zip HEAD
           cd installer
           exe="OmniScanner-$version-Setup.exe"
@@ -156,6 +171,6 @@ jobs:
           sha256sum "$portable" > "$portable.sha256"
           flags=()
           if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "${flags[@]}" "$GITHUB_REF_NAME" --verify-tag --title "Omni-Scanner $version" --notes "GNU GPL v3. Sorgenti corrispondenti in source.zip." "$exe" "$exe.sha256" "$portable" "$portable.sha256" ../source.zip ../manuals/*.pdf ../manuals/*.docx
+          gh release create "${flags[@]}" "$tag" "${target[@]}" --title "Omni-Scanner $version" --notes "GNU GPL v3. Sorgenti corrispondenti in source.zip." "$exe" "$exe.sha256" "$portable" "$portable.sha256" ../source.zip ../manuals/*.pdf ../manuals/*.docx
         env:
           GH_TOKEN: ${{ github.token }}
