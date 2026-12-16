@@ -515,7 +515,7 @@ Item {
     }
 
     // ------------------------------------------------ scrittura manuale
-    Popup {
+    OriginPopup {
         id: serverWrite
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         objectName: "serverWriteDialog"

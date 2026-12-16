@@ -41,7 +41,7 @@ AppButton {
         anchors.topMargin: 3
     }
 
-    Popup {
+    OriginPopup {
         id: popup
         objectName: "optionsPanel"
         parent: root
@@ -49,7 +49,7 @@ AppButton {
         x: root.alignRight ? root.width - width : 0
         y: root.height + 6
         margins: 12
-        width: root.panelWidth
+        width: Math.min(root.panelWidth, Overlay.overlay ? Overlay.overlay.width - 24 : root.panelWidth)
         padding: 18
         focus: true
         // il clic sul pulsante lo chiude da se' (onClicked): con CloseOnPressOutside si
@@ -57,16 +57,25 @@ AppButton {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         background: Rectangle { radius: 12; color: root.c.surface; border.color: root.c.border }
 
-        ColumnLayout {
-            id: body
-            width: parent.width
-            spacing: 12
-            Text {
-                visible: root.panelTitle.length > 0
-                text: root.panelTitle
-                color: root.c.text
-                font.pixelSize: 15            // 7.21: come il titolo delle schede
-                font.weight: Font.DemiBold
+        contentItem: Flickable {
+            id: viewport
+            implicitHeight: Math.min(body.implicitHeight, popup.Overlay.overlay ? popup.Overlay.overlay.height - 60 : body.implicitHeight)
+            contentHeight: body.implicitHeight
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: interactive
+            ScrollBar.vertical: AppScrollBar {}
+            ColumnLayout {
+                id: body
+                width: viewport.width
+                spacing: 12
+                Text {
+                    visible: root.panelTitle.length > 0
+                    text: root.panelTitle
+                    color: root.c.text
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
             }
         }
     }

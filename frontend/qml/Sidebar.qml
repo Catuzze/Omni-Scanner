@@ -291,6 +291,20 @@ Rectangle {
                 Keys.onUpPressed: step(-1)
                 Keys.onDownPressed: step(1)
                 FocusRing {}
+                Rectangle {
+                    objectName: "sectionPill"
+                    readonly property int positionIndex: Math.max(0, sectionSwitch.keys.indexOf(root.section))
+                    visible: !root.overviewActive
+                    width: root.compact ? sectionSwitch.width - 6 : (sectionSwitch.width - 10) / 3
+                    height: root.compact ? 26 : sectionSwitch.height - 6
+                    x: 3 + (root.compact ? 0 : positionIndex * (width + 2))
+                    y: 3 + (root.compact ? positionIndex * (height + 2) : 0)
+                    radius: height / 2
+                    color: root.c.surface
+                    border.color: root.c.border
+                    Behavior on x { NumberAnimation { duration: theme.reduceMotion ? 0 : 185; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: theme.reduceMotion ? 0 : 185; easing.type: Easing.OutCubic } }
+                }
                 Grid {
                     anchors.fill: parent
                     anchors.margins: 3
@@ -309,10 +323,8 @@ Rectangle {
                                 : (bacnet.running ? "on" : bacnet.state === "stopped" ? "off" : "busy")
                             width: root.compact ? sectionSwitch.width - 6 : (sectionSwitch.width - 10) / 3
                             height: root.compact ? 26 : sectionSwitch.height - 6
-                            radius: 7
-                            color: active ? root.c.surface : segArea.containsMouse ? root.c.hover : "transparent"
-                            border.width: active ? 1 : 0
-                            border.color: root.c.border
+                            radius: height / 2
+                            color: !active && segArea.containsMouse ? root.c.hover : "transparent"
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 3

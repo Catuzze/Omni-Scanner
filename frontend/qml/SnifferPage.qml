@@ -208,7 +208,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 visible: root.view === "frames"
-                AppField { placeholder: qsTr("Filtra i frame"); fieldWidth: 220; onEdited: sn.setFilter(text) }
+                SearchField { placeholder: qsTr("Filtra i frame"); expandedWidth: 220; onEdited: sn.setFilter(text) }
                 AppSwitch { text: qsTr("Pausa vista"); checked: sn.paused; onToggled: sn.setPaused(checked) }
                 AppSwitch { text: qsTr("Scorrimento automatico"); checked: root.autoScroll; onToggled: root.autoScroll = checked }
                 Item { Layout.fillWidth: true }

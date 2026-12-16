@@ -20,6 +20,21 @@ Column {
     Component.onCompleted: if (value.length) select(value)
     readonly property var c: theme.c
     signal activated(string value)
+    signal accepted()
+    TextMetrics { id: labelMeasure; font: combo.font }
+    TextMetrics { id: detailMeasure; font.family: theme.sans; font.pixelSize: 11 }
+    function optionLabel(i) {
+        return root.labels[i] !== undefined ? root.labels[i] : qsTr(combo.textAt(i))
+    }
+    function measureOptions() {
+        var widest = 0
+        for (var i = 0; i < combo.count; i++) {
+            labelMeasure.text = optionLabel(i)
+            detailMeasure.text = root.details[i] || ""
+            widest = Math.max(widest, labelMeasure.advanceWidth + detailMeasure.advanceWidth)
+        }
+        return Math.ceil(widest) + 52
+    }
     signal aboutToOpen()            // per aggiornare model subito prima di mostrarlo
     spacing: 4
     opacity: enabled ? 1 : 0.45
@@ -59,6 +74,9 @@ Column {
         onAccepted: root.activated(editText)
 
         contentItem: TextField {
+            ToolTip.visible: combo.hovered && contentWidth > availableWidth && !combo.popup.visible
+            ToolTip.delay: 400
+            ToolTip.text: text
             enabled: combo.editable
             readOnly: !combo.editable
             text: combo.editable ? combo.editText
@@ -70,7 +88,7 @@ Column {
             selectByMouse: combo.editable
             background: Item {}
             onTextEdited: combo.editText = text
-            onAccepted: combo.accepted()
+            onAccepted: root.accepted()
             // Senza questo, un testo più largo del campo resta scorrito sulla
             // fine e la prima lettera sparisce (era il caso di "Holding Registers").
             // 7.25: anche modificabile, se il testo cambia da fuori (non mentre si scrive)
@@ -95,29 +113,34 @@ Column {
                         : combo.hovered ? root.c.textMuted : root.c.inputBorder
         }
         delegate: ItemDelegate {
-            width: combo.popup.width - 8
-            x: 4
-            height: 30
+            width: combo.popup.availableWidth
+            height: Math.max(30, contentItem.implicitHeight + 10)
+            padding: 6
+            rightPadding: 12
             highlighted: combo.highlightedIndex === index
             contentItem: Item {
+                implicitHeight: Math.max(mainText.implicitHeight, detailText.implicitHeight)
                 Text {
                     id: mainText
+                    width: detailText.text ? Math.min(implicitWidth, Math.max(parent.width / 2, parent.width - detailText.implicitWidth - 10)) : parent.width
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.labels[index] !== undefined ? root.labels[index] : qsTr(String(modelData))
+                    text: root.optionLabel(index)
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
                     font: combo.font
                     color: modelData === (combo.editable ? combo.editText : combo.currentText) ? root.c.accent : root.c.text
-                    leftPadding: 6
                 }
                 Text {
-                    anchors.left: mainText.right
+                    id: detailText
+                    width: Math.max(0, parent.width - mainText.width - 10)
                     anchors.right: parent.right
-                    anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.details[index] || ""
-                    color: root.c.textFaint
+                    textFormat: Text.PlainText
+                    color: root.c.textMuted
                     font.pixelSize: 11
                     font.family: theme.sans
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
             }
             background: Rectangle {
@@ -125,12 +148,31 @@ Column {
                 color: parent.highlighted ? root.c.hover : "transparent"
             }
         }
-        popup: Popup {
-            y: combo.height + 4
-            width: Math.max(combo.width, root.popupWidth)
+        popup: OriginPopup {
+            id: choices
+            objectName: "comboPopup"
+            property real measuredWidth: 0
+            property real roomAbove: 0
+            property real roomBelow: 320
+            property real leftEdge: 0
+            readonly property bool above: roomBelow < implicitHeight && roomAbove > roomBelow
+            y: above ? -height - 4 : combo.height + 4
+            x: Math.max(6 - leftEdge, Math.min(0, (Overlay.overlay ? Overlay.overlay.width : width) - 6 - leftEdge - width))
+            width: Math.min(Overlay.overlay ? Overlay.overlay.width - 12 : 1200,
+                            Math.max(combo.width, root.popupWidth, measuredWidth))
             implicitHeight: Math.min(contentItem.implicitHeight + 8, 320)
+            height: Math.min(implicitHeight, Math.max(40, above ? roomAbove : roomBelow))
             padding: 4
-            onAboutToShow: root.aboutToOpen()
+            onAboutToShow: {
+                root.aboutToOpen()
+                measuredWidth = root.measureOptions()
+                const overlay = Overlay.overlay
+                if (!overlay) return
+                const pos = combo.mapToItem(overlay, 0, 0)
+                leftEdge = pos.x
+                roomAbove = pos.y - 10
+                roomBelow = overlay.height - pos.y - combo.height - 10
+            }
             contentItem: ListView {
                 clip: true
                 implicitHeight: contentHeight

@@ -98,6 +98,8 @@ Item {
                 Item { Layout.fillWidth: true }
                 AppButton {
                     Layout.alignment: Qt.AlignBottom
+                    working: backend.diagnosisRunning
+                    taskProgress: backend.diagnosisProgress
                     variant: backend.diagnosisRunning ? "dangerSoft" : "primary"
                     iconName: backend.diagnosisRunning ? "" : ""
                     text: backend.diagnosisRunning ? qsTr("Ferma") : qsTr("Prova la linea")

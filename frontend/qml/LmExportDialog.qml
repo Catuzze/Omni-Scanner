@@ -5,7 +5,7 @@ import QtQuick.Dialogs
 
 // Esporta la mappa di decodifica come profilo Modbus LogicMachine: chiede
 // tabella, produttore e modello, poi il file. Il produttore resta ricordato.
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true

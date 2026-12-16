@@ -40,6 +40,8 @@ Item {
                 AppField { id: endField; label: qsTr("A ID"); text: "247"; fieldWidth: 80; mono: true; validator: IntValidator { bottom: 0; top: 247 } }
                 AppButton {
                     Layout.alignment: Qt.AlignBottom
+                    working: backend.scanning
+                    taskProgress: backend.scanTotal ? backend.scanDone / backend.scanTotal : 0
                     variant: backend.scanning ? "dangerSoft" : "primary"
                     iconName: backend.scanning ? "\ue047" : "\ue037"
                     text: backend.scanning ? qsTr("Ferma") : qsTr("Avvia scansione")
@@ -135,7 +137,7 @@ Item {
         Action { text: qsTr("Prova la linea su questi slave (Diagnosi)"); onTriggered: { backend.scanToDiagnosis(); root.openDiagnosis() } }
     }
 
-    Popup {
+    OriginPopup {
         id: infoDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         property int slave: 0

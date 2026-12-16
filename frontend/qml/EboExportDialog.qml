@@ -7,7 +7,7 @@ import QtQuick.Dialogs
 // tabella, tipo di dispositivo, nome, slave (IP e porta per il TCP), versione di EBO e server,
 // poi il file. Versione, server e tipo restano ricordati; slave, IP e porta partono dalla
 // connessione di adesso.
-Popup {
+OriginPopup {
     id: dlg
     focus: true
     readonly property var c: theme.c

@@ -30,7 +30,7 @@ Change the language and theme at the bottom left. Hold Ctrl and press plus or mi
 # Modbus TCP and RTU
 Have the device documentation at hand. Use an isolated test bench and agree on who controls the connection.
 ## Choose a connection
-TCP uses the address and port of the device or gateway. The slave ID identifies the unit. If the connection opens but the read fails, check the selected unit as well.
+For TCP, enter an IP or host name or choose from the last 12 entries. Check the port and click Connect. The slave ID identifies the unit. If the connection opens but the read fails, check the selected unit as well.
 RTU uses a serial port. Check the COM port, speed, parity, data bits and stop bits. Close other programs holding the port. If the bus already has a master, avoid starting a second polling cycle.
 ## Interpret results
 Review the Demo results in Scan. The device count shows how many units replied. Compare response times and errors in Line diagnosis before starting a continuous read.
@@ -60,7 +60,7 @@ The CSV includes the last 600 samples per row. At one sample per second this cov
 Save the list as JSON to reuse your settings. Renaming a row preserves its session history. When opening a list, duplicates count once and rows with reversed limits are skipped.
 > If there are more than 1,000 distinct rows or no valid rows, the previous list stays open. Check the log before saving again.
 # BACnet/IP and trend logs
-In BACnet enable Demo, start the session and choose Find devices. Open Explore and expand the simulated office controller.
+In BACnet enable Demo, start the session and choose Find devices. In Explore, use View to group, sort or filter results. Search includes objects already read. Reset view clears filters.
 ![The trend-log,1 object shows temperature over time.](img/bacnet-en.png)
 ## From device to chart
 1. Expand the device and select an object. In Properties check its name, type, instance and engineering unit. The present value describes one point in time.

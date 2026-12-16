@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic
 
 // 7.17: i termini d'uso e le licenze dei componenti di terze parti (backend.aiuto, core/legale.py).
 // I testi si leggono in sottofondo alla prima apertura.
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true

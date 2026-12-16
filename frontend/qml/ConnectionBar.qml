@@ -28,7 +28,7 @@ Rectangle {
     readonly property string summaryText: (backend.endpoint.length ? backend.endpoint
         : root.rtu ? "RTU " + root.comPort() + " " + (baud.editText || baud.currentText) + " " + bytesize.current
                      + parity.current + stopbits.current
-        : "TCP " + host.text + ":" + port.text)
+        : "TCP " + host.editText + ":" + port.text)
         + "  ·  " + qsTr("timeout %1 s").arg(root.rtu ? rtuTimeout.text : tcpTimeout.text)
     color: c.surface
     implicitHeight: backend.rtuDetecting ? 94 : 72
@@ -37,7 +37,7 @@ Rectangle {
     function config() {
         return {
             mode: modeSeg.current, demo: demoSwitch.checked,
-            host: host.text, port: port.text,
+            host: host.editText, port: port.text,
             timeout: rtu ? rtuTimeout.text : tcpTimeout.text,
             com: root.comPort(), baud: baud.editText || baud.currentText,
             parity: parity.current, stopbits: stopbits.current, bytesize: bytesize.current
@@ -51,12 +51,34 @@ Rectangle {
         var v = backend.setting("conn/" + key)
         return v === undefined || v === null || v === "" ? fallback : String(v)
     }
-    function toggle() { save(); backend.toggleConnection(config()) }
+    property var recentHosts: []
+    function rememberHost(address) {
+        address = address.trim()
+        if (!address || address.length > 253 || /\s/.test(address)) return
+        recentHosts = [address].concat(recentHosts.filter(function(v) {
+            return typeof v === "string" && v && v.toLowerCase() !== address.toLowerCase()
+        })).slice(0, 12)
+        host.select(address)
+    }
+    function toggle() {
+        if (!locked && !rtu && !demoSwitch.checked) {
+            rememberHost(host.editText)
+            backend.setSetting("conn/recentHosts", JSON.stringify(recentHosts))
+        }
+        save()
+        backend.toggleConnection(config())
+    }
     function comPort() { return com.port }
 
     Component.onCompleted: {
         modeSeg.current = load("mode", "TCP")
-        host.text = load("host", "192.168.1.10")
+        var lastHost = load("host", "192.168.1.10")
+        try {
+            var history = JSON.parse(load("recentHosts", "[]"))
+            if (Array.isArray(history)) recentHosts = history.slice(0, 12)
+        } catch (e) { recentHosts = [] }
+        rememberHost(lastHost)
+        host.editText = lastHost
         port.text = load("port", "502")
         tcpTimeout.text = load("timeout", "1")
         rtuTimeout.text = load("timeout", "1")
@@ -99,7 +121,18 @@ Rectangle {
         }
 
         // --- TCP
-        AppField { id: host; visible: !root.rtu && !root.compact; label: qsTr("Indirizzo IP / host"); fieldWidth: root.narrow ? 150 : 170; mono: true; enabled: !root.locked; onAccepted: root.toggle() }
+        AppCombo {
+            id: host
+            objectName: "tcpHost"
+            visible: !root.rtu && !root.compact
+            label: qsTr("Indirizzo IP / host")
+            fieldWidth: root.narrow ? 166 : 190
+            mono: true
+            editable: true
+            model: root.recentHosts
+            enabled: !root.locked
+            onAccepted: root.toggle()
+        }
         AppField { id: port; visible: !root.rtu && !root.compact; label: qsTr("Porta"); fieldWidth: 70; mono: true; enabled: !root.locked; onAccepted: root.toggle()
                    validator: IntValidator { bottom: 1; top: 65535 } }
         AppField { id: tcpTimeout; visible: !root.rtu && !root.compact; label: qsTr("Timeout"); suffix: "s"; fieldWidth: 70; mono: true; enabled: !root.locked }
@@ -123,7 +156,7 @@ Rectangle {
                     text: bytesize.current + parity.current + stopbits.current
                     iconName: "\ue429"
                     onClicked: serialPopup.open()
-                    Popup {
+                    OriginPopup {
                         id: serialPopup
                         objectName: "serialPopup"
                         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
@@ -210,7 +243,7 @@ Rectangle {
             Text {
                 visible: !root.narrow && !root.compact
                 width: root.statusWidth
-                text: backend.connected ? backend.endpoint : (root.rtu ? root.comPort() + " · " + (baud.editText || baud.currentText) + qsTr(" baud") : host.text + ":" + port.text)
+                text: backend.connected ? backend.endpoint : (root.rtu ? root.comPort() + " · " + (baud.editText || baud.currentText) + qsTr(" baud") : host.editText + ":" + port.text)
                 color: root.c.textMuted; font.pixelSize: 11; font.family: theme.mono; elide: Text.ElideRight
                 // 7.14: tagliato con i puntini, al passaggio del mouse si legge intero
                 HoverHandler { id: endpointHover; enabled: parent.truncated }
@@ -235,6 +268,7 @@ Rectangle {
             implicitHeight: 38
             variant: backend.connected ? "dangerSoft" : "primary"
             iconName: backend.connected ? "\ue5cd" : "\ue157"
+            working: backend.connectionState === "connecting"
             text: backend.connected ? qsTr("Disconnetti") : backend.connectionState === "connecting" ? qsTr("Connessione…") : qsTr("Connetti")
             enabled: backend.connectionState === "connected" || backend.connectionState === "disconnected"
             onClicked: root.toggle()

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
-Popup {
+OriginPopup {
     id: tools
     objectName: "fieldTools"
     anchors.centerIn: Overlay.overlay

@@ -101,9 +101,9 @@ Item {
             padding: 12
             RowLayout {
                 Layout.fillWidth: true
-                AppField {
+                SearchField {
                     id: hostFilter
-                    fieldWidth: 245
+                    expandedWidth: 245
                     placeholder: qsTr("Filtra indirizzo, porta o testo")
                     onEdited: root.activityView ? root.net.filterActivity(text) : root.net.filterHosts(text)
                 }
@@ -224,7 +224,7 @@ Item {
     }
     // dettaglio di una riga (doppio clic): con i colori del tema (il Dialog di base aveva intestazione e
     // pulsante bianchi anche nel tema scuro); i testi lunghi scorrono dentro
-    Popup {
+    OriginPopup {
         id: detailDialog
         objectName: "networkDetail"
         focus: true

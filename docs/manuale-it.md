@@ -30,7 +30,7 @@ In basso a sinistra puoi cambiare lingua e tema. Usa Ctrl e il tasto più o meno
 # Modbus TCP e RTU
 Prepara i parametri riportati nella documentazione del dispositivo. Per le prove su banco usa una linea isolata e concorda chi gestisce la comunicazione.
 ## Scegliere la connessione
-TCP usa l’indirizzo e la porta del dispositivo o del gateway. L’identificativo dello slave seleziona l’unità interessata. Se la connessione si apre ma la lettura fallisce, verifica anche l’unità selezionata.
+In TCP digita l’IP o il nome host, oppure sceglilo tra gli ultimi 12 nella tendina. Verifica la porta e premi Connetti. L’identificativo dello slave seleziona l’unità interessata. Se la connessione si apre ma la lettura fallisce, verifica anche l’unità selezionata.
 RTU usa una porta seriale. Controlla porta COM, velocità, parità, bit di dati e di stop. Chiudi gli altri programmi che occupano la stessa porta. Se la linea ha già un master, evita di avviare un secondo ciclo di interrogazione.
 ## Interpretare i risultati
 In Scansione Modbus esamina i risultati della Demo. Dispositivi trovati indica le unità che hanno risposto. Confronta i tempi di risposta e gli errori in Diagnosi linea prima di attivare una lettura continua.
@@ -60,7 +60,7 @@ Il CSV include gli ultimi 600 campioni per riga. A un campione al secondo copre 
 Salva l’elenco JSON per riutilizzare le impostazioni. Rinomina una riga per cambiarne la descrizione senza perdere lo storico della sessione. All’apertura i duplicati contano una volta e le soglie invertite vengono scartate.
 > Con più di 1.000 righe distinte o nessuna riga valida rimane aperto l’elenco precedente. Controlla il log prima di salvare di nuovo.
 # BACnet/IP e storico
-In BACnet attiva Demo, avvia la sessione e scegli Cerca dispositivi. Apri Esplora ed espandi il regolatore dell’ufficio simulato.
+In BACnet attiva Demo, avvia la sessione e scegli Cerca dispositivi. In Esplora apri Vista per raggruppare, ordinare o filtrare i risultati. La ricerca include gli oggetti già letti. Ripristina vista azzera i filtri.
 ![Il registro trend-log,1 mostra la temperatura nel tempo.](img/bacnet.png)
 ## Dal dispositivo al grafico
 1. Espandi il dispositivo e seleziona un oggetto. In Proprietà verifica il nome, il tipo, l’istanza e l’unità di misura. Il valore attuale descrive un istante.

@@ -232,8 +232,8 @@ Rectangle {
                     readonly property bool wide: width > 700
                     Layout.fillWidth: true
                     spacing: 6
-                    AppField {
-                        fieldWidth: toolbar.wide ? 200 : 150
+                    SearchField {
+                        expandedWidth: toolbar.wide ? 200 : 150
                         placeholder: qsTr("Filtra per nome o tipo")
                         value: root.f.filter
                         onEdited: bacnet.setField("filter", text)
@@ -711,7 +711,7 @@ Rectangle {
     }
 
     // --- 7.13.3: rinomina il dispositivo
-    Popup {
+    OriginPopup {
         id: renameDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         objectName: "renameDeviceDialog"
@@ -791,7 +791,7 @@ Rectangle {
     }
 
     // --- nuovo oggetto (CreateObject)
-    Popup {
+    OriginPopup {
         id: newDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         anchors.centerIn: Overlay.overlay
@@ -837,7 +837,7 @@ Rectangle {
     }
 
     // --- scrittura multipla (WritePropertyMultiple)
-    Popup {
+    OriginPopup {
         id: multiDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         property var picked: ({})

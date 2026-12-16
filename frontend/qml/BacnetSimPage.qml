@@ -915,7 +915,7 @@ Item {
     ConfirmDialog { id: confirmStart; danger: false }
 
     // 7.12: più dispositivi "su un IP" in una volta, con indirizzi consecutivi
-    Popup {
+    OriginPopup {
         id: rangeDialog
         focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
         objectName: "simRangeDialog"

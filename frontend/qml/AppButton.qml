@@ -6,6 +6,8 @@ Button {
     property string variant: "secondary"
     property string iconName: ""
     property bool compact: false
+    property bool working: false
+    property real taskProgress: -1
     // 7.18.4: il nome per lettori di schermo e comandi vocali di un pulsante con la sola icona;
     // senza, si usa il testo del tooltip (prima il pulsante era solo "pulsante")
     property string accessibleName: ""
@@ -61,6 +63,29 @@ Button {
         border.width: control.variant === "secondary" || (control.variant === "ghost" && (control.hovered || !control.enabled)) ? 1 : 0
         border.color: control.c.border
         opacity: control.enabled ? 1 : 0.7
+        Rectangle {
+            visible: control.working
+            x: 6
+            y: parent.height - 5
+            width: parent.width - 12
+            height: 3
+            radius: 1.5
+            color: Qt.rgba(control.fg.r, control.fg.g, control.fg.b, 0.18)
+            Rectangle {
+                height: parent.height
+                radius: parent.radius
+                color: control.enabled ? control.fg : control.c.accent
+                width: parent.width * (control.taskProgress < 0 ? 0.36 : Math.min(1, control.taskProgress))
+                x: control.taskProgress < 0 ? (parent.width - width) * phase : 0
+                property real phase: 0
+                SequentialAnimation on phase {
+                    running: control.visible && control.working && control.taskProgress < 0 && !theme.reduceMotion
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 1; duration: 620; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0; duration: 620; easing.type: Easing.InOutSine }
+                }
+            }
+        }
         Behavior on color { ColorAnimation { duration: theme.reduceMotion ? 0 : 100 } }
         Rectangle {
             anchors.fill: parent; anchors.margins: -3; radius: 9

@@ -2,11 +2,15 @@
 
 ## 7.29.0-beta1
 
+- Modbus TCP ricorda fino a 12 indirizzi nella tendina modificabile. La scelta di un indirizzo lascia a te il comando Connetti.
+- BACnet → Esplora → Vista raggruppa e ordina i dispositivi già trovati. I filtri per stato si combinano con la ricerca e valgono anche nel dettaglio del gruppo.
+- Tendine adattate allo spazio disponibile, menu animati, selettore dei protocolli scorrevole, ricerche espandibili e avanzamento nei pulsanti. Le animazioni rispettano le preferenze di Windows.
+
 - **Ctrl+Shift+T** apre Strumenti rapidi anche offline. Conversione DEC/HEX/BIN, indirizzi Modbus, scala, confronto ed errori Modbus e BACnet.
 - Il pacchetto ZIP portatile conserva le preferenze e i log in Data. Entrambi i pacchetti includono i manuali PDF in italiano e inglese.
 - Caricamento del server Modbus al primo utilizzo, orari condivisi nel Monitor e annullamento delle riconnessioni alla disconnessione.
 
-**English** · Quick tools (Ctrl+Shift+T) work offline. The portable ZIP keeps settings and logs in Data. Both packages include the English and Italian manuals. The Modbus server loads on demand, Monitor reuses timestamps and disconnect cancels pending retries.
+**English** · Modbus TCP remembers up to 12 recent addresses. BACnet Explore has a View menu for grouping, sorting and filtering existing results. Menus adapt to available space. Protocol selection, search fields and progress buttons give visual feedback. Quick tools (Ctrl+Shift+T) work offline. The portable ZIP keeps settings and logs in Data. Both packages include the English and Italian manuals. The Modbus server loads on demand, Monitor reuses timestamps and disconnect cancels pending retries.
 
 ## 7.28.1
 

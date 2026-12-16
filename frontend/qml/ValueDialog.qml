@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic
 
 // Il valore intero di una proprietà (7.0): gli elenchi lunghi (object-list,
 // state-text, proprietà del costruttore) un elemento per riga, da leggere o copiare.
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true

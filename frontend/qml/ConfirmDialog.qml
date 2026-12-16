@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
 // Conferma prima di un comando che cambia il dispositivo (riavvio, BDT, file...).
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true

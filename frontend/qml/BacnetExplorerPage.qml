@@ -45,6 +45,67 @@ Item {
                 pulse: true
                 text: qsTr("Who-Is in corso")
             }
+            OptionsButton {
+                objectName: "treeViewOptions"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Vista")
+                panelTitle: qsTr("Vista dispositivi")
+                panelWidth: 384
+                changed: bacnet.fields.treeGroup !== "network" || bacnet.fields.treeSort !== "instance"
+                         || bacnet.fields.treeStatus !== "all" || bacnet.fields.treeOrder !== "asc"
+                GridLayout {
+                    columns: 2
+                    columnSpacing: 12
+                    rowSpacing: 12
+                    AppCombo {
+                        objectName: "treeGroup"
+                        label: qsTr("Raggruppa per")
+                        fieldWidth: 168
+                        model: bacnet.treeChoices.treeGroup
+                        labels: [qsTr("Rete"), qsTr("Produttore"), qsTr("Modello"), qsTr("Posizione"), qsTr("Nessun gruppo")]
+                        value: bacnet.fields.treeGroup
+                        onActivated: function(value) { bacnet.setField("treeGroup", value) }
+                    }
+                    AppCombo {
+                        objectName: "treeStatus"
+                        label: qsTr("Mostra")
+                        fieldWidth: 168
+                        model: bacnet.treeChoices.treeStatus
+                        labels: [qsTr("Tutti"), qsTr("Già letti"), qsTr("Da leggere"), qsTr("Con errori"), qsTr("Con allarmi")]
+                        value: bacnet.fields.treeStatus
+                        onActivated: function(value) { bacnet.setField("treeStatus", value) }
+                    }
+                    AppCombo {
+                        objectName: "treeSort"
+                        label: qsTr("Ordina per")
+                        fieldWidth: 168
+                        model: bacnet.treeChoices.treeSort
+                        labels: [qsTr("Istanza"), qsTr("Nome"), qsTr("Indirizzo"), qsTr("Produttore"), qsTr("Modello"), qsTr("Posizione")]
+                        value: bacnet.fields.treeSort
+                        onActivated: function(value) { bacnet.setField("treeSort", value) }
+                    }
+                    AppCombo {
+                        objectName: "treeOrder"
+                        label: qsTr("Ordine")
+                        fieldWidth: 168
+                        model: bacnet.treeChoices.treeOrder
+                        labels: [qsTr("Crescente"), qsTr("Decrescente")]
+                        value: bacnet.fields.treeOrder
+                        onActivated: function(value) { bacnet.setField("treeOrder", value) }
+                    }
+                }
+                AppButton {
+                    text: qsTr("Ripristina vista")
+                    compact: true
+                    onClicked: {
+                        bacnet.setField("treeStatus", "all")
+                        bacnet.setField("treeFilter", "")
+                        bacnet.setField("treeGroup", "network")
+                        bacnet.setField("treeSort", "instance")
+                        bacnet.setField("treeOrder", "asc")
+                    }
+                }
+            }
             AppButton {
                 id: optionsButton
                 anchors.verticalCenter: parent.verticalCenter
@@ -58,6 +119,7 @@ Item {
             }
             AppButton {
                 objectName: "discoverButton"
+                working: bacnet.discovering
                 anchors.verticalCenter: parent.verticalCenter
                 variant: "primary"
                 iconName: ""
@@ -235,11 +297,17 @@ Item {
                             ColumnLayout {
                                 spacing: 1
                                 Text {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
                                     text: netView.row.label || qsTr("Rete")
                                     color: root.c.text; font.pixelSize: 17; font.weight: Font.DemiBold
                                 }
                                 Text {
-                                    text: root.sel.network === "local"
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    text: bacnet.fields.treeGroup !== "network" ? (netView.row.value || "")
+                                          : root.sel.network === "local"
                                           ? (bacnet.demo ? qsTr("Rete virtuale: nessuna porta di rete aperta") : qsTr("La sottorete della scheda scelta: ") + (bacnet.endpoint || ""))
                                           : qsTr("Dispositivi raggiungibili attraverso un router BACnet (per esempio un bus MS/TP)")
                                     color: root.c.textMuted; font.pixelSize: 12
@@ -311,7 +379,7 @@ Item {
     }
 
     // --- opzioni del Who-Is
-    Popup {
+    OriginPopup {
         id: whoPopup
         parent: optionsButton
         x: optionsButton.width - width

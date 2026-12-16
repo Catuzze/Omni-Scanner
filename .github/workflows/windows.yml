@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install -r requirements-frontend.txt pyinstaller pytest
-      - run: python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py tests/test_animazione_apertura.py tests/test_stabilita_728.py tests/test_release_7281.py tests/test_aggiornamenti.py tests/test_documenti_non_salvati.py tests/test_field_tools.py tests/test_reconnect_729.py
+      - run: python -m pytest tests/test_aiuto.py tests/test_edizioni.py tests/test_lingua.py tests/test_animazione_apertura.py tests/test_stabilita_728.py tests/test_release_7281.py tests/test_aggiornamenti.py tests/test_documenti_non_salvati.py tests/test_field_tools.py tests/test_reconnect_729.py tests/test_field_ui.py
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software

@@ -7,6 +7,22 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Tutti i dispositivi": "All devices",
+    "Non specificato": "Unspecified",
+    "Vista": "View",
+    "Vista dispositivi": "Device view",
+    "Raggruppa per": "Group by",
+    "Posizione": "Location",
+    "Nessun gruppo": "No grouping",
+    "Già letti": "Already read",
+    "Da leggere": "Unread",
+    "Con errori": "With errors",
+    "Con allarmi": "With alarms",
+    "Ordina per": "Sort by",
+    "Crescente": "Ascending",
+    "Decrescente": "Descending",
+    "Ripristina vista": "Reset view",
+    "Cambia il filtro dal menu Vista.": "Change the filter in the View menu.",
     "Versione portatile. Per aggiornare scarica il nuovo ZIP da GitHub.": "Portable version. Download the new ZIP from GitHub to update.",
     "Inserisci un numero decimale.": "Enter a decimal number.",
     "Valore non valido per la base selezionata.": "Invalid value for this number base.",

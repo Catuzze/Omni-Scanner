@@ -1,6 +1,7 @@
 """Palette chiara/scura esposta a QML come `theme` (colori in theme.c.*),
 con il marchio dell'edizione in theme.edition (nome, firma, logo...)."""
-from PySide6.QtCore import QObject, Property, QSettings, QUrl, Signal, Slot
+from PySide6.QtGui import QCursor
+from PySide6.QtCore import QPointF, QObject, Property, QSettings, QUrl, Signal, Slot
 
 from core.edizione import CURRENT as EDITION
 
@@ -46,6 +47,10 @@ class Theme(QObject):
             self._dark = bool(value)
             self._settings.setValue("ui/dark", self._dark)
             self.changed.emit()
+
+    @Slot(result=QPointF)
+    def popupPointer(self):
+        return QPointF(QCursor.pos())
 
     @Slot()
     def toggle(self):

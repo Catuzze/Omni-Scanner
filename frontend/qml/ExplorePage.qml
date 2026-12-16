@@ -143,6 +143,8 @@ Item {
                 Item { Layout.fillWidth: true }
                 AppButton {
                     Layout.alignment: Qt.AlignBottom
+                    working: backend.exploreRunning
+                    taskProgress: backend.exploreProgress
                     variant: backend.exploreRunning ? "dangerSoft" : "primary"
                     iconName: backend.exploreRunning ? "" : ""
                     text: backend.exploreRunning ? qsTr("Ferma") : qsTr("Esplora")

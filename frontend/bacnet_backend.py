@@ -120,6 +120,19 @@ def _reason(exc):
     return tr("errore interno ({0}: {1})").format(type(exc).__name__, exc)
 
 
+TREE_VIEW = {
+    "treeGroup": ("network", "vendor", "modelName", "location", "all"),
+    "treeSort": ("instance", "name", "address", "vendor", "modelName", "location"),
+    "treeOrder": ("asc", "desc"),
+    "treeStatus": ("all", "loaded", "unread", "errors", "alarms"),
+}
+
+
+def _natural(value):
+    """Ordine numerico per indirizzi IP, numeri di rete e nomi come AHU 2, AHU 10."""
+    return tuple(int(s) if i % 2 else s for i, s in enumerate(re.split(r"([0-9]{1,32})", str(value).casefold())))
+
+
 class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, SimulatorMixin, ViewModel):
     ui_error_text = N_("BACnet: errore interno UI: {0}: {1}")
     stateChanged = Signal()
@@ -170,6 +183,9 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             "trendLimit": value("trendLimit", "2000"),
             "treeFilter": "", "autoRefresh": value("autoRefresh", "0"),
         }
+        for key, choices in TREE_VIEW.items():
+            saved = value(key, choices[0]) if key != "treeStatus" else choices[0]
+            self._fields[key] = saved if saved in choices else choices[0]
         if self._fields["interface"] not in [i["value"] for i in self._interfaces] and default_if:
             self._fields["interface"] = default_if
         for key in WHO_IS_FILTERS:               # quelli salvati dalle versioni prima della 7.13.5
@@ -448,6 +464,10 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
     def priorities(self):
         return PRIORITIES
 
+    @Property("QVariantMap", constant=True)
+    def treeChoices(self):
+        return {key: list(values) for key, values in TREE_VIEW.items()}
+
     @Property(int, constant=True)
     def demoDevices(self):
         return len(DEMO_ALL)
@@ -456,17 +476,19 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
     def setField(self, key, value):
         if key not in self._fields or self._fields[key] == value:
             return
+        if key in TREE_VIEW and value not in TREE_VIEW[key]:
+            return
         if key in SIM_FIELDS:
             self._set_sim_field(key, value)
             return
         self._fields[key] = value
-        if key not in ("filter", "trafficFilter", "toolDevice", "treeFilter") + WHO_IS_FILTERS:
+        if key not in ("filter", "trafficFilter", "toolDevice", "treeFilter", "treeStatus") + WHO_IS_FILTERS:
             self._settings.setValue(f"bacnet/{key}", value)
         if key == "filter":
             self._render_objects()
         if key == "trafficFilter":
             self._render_traffic()
-        if key == "treeFilter":
+        if key == "treeFilter" or key in TREE_VIEW:
             self._render_explorer()
         if key in ("bbmdAddress", "bbmd"):
             self._bbmd_target_changed()
@@ -1518,8 +1540,29 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
 
     def _net_node(self, instance):
         item = next((d for d in self._devices.items if d["instance"] == instance), None)
-        network = self._network_of(item) if item else None
-        return "net:local" if network is None else f"net:{network}"
+        return "net:" + self._device_bucket(item or {})
+
+    def _device_bucket(self, item):
+        group = self._fields["treeGroup"]
+        if group == "network":
+            network = self._network_of(item)
+            return "local" if network is None else str(network)
+        if group == "all":
+            return "all"
+        return group + ":" + str(item.get(group) or "").strip()
+
+    def _visible_device(self, item):
+        status = self._fields["treeStatus"]
+        cached = self._object_cache.get(item["instance"])
+        if status == "loaded":
+            return cached is not None
+        if status == "unread":
+            return cached is None
+        if status == "errors":
+            return item.get("state") not in ("ok", None)
+        if status == "alarms":
+            return any(row["alarm"] for row in cached or [] if row["type"] != "device")
+        return True
 
     @staticmethod
     def _network_of(item):
@@ -1571,25 +1614,45 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
 
     def _render_explorer(self):
         self._tree_timer.stop()
-        self._explorer.sync(self._explorer_rows(), "id")
-        self._render_net_devices()
+        rows, selected_devices = self._explorer_rows()
+        if self._selected.startswith("net:") and not selected_devices:
+            self._selected = ""
+            self.selectionChanged.emit()
+        self._explorer.sync(rows, "id")
+        self._render_net_devices(selected_devices)
         self.explorerChanged.emit()
 
     def _explorer_rows(self):
         needle = self._fields.get("treeFilter", "").strip().lower()
-        networks = {}
+        sort = self._fields["treeSort"]
+        descending = self._fields["treeOrder"] == "desc"
+
+        def order(item):
+            field = item.get(sort) or ""
+            return item["instance"] if sort == "instance" else (_natural(field), item["instance"])
+
+        buckets = {}
         for item in self._devices.items:
-            networks.setdefault(self._network_of(item), []).append(item)
-        rows = []
-        for network in sorted(networks, key=lambda n: -1 if n is None else n):
-            devices = networks[network]
-            node = "net:local" if network is None else f"net:{network}"
-            children = []
-            for item in devices:
-                children.extend(self._device_rows(item, needle))
-            if needle and not children:
+            if self._visible_device(item):
+                buckets.setdefault(self._device_bucket(item), []).append(item)
+        rows, selected_devices = [], []
+        for network in sorted(buckets, key=lambda n: (n != "local", _natural(n))):
+            node = "net:" + network
+            children, devices = [], []
+            for item in sorted(buckets[network], key=order, reverse=descending):
+                matches = self._device_rows(item, needle)
+                if matches:
+                    children.extend(matches)
+                    devices.append(item)
+            if not devices:
                 continue
-            if network is None:
+            if node == self._selected:
+                selected_devices = devices
+            if network == "all":
+                label, sub = tr("Tutti i dispositivi"), ""
+            elif self._fields["treeGroup"] != "network":
+                label, sub = network.partition(":")[2] or tr("Non specificato"), ""
+            elif network == "local":
                 virtual = self.engine.mode == "virtual" or (not self.engine.endpoint and self._fields["demo"] == "true")
                 label = tr("Rete della Demo") if virtual else "BACnet/IP"
                 sub = "" if virtual else (self.engine.endpoint or f"{self._fields['interface'].split('/')[0]}:"
@@ -1599,13 +1662,13 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             is_open = True if needle else self._node_open.get(node, True)
             rows.append(self._node(id=node, kind="network", label=label, sub=sub,
                                    value=plural(len(devices), "dispositivo", "dispositivi"),
-                                   icon=ICON_NETWORK if network is None else ICON_ROUTED, expandable=True,
+                                   icon=ICON_ROUTED if network.isdigit() else ICON_NETWORK, expandable=True,
                                    expanded=is_open,
                                    alarms=sum(1 for d in devices for r in self._object_cache.get(d["instance"], [])
                                               if r["alarm"] and r["type"] != "device")))
             if is_open:
                 rows.extend(children)
-        return rows
+        return rows, selected_devices
 
     def _device_rows(self, item, needle):
         instance = item["instance"]
@@ -1613,7 +1676,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         cached = self._object_cache.get(instance)
         name = item["name"] or f"device,{instance}"
         device_match = not needle or any(needle in str(v).lower() for v in (
-            name, instance, item["address"], item["vendor"], item["modelName"], f"device,{instance}"))
+            name, instance, item["address"], item["vendor"], item["modelName"], item.get("location", ""), f"device,{instance}"))
         objects = [r for r in cached or [] if r["type"] != "device"]
         children, matched = [], False
         if cached is not None:
@@ -1690,17 +1753,11 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         text = f"{number:.2f}" if abs(number) >= 1 else f"{number:.3g}"
         return text.rstrip("0").rstrip(".") if "." in text else text
 
-    def _render_net_devices(self):
-        kind, _, rest = self._selected.partition(":")
-        if kind != "net":
-            if self._net_devices.count:
-                self._net_devices.replace([])
+    def _render_net_devices(self, devices):
+        if not devices and not self._net_devices.count:
             return
-        wanted = None if rest == "local" else int(rest)
         rows = []
-        for item in self._devices.items:
-            if self._network_of(item) != wanted:
-                continue
+        for item in devices:
             cached = self._object_cache.get(item["instance"])
             rows.append(dict(item, objects=str(len([r for r in cached if r["type"] != "device"])) if cached is not None
                              else (tr("lettura…") if item["instance"] in self._loading else "—")))

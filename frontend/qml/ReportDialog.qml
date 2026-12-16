@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic
 // 7.17: Segnala un problema. Il tecnico scrive cosa è successo; l'app prepara uno zip con la
 // descrizione, la diagnostica e i log degli ultimi giorni (backend.aiuto, core/segnalazione.py)
 // e apre la cartella. Non manda niente da sola.
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true

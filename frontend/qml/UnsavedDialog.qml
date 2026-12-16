@@ -8,7 +8,7 @@ import QtQuick.Dialogs
 // ha il suo Salva…; quando sono tutti salvati la chiusura continua da sola. Chiudere senza
 // salvare e' un pulsante a parte; Annulla (o Esc) lascia la finestra aperta e il lavoro com'e'.
 // Un salvataggio annullato o non riuscito lascia il documento nell'elenco: niente si chiude.
-Popup {
+OriginPopup {
     id: dlg
     // 7.18.2 (BS-11): con il fuoco il dialogo riceve Esc (prima Informazioni restava aperta)
     focus: true
