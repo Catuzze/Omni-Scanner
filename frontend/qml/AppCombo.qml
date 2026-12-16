@@ -187,11 +187,7 @@ Column {
                 currentIndex: combo.highlightedIndex
                 ScrollIndicator.vertical: ScrollIndicator {}
             }
-            background: Rectangle {
-                radius: 8
-                color: root.c.surface
-                border.color: root.c.border
-            }
+            background: GlassPanel { radius: 8 }
         }
     }
 }

@@ -24,7 +24,7 @@ OriginPopup {
     width: Math.min(760, (Overlay.overlay ? Overlay.overlay.width : 800) - 40)
     height: Math.min(640, (Overlay.overlay ? Overlay.overlay.height : 700) - 40)
     padding: 22
-    background: Rectangle { radius: 16; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 16; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#99000000" }
     onOpened: { dlg.aiuto.loadLegal(); legalFlick.contentY = 0 }
     onPageChanged: legalFlick.contentY = 0

@@ -271,6 +271,7 @@ Item {
                             visible: bacnet.running && bacnet.devices.count === 0
                             variant: "primary"; iconName: ""; text: qsTr("Cerca dispositivi")
                             enabled: !bacnet.discovering
+                            working: bacnet.discovering
                             onClicked: root.discover()
                         }
                     }
@@ -388,7 +389,7 @@ Item {
         padding: 18
         modal: false
         focus: true
-        background: Rectangle { radius: 12; color: root.c.surface; border.color: root.c.border }
+        background: GlassPanel { radius: 12; border.color: root.c.border }
         ColumnLayout {
             width: parent.width
             spacing: 12
@@ -451,6 +452,7 @@ Item {
                 AppButton {
                     compact: true; variant: "primary"; iconName: ""; text: qsTr("Cerca")
                     enabled: bacnet.running && !bacnet.discovering
+                    working: bacnet.discovering
                     onClicked: { whoPopup.close(); root.discover() }
                 }
             }

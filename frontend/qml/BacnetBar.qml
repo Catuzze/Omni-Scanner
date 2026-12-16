@@ -205,6 +205,7 @@ Rectangle {
             variant: bacnet.running ? "dangerSoft" : "primary"
             iconName: bacnet.running ? "" : ""
             text: bacnet.running ? qsTr("Ferma") : bacnet.state === "starting" ? qsTr("Avvio…") : qsTr("Avvia")
+            working: bacnet.state === "starting"
             enabled: bacnet.state === "running" || bacnet.state === "stopped"
             onClicked: root.toggle()
         }

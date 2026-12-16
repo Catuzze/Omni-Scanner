@@ -22,7 +22,7 @@ OriginPopup {
     width: Math.min(720, (Overlay.overlay ? Overlay.overlay.width : 800) - 80)
     height: Math.min(560, (Overlay.overlay ? Overlay.overlay.height : 700) - 80)
     padding: 20
-    background: Rectangle { radius: 14; color: dlg.c.surface; border.color: dlg.c.border }
+    background: GlassPanel { radius: 14; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
 
     ColumnLayout {

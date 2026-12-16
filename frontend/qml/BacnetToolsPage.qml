@@ -154,6 +154,7 @@ Item {
                     compact: true
                     variant: "secondary"
                     text: bacnet.discovering ? qsTr("Ricerca…") : qsTr("Cerca dispositivi via BBMD")
+                    working: bacnet.discovering
                     enabled: bacnet.running && bacnet.foreignTone === "success" && !bacnet.discovering
                     onClicked: bacnet.discoverViaBbmd()
                 }
@@ -203,6 +204,7 @@ Item {
                         AppButton {
                             Layout.alignment: Qt.AlignBottom
                             compact: true; variant: "primary"; iconName: ""; text: root.isBusy("whohas") ? qsTr("Ricerca…") : qsTr("Cerca")
+                            working: root.isBusy("whohas")
                             enabled: bacnet.running && !root.isBusy("whohas")
                             onClicked: bacnet.whoHas()
                         }
@@ -247,6 +249,7 @@ Item {
                     actions: [
                         AppButton {
                             compact: true; variant: "secondary"; iconName: ""; text: root.isBusy("routers") ? qsTr("Ricerca…") : qsTr("Cerca i router")
+                            working: root.isBusy("routers")
                             enabled: bacnet.running && !root.isBusy("routers")
                             onClicked: bacnet.findRouters()
                         }
@@ -285,6 +288,7 @@ Item {
                         }
                         AppButton {
                             compact: true; variant: "secondary"; iconName: ""; text: qsTr("Sincronizza tutti")
+                            working: root.isBusy("time")
                             enabled: bacnet.running && !root.isBusy("time")
                             onClicked: confirm.ask(qsTr("Mandare l'ora del PC a tutti i dispositivi?"),
                                                    qsTr("Ogni dispositivo della sottorete che accetta la sincronizzazione prende l'ora di questo PC")

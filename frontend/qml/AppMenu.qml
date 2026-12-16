@@ -22,11 +22,9 @@ Menu {
     width: Math.min(fittedWidth, Overlay.overlay ? Overlay.overlay.width - 12 : fittedWidth)
     height: Math.min(implicitHeight, Overlay.overlay ? Overlay.overlay.height - 12 : implicitHeight)
     padding: 4
-    background: Rectangle {
+    background: GlassPanel {
         implicitWidth: 220
         radius: 9
-        color: theme.c.surface
-        border.color: theme.c.border
     }
     delegate: MenuItem {
         id: item

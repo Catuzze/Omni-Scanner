@@ -2315,6 +2315,7 @@ EN = {
     # ---- frontend/qml/ComingSoonPage.qml
     # ---- frontend/qml/CommandPalette.qml
     "Cerca un comando…": "Search for a command…",
+    "Cerca nel log": "Search the log",
     "Frecce per scegliere   ·   Invio per eseguire   ·   Esc per chiudere": "Arrows to choose   ·   Enter to run   ·   Esc to close",
     # ---- frontend/qml/ConfirmDialog.qml
     "Conferma": "Confirm",

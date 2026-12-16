@@ -27,6 +27,37 @@ def _windows_animations_off():
     return False
 
 
+def _windows_transparency_off():
+    """True se in Windows sono spenti gli effetti di trasparenza o e' acceso il contrasto elevato.
+
+    Windows 10 (1607+) e 11 scrivono la scelta in Personalize -> EnableTransparency; il contrasto
+    elevato (SPI_GETHIGHCONTRAST) vale per tutti e due. Con uno dei due il vetro diventa piatto."""
+    import sys
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        class HIGHCONTRAST(ctypes.Structure):
+            _fields_ = [("cbSize", ctypes.c_uint), ("dwFlags", ctypes.c_uint),
+                        ("lpszDefaultScheme", ctypes.c_wchar_p)]
+        info = HIGHCONTRAST()
+        info.cbSize = ctypes.sizeof(HIGHCONTRAST)
+        if ctypes.windll.user32.SystemParametersInfoW(0x0042, info.cbSize, ctypes.byref(info), 0) \
+                and info.dwFlags & 0x1:
+            return True
+    except (OSError, AttributeError):
+        pass
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+            value, _kind = winreg.QueryValueEx(key, "EnableTransparency")
+            return int(value) == 0
+    except (ImportError, OSError, ValueError, TypeError):
+        return False
+
+
 class Theme(QObject):
     changed = Signal()
     introChanged = Signal()
@@ -74,6 +105,11 @@ class Theme(QObject):
     @Property(bool, constant=True)
     def reduceMotion(self):
         return _windows_animations_off()
+
+    # 7.29: vetro piatto (niente riflessi e sfumature) se Windows ha spento la trasparenza
+    @Property(bool, constant=True)
+    def plainGlass(self):
+        return _windows_transparency_off()
 
     @Property("QVariantMap", constant=True)
     def edition(self):

@@ -1,0 +1,109 @@
+"""7.29: vetro (Liquid Glass) con la trasparenza di Windows, pillola che scivola (Tap Pill Glide)
+nei controlli a segmenti e nei filtri, ricerca nel log (Search Expand)."""
+import sys
+import types
+
+from PySide6.QtCore import QPointF, Qt
+
+from tests import finestra
+from tests.test_backend_e2e import app  # noqa: F401
+
+
+def test_filtro_del_log_per_testo():
+    from frontend.models import LevelFilter, ListModel
+    source = ListModel(["time", "level", "message", "source"])
+    source.replace([
+        {"time": "10:00:00", "level": "info", "message": "Connesso a 192.0.2.5:502", "source": "modbus"},
+        {"time": "10:00:01", "level": "error", "message": "Timeout dallo slave 3", "source": "modbus"},
+        {"time": "10:00:02", "level": "warning", "message": "TIMEOUT di (device,7)", "source": "bacnet"},
+    ])
+    proxy = LevelFilter(source)
+    proxy.text = "  timeout "
+    assert proxy.text == "timeout" and proxy.count == 2
+    proxy.level = "error"
+    assert proxy.count == 1
+    proxy.level = ""
+    proxy.source = "bacnet"
+    assert proxy.count == 1
+    proxy.source = ""
+    proxy.text = ""
+    assert proxy.count == 3
+
+
+def test_vetro_piatto_con_la_trasparenza_spenta(monkeypatch):
+    from frontend import theme
+    assert theme._windows_transparency_off() is False or sys.platform == "win32"
+
+    class Key:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    for stored, expected in ((0, True), (1, False)):
+        fake = types.SimpleNamespace(HKEY_CURRENT_USER=1, OpenKey=lambda root, path, v=stored: Key(v),
+                                     QueryValueEx=lambda key, name: (key.value, 4))
+        monkeypatch.setitem(sys.modules, "winreg", fake)
+        monkeypatch.setattr(sys, "platform", "win32")
+        # senza windll (Linux) il contrasto elevato non si legge: conta solo la trasparenza
+        assert theme._windows_transparency_off() is expected
+
+    def missing(*args):
+        raise FileNotFoundError
+
+    monkeypatch.setitem(sys.modules, "winreg", types.SimpleNamespace(HKEY_CURRENT_USER=1, OpenKey=missing))
+    assert theme._windows_transparency_off() is False   # Windows senza la voce: vetro acceso
+
+
+def _pill_on(pill, item):
+    origin = QPointF(0, 0)
+    return (abs(pill.mapToScene(origin).x() - item.mapToScene(origin).x()) < 1
+            and abs(pill.width() - item.width()) < 1)
+
+
+def test_pillola_che_scivola_e_ricerca_nel_log(app, tmp_path, monkeypatch):
+    ctx = finestra.open_window(tmp_path, monkeypatch, 1180, 600)
+    try:
+        finestra.go(ctx, 1)
+        seg = finestra.named(ctx, "modeSeg")
+        pill = next(n for n in finestra.items(ctx, lambda n: n.objectName() == "segmentedPill")
+                    if n.parentItem().parentItem() == seg)
+        labels = {t.property("text"): t.parentItem() for t in finestra.items(
+            ctx, lambda n: n.inherits("QQuickText") and n.property("text") in ("TCP", "RTU"))
+            if t.parentItem().parentItem().parentItem().parentItem() == seg}
+        assert finestra.until(lambda: _pill_on(pill, labels[seg.property("current")]))
+        other = "RTU" if seg.property("current") == "TCP" else "TCP"
+        finestra.click(ctx, labels[other])
+        assert seg.property("current") == other
+        assert finestra.until(lambda: _pill_on(pill, labels[other]))
+
+        log = finestra.named(ctx, "logPanel")
+        log.setProperty("expanded", True)
+        chips = finestra.named(ctx, "logLevelFilter")
+        chip_pill = next(n for n in finestra.items(ctx, lambda n: n.objectName() == "filterPill")
+                         if n.parentItem() == chips)
+        errors = next(t.parentItem() for t in finestra.texts(ctx, "Errori") if t.parentItem().parentItem().parentItem() == chips)
+        finestra.click(ctx, errors)
+        assert ctx.backend.logModel.level == "error"
+        assert finestra.until(lambda: _pill_on(chip_pill, errors))
+        ctx.backend.logModel.level = ""
+
+        search = finestra.named(ctx, "logSearch")
+        resting = search.width()
+        ctx.backend.log("Prova di ricerca nel log 7.29")
+        field = next(c for c in search.childItems() if c.inherits("QQuickTextField"))
+        finestra.click(ctx, field)
+        assert finestra.until(lambda: search.width() > resting)
+        for ch in "ricerca nel":
+            finestra.key(ctx, 0, text=ch)
+        assert finestra.until(lambda: ctx.backend.logModel.text == "ricerca nel")
+        assert ctx.backend.logModel.count >= 1
+        finestra.key(ctx, Qt.Key_Escape)
+        assert finestra.until(lambda: ctx.backend.logModel.text == "" and field.property("text") == "")
+        assert not finestra.own_errors(ctx)
+    finally:
+        finestra.close_window(ctx)

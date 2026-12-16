@@ -6,11 +6,15 @@
 - BACnet → Esplora → Vista raggruppa e ordina i dispositivi già trovati. I filtri per stato si combinano con la ricerca e valgono anche nel dettaglio del gruppo.
 - Tendine adattate allo spazio disponibile, menu animati, selettore dei protocolli scorrevole, ricerche espandibili e avanzamento nei pulsanti. Le animazioni rispettano le preferenze di Windows.
 
+- Il log in basso ha **Cerca nel log**: mostra solo i messaggi con il testo scritto, Esc lo svuota. La ricerca si allarga quando ci scrivi.
+- Controlli a segmenti e filtri del log con la pillola di vetro che scivola sulla scelta. Menu, tendine e finestre hanno lo stesso vetro della barra laterale. Se in Windows sono spenti gli effetti di trasparenza o è attivo il contrasto elevato, il vetro diventa piatto.
+- Ricerca dei dispositivi BACnet, Who-Has, router, ora, comandi al dispositivo, avvio di BACnet, scansione IP e scrittura FC06 mostrano l’avanzamento nel pulsante.
+
 - **Ctrl+Shift+T** apre Strumenti rapidi anche offline. Conversione DEC/HEX/BIN, indirizzi Modbus, scala, confronto ed errori Modbus e BACnet.
 - Il pacchetto ZIP portatile conserva le preferenze e i log in Data. Entrambi i pacchetti includono i manuali PDF in italiano e inglese.
 - Caricamento del server Modbus al primo utilizzo, orari condivisi nel Monitor e annullamento delle riconnessioni alla disconnessione.
 
-**English** · Modbus TCP remembers up to 12 recent addresses. BACnet Explore has a View menu for grouping, sorting and filtering existing results. Menus adapt to available space. Protocol selection, search fields and progress buttons give visual feedback. Quick tools (Ctrl+Shift+T) work offline. The portable ZIP keeps settings and logs in Data. Both packages include the English and Italian manuals. The Modbus server loads on demand, Monitor reuses timestamps and disconnect cancels pending retries.
+**English** · Modbus TCP remembers up to 12 recent addresses. BACnet Explore has a View menu for grouping, sorting and filtering existing results. Menus adapt to available space. Protocol selection, search fields and progress buttons give visual feedback. Search the log filters log messages by text. Segmented controls and log filters use a sliding glass pill; menus, dropdowns and dialogs share the same glass, which turns flat when Windows transparency effects are off or high contrast is on. BACnet searches and device commands, BACnet start, IP scan and FC06 writes show progress in their buttons. Quick tools (Ctrl+Shift+T) work offline. The portable ZIP keeps settings and logs in Data. Both packages include the English and Italian manuals. The Modbus server loads on demand, Monitor reuses timestamps and disconnect cancels pending retries.
 
 ## 7.28.1
 

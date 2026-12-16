@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 
 Rectangle {
     id: root
+    objectName: "logPanel"
     property bool expanded: false
     readonly property var c: theme.c
     readonly property var levels: [["", qsTr("Tutti")], ["info", qsTr("Info")], ["success", qsTr("OK")], ["warning", qsTr("Avvisi")], ["error", qsTr("Errori")]]
@@ -159,6 +160,17 @@ Rectangle {
                 onPicked: function(value) { backend.logModel.level = value }
             }
             Item { visible: root.expanded; Layout.fillWidth: true }
+            // 7.29 (Search Expand): cerca nei messaggi; si allarga solo quando ci scrivi
+            SearchField {
+                objectName: "logSearch"
+                visible: root.expanded
+                expandedWidth: root.width >= 1100 ? 220 : 170
+                restingWidth: root.width >= 1100 ? 150 : 112
+                placeholder: qsTr("Cerca nel log")
+                onEdited: backend.logModel.text = text
+                field.Accessible.name: qsTr("Cerca nel log")
+                Keys.onEscapePressed: { text = ""; backend.logModel.text = "" }
+            }
             AppButton { visible: root.expanded; variant: "ghost"; compact: true; iconName: "\ue14d"; ToolTip.visible: hovered; ToolTip.text: qsTr("Copia log")
                 onClicked: backend.copyText(root.logText()) }
             AppButton { visible: root.expanded; variant: "ghost"; compact: true; iconName: "\ue2c8"; ToolTip.visible: hovered

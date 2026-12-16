@@ -11,7 +11,7 @@ OriginPopup {
     modal: true
     width: 560
     padding: 26
-    background: Rectangle { radius: 16; color: about.c.surface; border.color: about.c.border }
+    background: GlassPanel { radius: 16; border.color: about.c.border }
     Overlay.modal: Rectangle { color: "#99000000" }
     // 7.17: le finestre stanno in Main.qml, che le apre anche dalla palette dei comandi
     signal openLegal()

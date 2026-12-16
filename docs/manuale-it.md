@@ -87,7 +87,7 @@ Dati fermi. Controlla se è attiva Pausa, se il Monitor è fermo o se lo slave r
 Valori incoerenti. Confronta dati grezzi, numerazione, tipo, ordine dei byte, scala e unità. Ripeti il confronto con un valore di riferimento noto.
 Se manca il PDF locale, l’app prova ad aprire la guida online. Nella pagina Releases cerca la versione installata e scarica Omni-Scanner-IT.pdf dagli allegati.
 ## Log e segnalazioni
-Con F1 apri Cartella log. Ogni giorno ha un file dedicato. Confronta l’ora dell’evento con le attività della sessione e i messaggi di errore.
+Con F1 apri Cartella log. Ogni giorno ha un file dedicato. Confronta l’ora dell’evento con le attività della sessione e i messaggi di errore. Nel log in basso, Cerca nel log mostra solo i messaggi con il testo scritto; Esc lo svuota.
 Seleziona Segnala un problema, descrivi i passaggi e crea lo ZIP sul Desktop. L’app non lo invia. Controlla il contenuto e rimuovi dati personali, indirizzi, credenziali e riferimenti ai clienti prima di condividere estratti.
 Per problemi riproducibili in Demo usa github.com/Catuzze/Omni-Scanner/issues. Per informazioni riservate segui SECURITY.md nel progetto.
 ## Aggiornamenti e licenze

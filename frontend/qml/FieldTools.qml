@@ -12,7 +12,7 @@ OriginPopup {
     width: Math.min(580, Overlay.overlay.width - 24)
     height: Math.min(col.implicitHeight + 44, Overlay.overlay.height - 24)
     readonly property var c: theme.c
-    background: Rectangle { radius: 14; color: tools.c.surface; border.color: tools.c.border }
+    background: GlassPanel { radius: 14; border.color: tools.c.border }
     Overlay.modal: Rectangle { color: "#99000000" }
     readonly property string mode: tabs.current
     readonly property var result: {
