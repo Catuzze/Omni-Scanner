@@ -571,7 +571,8 @@ ApplicationWindow {
                 objectName: "sidebar"
                 height: parent.height
                 width: implicitWidth
-                Behavior on width { enabled: sidebar.autoHide; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                availableWindowWidth: zoomRoot.width
+                Behavior on width { enabled: sidebar.autoHide && !theme.reduceMotion; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 autoHide: win.lay.sidebarAuto
                 onToggleAutoHide: win.lay.setSidebarAuto(!win.lay.sidebarAuto)
                 current: win.page === 0 ? -1 : win.page - win.offset

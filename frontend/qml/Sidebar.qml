@@ -34,8 +34,15 @@ Rectangle {
     readonly property bool compact: !docked && !hoverOpen
     readonly property bool overlay: !docked && hoverOpen       // aperta sopra la pagina
     onAutoHideChanged: hoverOpen = autoHide && sideHover.hovered
-    color: c.sidebar
+    property real availableWindowWidth: 1180
+    readonly property int expandedWidth: 224 + Math.min(44, Math.max(0, Math.round((availableWindowWidth - 1180) / 4)))
     clip: autoHide
+    // Keep an opaque base even when the sidebar slides over a busy table.
+    gradient: Gradient {
+        GradientStop { position: 0; color: Qt.tint(root.c.sidebar, theme.dark ? "#1410c4bd" : "#1211aaa3") }
+        GradientStop { position: 0.46; color: root.c.sidebar }
+        GradientStop { position: 1; color: Qt.tint(root.c.sidebar, theme.dark ? "#0e679bb4" : "#0c408698") }
+    }
 
     HoverHandler {
         id: sideHover
@@ -53,12 +60,25 @@ Rectangle {
     Timer { id: openTimer; objectName: "sidebarOpenTimer"; interval: 300; onTriggered: root.hoverOpen = true }
     Timer { id: closeTimer; interval: 250; onTriggered: root.hoverOpen = false }
 
-    component ActiveMark: Rectangle {
-        x: 0
-        width: 3; radius: 1.5
-        height: parent.height - 14
-        anchors.verticalCenter: parent.verticalCenter
-        color: root.c.accent
+    // Lightweight layered highlights also work with the software renderer.
+    component GlassSelection: Rectangle {
+        id: glass
+        property bool raised: false
+        radius: height / 2
+        border.color: raised ? (theme.dark ? "#667be3dc" : "#7057a69f")
+                             : (theme.dark ? "#3949cfc5" : "#414caaa2")
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.tint(root.c.selection, glass.raised ?
+                            (theme.dark ? "#3461dad1" : "#acffffff") : (theme.dark ? "#1461dad1" : "#55ffffff")) }
+            GradientStop { position: 1; color: root.c.selection }
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            color: "transparent"
+            radius: parent.radius - 1
+            border.color: theme.dark ? (glass.raised ? "#1dffffff" : "#09ffffff") : "#99ffffff"
+        }
     }
     component FooterButton: Rectangle {
         id: footerItem
@@ -157,7 +177,7 @@ Rectangle {
         }
     }
     // 7.13: in Personalizza piu' larga, per le frecce e l'occhio accanto ai nomi
-    implicitWidth: editing ? 300 : compact ? railWidth : 224
+    implicitWidth: editing ? 300 : compact ? railWidth : expandedWidth
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: root.c.border }
 
     // 7.14.2: in una finestra bassa (fino a 1180x600) il contenuto non stava: l'elenco delle pagine
@@ -190,7 +210,7 @@ Rectangle {
             // --- logo
             RowLayout {
                 Layout.fillWidth: true
-                Layout.bottomMargin: 18
+                Layout.bottomMargin: root.height < 670 ? 10 : 18
                 Layout.topMargin: 4
                 spacing: 10
                 Image {
@@ -222,10 +242,10 @@ Rectangle {
                 objectName: "overviewButton"
                 Layout.fillWidth: true
                 Layout.bottomMargin: 12
-                height: 38
-                radius: 8
-                color: root.overviewActive ? root.c.selection : overviewArea.containsMouse ? root.c.hover : "transparent"
-                ActiveMark { visible: root.overviewActive }
+                Layout.preferredHeight: 40
+                radius: 13
+                color: overviewArea.containsMouse ? root.c.hover : "transparent"
+                GlassSelection { anchors.fill: parent; radius: parent.radius; visible: root.overviewActive }
                 // 7.18.2 (BS-10): anche da tastiera (Tab, poi Invio o Spazio)
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
@@ -263,19 +283,24 @@ Rectangle {
                 }
             }
 
-            // Modbus | BACnet (7.0): due sezioni, ognuna con le sue pagine e la sua barra in alto
+            // The indicator and the three hit targets share the same geometry.
             Rectangle {
                 id: sectionSwitch
                 objectName: "sectionSwitch"
                 Layout.fillWidth: true
-                Layout.bottomMargin: 16
-                // 7.14: e' il livello piu' alto della navigazione, quindi piu' alto e leggibile (prima 34 px e testo 11 px)
-                // 7.17.1: nella striscia delle icone le tre sezioni una sotto l'altra, con la sigla
-                // (l'altezza la decide il layout: Layout.preferredHeight, non height)
-                Layout.preferredHeight: root.compact ? 3 * 26 + 2 * 2 + 6 : 38
-                radius: 9
-                color: root.c.surface2
-                border.color: root.c.border
+                Layout.leftMargin: -4
+                Layout.rightMargin: -4
+                Layout.bottomMargin: 12
+                Layout.preferredHeight: root.compact ? 104 : 52
+                readonly property int inset: 4
+                readonly property real cellWidth: (width - 2 * inset) / (root.compact ? 1 : 3)
+                readonly property real cellHeight: (height - 2 * inset) / (root.compact ? 3 : 1)
+                radius: Math.min(width, height) / 2
+                border.color: theme.dark ? "#394f656c" : "#45628084"
+                gradient: Gradient {
+                    GradientStop { position: 0; color: theme.dark ? "#0b1518" : "#dce9ea" }
+                    GradientStop { position: 1; color: theme.dark ? "#182629" : "#edf5f5" }
+                }
                 // 7.18.2 (BS-10): una fermata del Tab; le frecce passano da una sezione all'altra
                 readonly property var keys: ["modbus", "bacnet", "network"]
                 activeFocusOnTab: true
@@ -291,24 +316,21 @@ Rectangle {
                 Keys.onUpPressed: step(-1)
                 Keys.onDownPressed: step(1)
                 FocusRing {}
-                Rectangle {
+                GlassSelection {
                     objectName: "sectionPill"
+                    raised: true
                     readonly property int positionIndex: Math.max(0, sectionSwitch.keys.indexOf(root.section))
                     visible: !root.overviewActive
-                    width: root.compact ? sectionSwitch.width - 6 : (sectionSwitch.width - 10) / 3
-                    height: root.compact ? 26 : sectionSwitch.height - 6
-                    x: 3 + (root.compact ? 0 : positionIndex * (width + 2))
-                    y: 3 + (root.compact ? positionIndex * (height + 2) : 0)
-                    radius: height / 2
-                    color: root.c.surface
-                    border.color: root.c.border
+                    width: sectionSwitch.cellWidth
+                    height: sectionSwitch.cellHeight
+                    x: sectionSwitch.inset + (root.compact ? 0 : positionIndex * width)
+                    y: sectionSwitch.inset + (root.compact ? positionIndex * height : 0)
                     Behavior on x { NumberAnimation { duration: theme.reduceMotion ? 0 : 185; easing.type: Easing.OutCubic } }
                     Behavior on y { NumberAnimation { duration: theme.reduceMotion ? 0 : 185; easing.type: Easing.OutCubic } }
                 }
                 Grid {
                     anchors.fill: parent
-                    anchors.margins: 3
-                    spacing: 2
+                    anchors.margins: sectionSwitch.inset
                     columns: root.compact ? 1 : 3
                     Repeater {
                         model: [{ key: "modbus", text: qsTr("Modbus"), short: "MB", hint: "Ctrl+1" }, { key: "bacnet", text: qsTr("BACnet"), short: "BAC", hint: "Ctrl+2" }, { key: "network", text: qsTr("Rete"), short: "IP", hint: "Ctrl+3" }]
@@ -321,25 +343,28 @@ Rectangle {
                                 ? (backend.connected ? "on" : backend.connectionState === "disconnected" ? "off" : "busy")
                                 : modelData.key === "network" ? (backend.network.capture.running ? "on" : backend.network.busy ? "busy" : "off")
                                 : (bacnet.running ? "on" : bacnet.state === "stopped" ? "off" : "busy")
-                            width: root.compact ? sectionSwitch.width - 6 : (sectionSwitch.width - 10) / 3
-                            height: root.compact ? 26 : sectionSwitch.height - 6
+                            objectName: "section_" + modelData.key
+                            width: sectionSwitch.cellWidth
+                            height: sectionSwitch.cellHeight
                             radius: height / 2
                             color: !active && segArea.containsMouse ? root.c.hover : "transparent"
-                            Row {
+                            Text {
                                 anchors.centerIn: parent
-                                spacing: 3
-                                Rectangle {
-                                    visible: seg.state !== "off"
-                                    width: 6; height: 6; radius: 3
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: seg.state === "on" ? root.c.success : root.c.warning
-                                }
-                                Text {
-                                    text: root.compact ? seg.modelData.short : seg.modelData.text
-                                    font.pixelSize: root.compact ? 10 : 12
-                                    font.weight: seg.active ? Font.DemiBold : Font.Medium
-                                    color: seg.active ? root.c.text : root.c.textMuted
-                                }
+                                anchors.verticalCenterOffset: -1
+                                text: root.compact ? seg.modelData.short : seg.modelData.text
+                                font.pixelSize: root.compact ? 11 : seg.width >= 75 ? 14 : 12
+                                font.weight: seg.active ? Font.DemiBold : Font.Medium
+                                color: seg.active ? root.c.text : root.c.textMuted
+                            }
+                            Rectangle {
+                                visible: seg.state !== "off"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: root.compact ? 3 : 6
+                                width: root.compact ? 5 : 6
+                                height: width
+                                radius: width / 2
+                                color: seg.state === "on" ? root.c.success : root.c.warning
                             }
                             MouseArea {
                                 id: segArea
@@ -359,10 +384,10 @@ Rectangle {
 
             Text { visible: !root.compact; text: root.section === "network" ? qsTr("Rete IP") : root.section === "bacnet" ? "BACnet/IP" : "Modbus TCP · RTU"; font.pixelSize: 12; font.weight: Font.Medium; color: root.c.textMuted; Layout.leftMargin: 10; Layout.bottomMargin: 6 }
 
-            // BACnet ha 10 pagine: in una finestra bassa l'elenco scorre invece di spingere giu' il resto
+            // In una finestra bassa l'elenco scorre senza spingere giù i comandi.
             ListView {
                 id: navList
-            objectName: "navList"
+                objectName: "navList"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.maximumHeight: contentHeight
@@ -414,10 +439,10 @@ Rectangle {
                     readonly property bool active: modelData.local === root.current
                     opacity: modelData.hidden ? 0.45 : 1
                     width: navList.width
-                    height: root.pages.length > 8 ? 36 : 38
-                    radius: 8
-                    color: nav.active ? root.c.selection : navArea.containsMouse ? root.c.hover : "transparent"
-                    ActiveMark { visible: nav.active }
+                    height: root.height < 670 || root.pages.length > 8 ? 36 : 40
+                    radius: 13
+                    color: navArea.containsMouse ? root.c.hover : "transparent"
+                    GlassSelection { anchors.fill: parent; radius: parent.radius; visible: nav.active }
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.title + (nav.active ? qsTr(", aperta") : "")
                     FocusRing { shown: nav.ListView.isCurrentItem && navList.activeFocus; anchors.margins: 0 }
@@ -620,20 +645,18 @@ Rectangle {
                         visible: !root.compact
                         anchors.centerIn: parent
                         readonly property bool english: backend.i18n.lang === "en"
-                        width: 68
-                        height: 24
-                        radius: 12
+                        width: root.expandedWidth >= 248 ? 80 : 68
+                        height: 28
+                        radius: 14
                         color: root.c.surface2
                         border.color: root.c.border
-                        Rectangle {
+                        GlassSelection {
                             width: parent.width / 2 - 2
                             height: parent.height - 4
                             y: 2
                             x: langTrack.english ? parent.width / 2 : 2
-                            radius: height / 2
-                            color: root.c.accentSoft
-                            border.color: root.c.accent
-                            Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            raised: true
+                            Behavior on x { NumberAnimation { duration: theme.reduceMotion ? 0 : 160; easing.type: Easing.OutCubic } }
                         }
                         Row {
                             anchors.fill: parent
@@ -649,7 +672,7 @@ Rectangle {
                                     verticalAlignment: Text.AlignVCenter
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
-                                    color: (index === 1) === langTrack.english ? root.c.accent : root.c.textMuted
+                                    color: (index === 1) === langTrack.english ? root.c.text : root.c.textMuted
                                 }
                             }
                         }

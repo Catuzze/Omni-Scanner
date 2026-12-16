@@ -97,3 +97,27 @@ def test_tcp_recents_and_tree_controls(app, tmp_path, monkeypatch):
         assert not finestra.own_errors(ctx)
     finally:
         finestra.close_window(ctx)
+
+
+def test_protocol_switch_sizes_and_selection(app, tmp_path, monkeypatch):
+    ctx = finestra.open_window(tmp_path, monkeypatch, 1180, 600)
+    try:
+        sidebar = finestra.named(ctx, "sidebar")
+        track = finestra.named(ctx, "sectionSwitch")
+        origin = QPointF(0, 0)
+        for width, expected in ((1180, 224), (1280, 249), (1440, 268)):
+            ctx.win.setWidth(width)
+            assert finestra.until(lambda: sidebar.width() == expected)
+            assert track.height() == 52
+            for key in ("modbus", "bacnet", "network"):
+                item = finestra.named(ctx, "section_" + key)
+                finestra.click(ctx, item)
+                pill = finestra.named(ctx, "sectionPill")
+                assert finestra.until(lambda: (ctx.win.property("section") == key and
+                                              abs(pill.mapToScene(origin).x() - item.mapToScene(origin).x()) < 1))
+                assert abs(item.width() - pill.width()) < 1
+                label = next(c for c in item.childItems() if c.inherits("QQuickText"))
+                assert label.width() <= item.width() - 6
+        assert not finestra.own_errors(ctx)
+    finally:
+        finestra.close_window(ctx)
