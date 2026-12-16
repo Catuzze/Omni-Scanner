@@ -31,21 +31,31 @@ Button {
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
 
-    contentItem: Row {
-        spacing: 6
-        Icon {
-            visible: control.iconName.length > 0
-            name: control.iconName
-            size: control.compact ? 16 : 18
-            color: control.fg
+    // 7.29 (richiesta dell'utente): icona e testo al centro anche quando il pulsante e' piu' largo
+    // del contenuto (Avvia/Connetti a larghezza fissa); contentAlign: Qt.AlignLeft per tenerli a sinistra
+    property int contentAlign: Qt.AlignHCenter
+    contentItem: Item {
+        implicitWidth: content.implicitWidth
+        implicitHeight: content.implicitHeight
+        Row {
+            id: content
+            spacing: 6
+            x: control.contentAlign === Qt.AlignLeft ? 0 : Math.max(0, Math.round((parent.width - width) / 2))
             anchors.verticalCenter: parent.verticalCenter
-        }
-        Text {
-            visible: control.text.length > 0
-            text: control.text
-            font: control.font
-            color: control.fg
-            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                visible: control.iconName.length > 0
+                name: control.iconName
+                size: control.compact ? 16 : 18
+                color: control.fg
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                visible: control.text.length > 0
+                text: control.text
+                font: control.font
+                color: control.fg
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
 

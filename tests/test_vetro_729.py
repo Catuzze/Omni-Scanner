@@ -107,3 +107,27 @@ def test_pillola_che_scivola_e_ricerca_nel_log(app, tmp_path, monkeypatch):
         assert not finestra.own_errors(ctx)
     finally:
         finestra.close_window(ctx)
+
+
+def test_informazioni_aiuto_su_una_riga(app, tmp_path, monkeypatch):
+    """7.29 (richiesta dell'utente): Manuale, Termini e licenze, Cartella log e Ko-fi su una riga,
+    anche in inglese e alla finestra minima."""
+    from PySide6.QtCore import QMetaObject, QObject
+    ctx = finestra.open_window(tmp_path, monkeypatch, 1180, 600)
+    ctx.backend.i18n.attach(ctx.engine)
+    try:
+        for lang, coffee in (("it", "Offrimi un caffè"), ("en", "Buy me a coffee")):
+            ctx.backend.i18n.setLanguage(lang)
+            about = ctx.win.findChild(QObject, "aboutDialog")
+            QMetaObject.invokeMethod(about, "open")
+            assert finestra.until(lambda: about.property("opened"))
+            buttons = [ctx.win.findChild(QObject, n) for n in ("aboutManual", "aboutLegal", "aboutLogFolder", "aboutKoFi")]
+            assert finestra.until(lambda: buttons[3].property("text") == coffee)
+            assert all(b.property("visible") for b in buttons)
+            assert finestra.until(lambda: len({b.y() for b in buttons}) == 1), [b.y() for b in buttons]
+            QMetaObject.invokeMethod(about, "close")
+            assert finestra.until(lambda: not about.property("visible"))
+        assert not finestra.own_errors(ctx)
+    finally:
+        ctx.backend.i18n.setLanguage("it")
+        finestra.close_window(ctx)
