@@ -26,3 +26,9 @@ Per verificare le schermate legali e la configurazione usa `python -m pytest tes
 Copyright © 2026 Catalin Dodu. Omni-Scanner è distribuito secondo la [GNU General Public License, esclusivamente versione 3](LICENSE) (SPDX `GPL-3.0-only`), senza garanzia nei limiti consentiti dalla legge.
 
 I [componenti di terze parti](frontend/assets/licenze/terze-parti.txt) conservano le rispettive licenze. I dati dei produttori provengono dal registro IEEE Registration Authority. Il file di configurazione grafica e le immagini dell'app sono in `edizioni/omni`.
+
+Puoi usare Omni-Scanner anche in azienda e rivendere copie nel rispetto della GPL. Per distribuire un prodotto derivato con termini diversi o richiedere assistenza a pagamento, consulta [Licenze commerciali e servizi](COMMERCIAL.md). Per presentare una distribuzione indipendente, leggi la [guida al nome e al logo](TRADEMARK.md).
+
+## Contributi
+
+Per segnalare problemi o proporre modifiche, segui la [guida ai contributi](CONTRIBUTING.md). Prima di integrare contributi esterni chiediamo l’accettazione esplicita del [CLA](CLA.md). L’autore mantiene i propri diritti e autorizza anche la distribuzione del contributo sotto licenze proprietarie.
