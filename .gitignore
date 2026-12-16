@@ -1,0 +1,15 @@
+# ambiente e build (si ricreano con build.bat)
+.venv-qt/
+build/
+dist/
+__pycache__/
+*.pyc
+*.log
+installer/
+
+.venv/
+.env
+*.pem
+*.key
+*.lic
+chiave-privata.txt

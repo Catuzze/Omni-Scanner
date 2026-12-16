@@ -1,0 +1,212 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls.Basic
+
+// Barra in alto della sezione BACnet (7.0): scheda di rete, porta, BBMD, avvio.
+Rectangle {
+    id: root
+    // 7.22: lo stato si vede anche nelle finestre staccate (DetachedWindow.qml)
+    readonly property alias statusText: statusPill.text
+    readonly property alias statusTone: statusPill.tone
+    readonly property alias statusPulse: statusPill.pulse
+    readonly property var c: theme.c
+    readonly property var f: bacnet.fields
+    readonly property bool locked: bacnet.state !== "stopped"
+    readonly property bool demoOn: root.f.demo === "true"
+    // 7.6.2: la barra intera solo se ci sta tutta. Prima la soglia era fissa (1080 px), ma
+    // con "Condividi porta" (7.6) la barra intera voleva ~1260 px e a 1366 e 1440 px "Avvia"
+    // usciva dalla finestra. wideWidth somma le larghezze della barra intera (margini 20,
+    // spazi 12, dieci spazi fra undici elementi); senza "Protocollo" servono 135 px in meno,
+    // sotto ancora si stringono i campi e l'indirizzo sotto lo stato sparisce.
+    readonly property real statusWidth: Math.max(170, statusPill.fullWidth)
+    readonly property real wideWidth: 2 * 20 + 10 * 12 + 110 + 1 + 250 + portField.implicitWidth + 160
+        + timeoutField.implicitWidth + switches.implicitWidth + 1 + statusWidth + 132
+    readonly property bool showProtocol: width >= wideWidth
+    readonly property bool narrow: width < wideWidth - (110 + 1 + 2 * 12)
+    // 7.18-beta1 (grafica 3): avviato (o in avvio, in arresto) i campi spenti e gli interruttori
+    // lasciano il posto a un riepilogo: indirizzo e porta (o la rete virtuale), BBMD, timeout
+    readonly property bool compact: root.locked
+    readonly property string summaryText: (bacnet.running && bacnet.endpoint.length ? bacnet.endpoint
+        : root.demoOn ? qsTr("rete virtuale, ") + bacnet.demoDevices + qsTr(" dispositivi")
+        : root.f.interface + ":" + root.f.port + (root.f.bbmd.length ? " via BBMD " + root.f.bbmd : ""))
+        + "  ·  " + qsTr("timeout %1 s").arg(root.f.timeout)
+    color: c.surface
+    implicitHeight: 72
+    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.c.border }
+
+    function set(key, value) { bacnet.setField(key, String(value)) }
+    function toggle() { bacnet.toggle() }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: root.narrow ? 14 : 20; anchors.rightMargin: root.narrow ? 14 : 20
+        // 7.21: alta quanto i campi con l'etichetta, cosi' i pulsanti allineati in basso stanno
+        // sulla linea dei campi (prima scendevano fino al bordo della barra)
+        anchors.topMargin: 10; anchors.bottomMargin: 10
+        spacing: root.narrow ? 8 : 12
+
+        Column {
+            visible: root.showProtocol && !root.compact
+            spacing: 4
+            Text { text: qsTr("Protocollo"); color: root.c.textMuted; font.pixelSize: 11; font.weight: Font.Medium }
+            Rectangle {
+                width: 110; height: 32; radius: 7
+                color: root.c.surface2
+                border.color: root.c.border
+                Text {
+                    anchors.centerIn: parent
+                    text: qsTr("BACnet/IP")
+                    color: root.c.text
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
+
+        Rectangle { visible: root.showProtocol && !root.compact; width: 1; height: 36; color: root.c.border; Layout.alignment: Qt.AlignBottom }
+
+        // avviato: cosa e come, in due righe come i campi
+        Column {
+            objectName: "bacnetSummary"
+            visible: root.compact
+            Layout.fillWidth: true
+            Layout.minimumWidth: 120
+            spacing: 4
+            Text { text: root.demoOn ? qsTr("BACnet/IP · Demo") : qsTr("BACnet/IP"); color: root.c.textMuted; font.pixelSize: 11; font.weight: Font.Medium }
+            Text {
+                width: parent.width
+                text: root.summaryText
+                color: root.c.text
+                font.pixelSize: 13
+                font.family: theme.mono
+                elide: Text.ElideRight
+            }
+        }
+
+        AppCombo {
+            id: iface
+            visible: !root.compact
+            label: qsTr("Scheda di rete")
+            fieldWidth: root.narrow ? 170 : 250
+            mono: true
+            enabled: !root.locked && !root.demoOn
+            model: bacnet.interfaces.map(function(i) { return i.value })
+            details: bacnet.interfaces.map(function(i) { return i.label.split("  ·  ")[1] || "" })
+            popupWidth: 340
+            editable: true
+            value: root.f.interface
+            onAboutToOpen: bacnet.refreshInterfaces()
+            onActivated: function(v) { root.set("interface", v) }
+        }
+        AppField {
+            id: portField
+            visible: !root.compact
+            label: qsTr("Porta")
+            fieldWidth: 74
+            mono: true
+            value: root.f.port
+            enabled: !root.locked && !root.demoOn
+            validator: IntValidator { bottom: 1; top: 65535 }
+            onEdited: root.set("port", text)
+            onAccepted: root.toggle()
+        }
+        AppField {
+            visible: !root.compact
+            label: qsTr("BBMD remoto")
+            fieldWidth: root.narrow ? 120 : 160
+            mono: true
+            placeholder: qsTr("IP[:porta]")
+            value: root.f.bbmd
+            enabled: !root.locked && !root.demoOn
+            onEdited: root.set("bbmd", text)
+            onAccepted: root.toggle()
+        }
+        AppField {
+            id: timeoutField
+            visible: !root.compact
+            label: qsTr("Timeout")
+            suffix: "s"
+            fieldWidth: 64
+            mono: true
+            value: root.f.timeout
+            enabled: !root.locked
+            onEdited: root.set("timeout", text)
+        }
+
+        Item { visible: !root.compact; Layout.fillWidth: true }
+
+        // 7.6: "Condividi porta": la porta BACnet resta anche agli altri
+        // programmi (solo per i broadcast), l'app parla da una porta sua
+        Column {
+            id: switches
+            visible: !root.compact            // avviato: Demo e porta condivisa le dice il riepilogo
+            spacing: 6
+            AppSwitch {
+                text: qsTr("Demo")
+                checked: root.demoOn
+                enabled: !root.locked
+                onToggled: root.set("demo", checked ? "true" : "false")
+            }
+            AppSwitch {
+                id: shareSwitch
+                text: qsTr("Condividi porta")
+                checked: root.f.sharePort === "true"
+                enabled: !root.locked && !root.demoOn
+                onToggled: root.set("sharePort", checked ? "true" : "false")
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                ToolTip.text: qsTr("La porta BACnet (di solito 47808) resta usabile anche da un altro client BACnet o da un supervisore sullo stesso PC. L'app la usa solo per i broadcast e parla con i dispositivi da una porta sua.")
+            }
+        }
+
+        Rectangle { width: 1; height: 36; color: root.c.border }
+
+        Column {
+            id: status
+            spacing: 3
+            // stretta e con la finestra al minimo, uno stato lungo ("BBMD: iscrizione rifiutata")
+            // si accorcia con i puntini invece di spingere "Avvia" fuori
+            // 7.18-beta1: avviato c'e' spazio (niente campi): lo stato e' sempre intero, si stringe il riepilogo
+            Layout.fillWidth: root.narrow && !root.compact
+            // 7.14.2: lo stato intero ("Demo atti…" alla finestra minima): si stringono scheda e BBMD.
+            // Solo con Personalizza aperto alla finestra minima (barra sotto 920 px) puo' accorciarsi
+            Layout.minimumWidth: root.compact ? Math.min(Math.ceil(statusPill.fullWidth) + 1, 260)
+                                 : root.width < 920 ? 90 : Math.min(Math.ceil(statusPill.fullWidth) + 1, 140)
+            Layout.preferredWidth: root.narrow || root.compact ? statusPill.fullWidth : root.statusWidth
+            Layout.maximumWidth: root.narrow || root.compact ? statusPill.fullWidth : root.statusWidth
+            // 7.5: entrati via BBMD, com'e' andata l'iscrizione (senza, i Who-Is non partono)
+            Pill {
+                id: statusPill
+                maxWidth: status.width
+                readonly property bool viaBbmd: bacnet.foreignStatus.length > 0
+                text: viaBbmd ? bacnet.foreignStatus
+                    : bacnet.state === "running" ? (bacnet.demo ? qsTr("Demo attiva") : qsTr("Attivo"))
+                    : bacnet.state === "starting" ? qsTr("Avvio…") : bacnet.state === "stopping" ? qsTr("Arresto…") : qsTr("Fermo")
+                tone: viaBbmd ? (bacnet.foreignTone === "neutral" ? "info" : bacnet.foreignTone)
+                    : bacnet.running ? "success" : root.locked ? "warning" : "neutral"
+                pulse: bacnet.state === "starting" || bacnet.discovering || (viaBbmd && bacnet.foreignTone === "neutral")
+            }
+            Text {
+                visible: !root.narrow && !root.compact
+                width: root.statusWidth
+                text: bacnet.running ? bacnet.endpointShort : root.demoOn ? qsTr("rete virtuale, ") + bacnet.demoDevices + qsTr(" dispositivi") : root.f.interface + ":" + root.f.port
+                color: root.c.textMuted; font.pixelSize: 11; font.family: theme.mono; elide: Text.ElideRight
+                // 7.14: tagliato con i puntini, al passaggio del mouse si legge intero
+                HoverHandler { id: endpointHover; enabled: parent.truncated }
+                ToolTip.visible: endpointHover.hovered && truncated
+                ToolTip.delay: 300
+                ToolTip.text: text
+            }
+        }
+
+        AppButton {
+            Layout.preferredWidth: root.narrow ? 112 : 132     // "Avvia" e "Ferma" sono corti
+            implicitHeight: 38
+            variant: bacnet.running ? "dangerSoft" : "primary"
+            iconName: bacnet.running ? "" : ""
+            text: bacnet.running ? qsTr("Ferma") : bacnet.state === "starting" ? qsTr("Avvio…") : qsTr("Avvia")
+            enabled: bacnet.state === "running" || bacnet.state === "stopped"
+            onClicked: root.toggle()
+        }
+    }
+}

@@ -1,0 +1,14 @@
+# Python 3.13 - versioni Qt bloccate e coerenti tra loro
+PySide6==6.8.3
+PySide6_Essentials==6.8.3
+PySide6_Addons==6.8.3
+shiboken6==6.8.3
+# 3.14 minimo: con la 3.13 il server simulato perde le scritture sui discrete input
+# (verificato con tests/test_integrazione_tcp.py)
+pymodbus>=3.14,<4
+pyserial>=3.5
+# aggiornamenti: certificati HTTPS verificati da Windows come nel browser
+# (antivirus e proxy aziendali che ispezionano l'HTTPS), vedi core/updates.py
+truststore>=0.10
+# BACnet/IP (7.0): versione bloccata, le 0.0.x cambiano spesso
+bacpypes3==0.0.110

@@ -1,0 +1,7 @@
+{nome} © 2026 {autore}
+
+GNU GPL v3 (GPL-3.0-only)
+
+You may use, modify and redistribute this program under the GNU General Public License, version 3 only. This program comes without warranty to the extent permitted by law. See LICENSE for the complete terms. Third-party components retain their respective licenses.
+
+https://github.com/Catuzze/{nome}

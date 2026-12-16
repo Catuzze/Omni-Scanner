@@ -1,0 +1,130 @@
+; Installer dell'app (Inno Setup 6), un'edizione per volta. Si compila da build.bat, oppure:
+;   "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" /DEdizione=omni installer.iss
+; Prende la build onedir da dist\<exe> e crea installer\<exe>-<ver>-Setup.exe.
+; Nome, editore, exe, AppId e immagini vengono da edizioni\<Edizione>\edizione.ini
+; (senza /DEdizione: omni).
+
+; La versione si legge dal file VERSION, lo stesso dell'app e di Scanner.spec:
+; per una versione nuova si cambia solo quel file (vedi README, "Pubblicare una versione")
+#define VersionFile  FileOpen(AddBackslash(SourcePath) + "VERSION")
+#define AppVersion   Trim(FileRead(VersionFile))
+#expr FileClose(VersionFile)
+#undef VersionFile
+; una beta ("6.5-beta1") nei dati del file di Windows vuole solo numeri: 6.5
+#if Pos("-", AppVersion) > 0
+#define AppNumVersion Copy(AppVersion, 1, Pos("-", AppVersion) - 1)
+#else
+#define AppNumVersion AppVersion
+#endif
+
+#ifndef Edizione
+#define Edizione "omni"
+#endif
+#define EdizioneDir  "edizioni\" + Edizione
+#define EdizioneIni  AddBackslash(SourcePath) + EdizioneDir + "\edizione.ini"
+#if !FileExists(EdizioneIni)
+#error Edizione sconosciuta: manca edizioni\<Edizione>\edizione.ini
+#endif
+#define AppName      ReadIni(EdizioneIni, "prodotto", "nome", "")
+#define AppPublisher ReadIni(EdizioneIni, "prodotto", "editore", "")
+; 7.15.1: l'autore del software (copyright), anche quando a distribuire e' un altro
+#define AppAuthor    ReadIni(EdizioneIni, "prodotto", "autore", AppPublisher)
+#define AppExeName   ReadIni(EdizioneIni, "prodotto", "exe", "")
+#define AppExe       AppExeName + ".exe"
+#define AppGuid      ReadIni(EdizioneIni, "prodotto", "app_id", "")
+#define AppDataDir   ReadIni(EdizioneIni, "prodotto", "cartella_dati", "")
+#if AppName == "" || AppExeName == "" || AppGuid == "" || AppDataDir == ""
+#error edizione.ini incompleto: servono nome, exe, app_id e cartella_dati in [prodotto]
+#endif
+
+[Setup]
+; AppId (app_id nell'edizione) NON va mai cambiato: e' cio' che fa riconoscere
+; a Windows una versione nuova come aggiornamento di quella installata. Ogni
+; edizione ha il suo, quindi i due prodotti si installano uno accanto all'altro.
+AppId={{{#AppGuid}}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher={#AppPublisher}
+VersionInfoVersion={#AppNumVersion}
+VersionInfoCompany={#AppPublisher}
+AppCopyright=Copyright (C) {#AppAuthor}
+VersionInfoCopyright=Copyright (C) {#AppAuthor}
+DefaultDirName={autopf}\{#AppName}
+DefaultGroupName={#AppName}
+DisableProgramGroupPage=yes
+; Di default si installa solo per l'utente, senza permessi di amministratore
+; (utile sui PC aziendali). Nel primo passo si puo' scegliere "tutti gli utenti".
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+OutputDir=installer
+OutputBaseFilename={#AppExeName}-{#AppVersion}-Setup
+SetupIconFile={#EdizioneDir}\app.ico
+; immagini del marchio generate da tools\make_icon.py (100% e 200% DPI)
+WizardImageFile={#EdizioneDir}\wizard.bmp,{#EdizioneDir}\wizard@2x.bmp
+WizardSmallImageFile={#EdizioneDir}\wizard-small.bmp,{#EdizioneDir}\wizard-small@2x.bmp
+UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName}
+Compression=lzma2/ultra64
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+#ifdef Termini
+; 7.17: i termini d'uso dell'edizione nella pagina della licenza; li scrive build.bat con
+; core\legale.py (senza /DTermini, compilando a mano, la pagina non c'e')
+InfoBeforeFile={#Termini}
+#endif
+
+[Languages]
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+; un aggiornamento parte pulito: niente DLL rimaste da una versione precedente
+Type: filesandordirs; Name: "{app}\_internal"
+; 7.18-beta1: il ponte per Claude Desktop della prima beta non c'e' piu' (l'Assistente usa la chiave API)
+Type: files; Name: "{app}\{#AppExeName}MCP.exe"
+
+[Files]
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\{#AppExeName}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.log"
+; 7.17: licenze dei componenti e termini anche in chiaro nella cartella del programma
+Source: "frontend\assets\licenze\terze-parti.txt"; DestDir: "{app}"; DestName: "Licenze di terze parti.txt"; Flags: ignoreversion
+#ifdef Termini
+Source: "{#Termini}"; DestDir: "{app}"; DestName: "Termini d'uso.txt"; Flags: ignoreversion
+#endif
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; aggiornamento dall'app (core/updates.py): l'installer parte con /SILENT
+; /AGGIORNA=1, l'app si chiude e qui si riapre da sola a installazione finita
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: DopoAggiornamento
+
+[UninstallDelete]
+; i log (core/logfiles.py, uno al giorno) e quelli accanto all'exe delle
+; versioni fino alla 6.1.1; le impostazioni (registro utente) restano
+Type: filesandordirs; Name: "{localappdata}\{#AppDataDir}\log"
+Type: dirifempty; Name: "{localappdata}\{#AppDataDir}"
+Type: files; Name: "{app}\{#AppExeName}.log"
+
+; voci di una sola edizione (per esempio i file delle sue versioni vecchie),
+; prima di [Code]: dopo sarebbero lette come codice Pascal
+#define EdizioneExtra AddBackslash(SourcePath) + EdizioneDir + "\installer.iss"
+#if FileExists(EdizioneExtra)
+#include EdizioneExtra
+#endif
+
+[Code]
+function DopoAggiornamento: Boolean;
+begin
+  Result := ExpandConstant('{param:AGGIORNA|0}') = '1';
+end;
