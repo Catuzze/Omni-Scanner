@@ -159,7 +159,7 @@ Column {
             y: above ? -height - 4 : combo.height + 4
             x: Math.max(6 - leftEdge, Math.min(0, (Overlay.overlay ? Overlay.overlay.width : width) - 6 - leftEdge - width))
             width: Math.min(Overlay.overlay ? Overlay.overlay.width - 12 : 1200,
-                            Math.max(combo.width, root.popupWidth, measuredWidth))
+                            Math.max(combo.width, root.popupWidth, combo.count ? measuredWidth : 210))
             implicitHeight: Math.min(contentItem.implicitHeight + 8, 320)
             height: Math.min(implicitHeight, Math.max(40, above ? roomAbove : roomBelow))
             padding: 4
@@ -175,7 +175,14 @@ Column {
             }
             contentItem: ListView {
                 clip: true
-                implicitHeight: contentHeight
+                implicitHeight: combo.count ? contentHeight : 30
+                Text {
+                    anchors.centerIn: parent
+                    visible: !combo.count
+                    text: qsTr("Nessuna voce disponibile")
+                    font.pixelSize: 12
+                    color: root.c.textMuted
+                }
                 model: combo.popup.visible ? combo.delegateModel : null
                 currentIndex: combo.highlightedIndex
                 ScrollIndicator.vertical: ScrollIndicator {}

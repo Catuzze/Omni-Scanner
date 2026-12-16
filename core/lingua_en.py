@@ -7,6 +7,7 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Nessuna voce disponibile": "No options available",
     "Tutti i dispositivi": "All devices",
     "Non specificato": "Unspecified",
     "Vista": "View",

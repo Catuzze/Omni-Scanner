@@ -8,7 +8,18 @@ Menu {
     property bool checks: false
     margins: 6
     enter: OriginEnter { panelItem: appMenu; contextMenu: true }
-    width: Math.min(implicitWidth, Overlay.overlay ? Overlay.overlay.width - 12 : implicitWidth)
+    property int fittedWidth: 220
+    readonly property FontMetrics metrics: FontMetrics { font.pixelSize: 13; font.family: theme.sans }
+    onAboutToShow: {
+        var size = 220
+        for (var i = 0; i < count; ++i) {
+            var entry = itemAt(i)
+            if (entry && entry.text)
+                size = Math.max(size, Math.ceil(metrics.advanceWidth(entry.text)) + (checks ? 66 : 44))
+        }
+        fittedWidth = size
+    }
+    width: Math.min(fittedWidth, Overlay.overlay ? Overlay.overlay.width - 12 : fittedWidth)
     height: Math.min(implicitHeight, Overlay.overlay ? Overlay.overlay.height - 12 : implicitHeight)
     padding: 4
     background: Rectangle {
@@ -39,7 +50,7 @@ Menu {
                 ToolTip.text: text
                 text: item.text
                 color: item.enabled ? theme.c.text : theme.c.textFaint
-                font.pixelSize: 13
+                font: appMenu.metrics.font
             }
         }
         background: Rectangle {

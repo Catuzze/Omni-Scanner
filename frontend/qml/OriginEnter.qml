@@ -13,7 +13,7 @@ Transition {
         if (!anchor || !panel.background) return
         let point = anchor.mapToItem(panel.background, anchor.width / 2, anchor.height / 2)
         // Context menus and centred dialogs often have a page as their parent.
-        if (contextMenu || panel.modal || anchor.width > panel.width * 2) {
+        if (panel.modal || (contextMenu && (anchor.width > 128 || anchor.height > 64))) {
             const cursor = theme.popupPointer()
             const local = anchor.mapFromGlobal(cursor.x, cursor.y)
             if (contextMenu || anchor.contains(local))
