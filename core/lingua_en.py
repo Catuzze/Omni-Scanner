@@ -3609,6 +3609,16 @@ EN.update({
 
 # ---------------------------------------------------------------- 7.32 grafica su Linux
 EN.update({
+    "Apri la pagina delle release": "Open the releases page",
+    "Aggiornamento: su Linux la versione nuova non si installa da sola, si apre la pagina della versione {0}":
+        "Update: on Linux the new version does not install itself, the page of version {0} is opened",
+    "{0} non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. Aggiungilo tu (per esempio con «ip addr add») oppure scegli un indirizzo del PC":
+        "{0} is not an address of this PC: on Linux the app does not add it to the adapter. Add it yourself (for example with \u00abip addr add\u00bb) or choose an address of this PC",
+    "%1 non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. Scegli un indirizzo del PC o aggiungilo tu.":
+        "%1 is not an address of this PC: on Linux the app does not add it to the adapter. Choose an address of this PC or add it yourself.",
+    "Per catturare serve libpcap (pacchetto libpcap0.8) e il permesso sulla rete: avvia %1 con sudo, oppure dai il permesso una volta sola con setcap cap_net_raw,cap_net_admin=eip sul programma. Intanto si aprono i file PCAP e PCAPNG.":
+        "To capture you need libpcap (package libpcap0.8) and the network permission: run %1 with sudo, or grant the permission once with setcap cap_net_raw,cap_net_admin=eip on the program. Meanwhile PCAP and PCAPNG files can be opened.",
+    "socket raw, solo IPv4": "raw socket, IPv4 only",
 })
 
 

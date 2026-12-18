@@ -20,6 +20,14 @@ from core import distech  # noqa: E402
 from core.edizione import CURRENT as EDITION  # noqa: E402
 from tests import finestra as f  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _come_su_windows(monkeypatch):
+    """7.32: queste prove riguardano le funzioni di Windows (su Linux si nascondono)."""
+    from core import piattaforma
+    monkeypatch.setattr(piattaforma, "WINDOWS", True)
+    monkeypatch.setattr(piattaforma, "LINUX", False)
+
 HANDLER = r"C:\Program Files (x86)\Distech Controls Inc\EC-gfxProgram\DC.Gpl.Application.exe %1"
 
 

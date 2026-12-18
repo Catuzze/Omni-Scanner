@@ -17,6 +17,7 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, QSettings, QTimer, QUrl, Signal, Slot
 from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
 
+from core import piattaforma
 from core import bacnet as bn
 from core import bacnet_bvll as bvll
 from core import bacnet_sim as sim_points
@@ -768,6 +769,9 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             self._discovery_phase = (tr("Nessuna risposta: controlla scheda di rete e sottorete, il firewall di "
                                      "Windows (porta UDP ") + self._fields["port"] + tr(") o prova con l'indirizzo "
                                      "del dispositivo"))
+            if not piattaforma.WINDOWS:     # 7.32: il firewall e' quello del PC, non di Windows
+                self._discovery_phase = (self._discovery_phase.replace("firewall di Windows", "firewall del PC")
+                                         .replace("Windows firewall", "firewall"))
             code = self._foreign_apply(foreign)
             if code not in (None, 0):
                 reason = tr("non risponde") if code == -1 else bvll.result_text(code)

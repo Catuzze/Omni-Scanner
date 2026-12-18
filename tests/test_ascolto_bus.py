@@ -82,13 +82,13 @@ def test_ferma_ricerca_tiene_la_porta_fino_alla_chiusura(model, monkeypatch):
     try:
         model.stopDetect()
         assert model.detecting
-        assert model.port_in_use("com3")
+        assert model.port_in_use(sniffer_backend.SAVED["port"].lower())
         model.start()
         assert not model.running
     finally:
         release.set()
         assert ui.until(lambda: not model.detecting)
-    assert not model.port_in_use("COM3")
+    assert not model.port_in_use(sniffer_backend.SAVED["port"])
 
 
 def test_ricerca_rtu_fermata_tiene_la_porta_fino_alla_chiusura(monkeypatch):
@@ -157,7 +157,7 @@ def test_porta_occupata_e_parametri_copiati(model):
     assert not params
     model._connection_locked = lambda: False
     model.useInConnection()
-    assert params[0]["mode"] == "RTU" and params[0]["com"] == "COM3"
+    assert params[0]["mode"] == "RTU" and params[0]["com"] == __import__("frontend.sniffer_backend", fromlist=["SAVED"]).SAVED["port"]
 
 
 @pytest.mark.parametrize("size", [(1440, 900), (1180, 600)])

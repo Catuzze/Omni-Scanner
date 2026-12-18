@@ -25,13 +25,14 @@ from core import sniffer_demo as demo_bus
 from core import sniffer_modbus as mb
 from core import sniffer_mstp as ms
 from core.i18n import N_, plural, tr
+from .platform_info import SERIAL_EXAMPLE
 from frontend.models import ListModel
 from frontend.viewmodel import ViewModel
 
 REFRESH_MS = 250                # la pagina si aggiorna 4 volte al secondo
 VIEW_MAX = 2000                 # righe nella tabella dei frame (il CSV ha tutti quelli tenuti)
 ERROR_SERIES_S = 10.0           # errori a meno di 10 s l'uno dall'altro sono la stessa serie
-SAVED = {"port": "COM3", "protocol": "auto", "baud": "9600", "format": "8N1", "timeout": "1000",
+SAVED = {"port": SERIAL_EXAMPLE, "protocol": "auto", "baud": "9600", "format": "8N1", "timeout": "1000",
          "keep": str(sn.MAX_FRAMES)}
 FORMATS = ("8N1", "8E1", "8O1", "8N2")
 KEEP_CHOICES = ("5000", "20000", "50000")
@@ -294,7 +295,7 @@ class SnifferModel(ViewModel):
     def _check_port(self, port):
         """Il motivo per cui la porta non si puo' usare ("" se si puo') e l'azione proposta."""
         if not port:
-            return tr("Porta seriale non indicata: scrivi quella dell'adattatore, per esempio COM3"), ""
+            return tr("Porta seriale non indicata: scrivi quella dell'adattatore, per esempio COM3").replace("COM3", SERIAL_EXAMPLE), ""
         busy = self._port_busy(port)
         if busy:
             return busy, "disconnect" if self._connection_locked() else ""

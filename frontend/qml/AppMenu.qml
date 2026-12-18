@@ -28,6 +28,10 @@ Menu {
     }
     delegate: MenuItem {
         id: item
+        // 7.32: un'azione con `hidden: true` non si mostra (e non lascia il buco)
+        readonly property bool hiddenAction: !!item.action && item.action.hidden === true
+        visible: !hiddenAction
+        height: hiddenAction ? 0 : implicitHeight
         implicitHeight: 32
         indicator: Item {}
         contentItem: Row {

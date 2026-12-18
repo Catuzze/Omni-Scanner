@@ -23,6 +23,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from core import ip_alias  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _come_su_windows(monkeypatch):
+    """7.32: queste prove riguardano le funzioni di Windows (su Linux si nascondono)."""
+    from core import piattaforma
+    monkeypatch.setattr(piattaforma, "WINDOWS", True)
+    monkeypatch.setattr(piattaforma, "LINUX", False)
+
 ADAPTERS = [{"index": 12, "name": "Ethernet", "ip": "192.168.1.10", "prefix": 24},
             {"index": 1, "name": "Loopback", "ip": "127.0.0.1", "prefix": 8, "loopback": True}]
 

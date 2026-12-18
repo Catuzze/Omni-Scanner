@@ -162,8 +162,11 @@ OriginPopup {
                             enabled: (backend.portable || backend.updateConfigured) && !upd.busy
                             text: backend.portable ? "GitHub" : upd.st === "checking" ? qsTr("Controllo…")
                                 : upd.busy ? qsTr("Aggiornamento…")
-                                : upd.st === "available" ? qsTr("Aggiorna e riavvia") : qsTr("Controlla")
-                            onClicked: upd.st === "available" ? win.guardUnsaved(function() { backend.installUpdate() }, qsTr("Aggiorna senza salvare"))
+                                : upd.st === "available" ? (backend.platform.autoUpdate ? qsTr("Aggiorna e riavvia") : qsTr("Apri la pagina delle release"))
+                                : qsTr("Controlla")
+                            onClicked: upd.st === "available" ? (backend.platform.autoUpdate
+                                                                  ? win.guardUnsaved(function() { backend.installUpdate() }, qsTr("Aggiorna senza salvare"))
+                                                                  : backend.openUpdatePage())
                                                                : backend.checkUpdates(true)
                         }
                     }
