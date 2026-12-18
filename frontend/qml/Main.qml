@@ -727,8 +727,9 @@ ApplicationWindow {
                 }
             }
 
-            StackLayout {
+            PageStack {
                 id: stack
+                objectName: "mainPageStack"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: 24

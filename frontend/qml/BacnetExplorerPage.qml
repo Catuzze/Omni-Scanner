@@ -233,7 +233,7 @@ Item {
             }
 
             // --- dettaglio
-            StackLayout {
+            PageStack {
                 id: detail
                 Layout.fillWidth: true
                 Layout.fillHeight: true
