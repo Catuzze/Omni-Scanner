@@ -1,5 +1,14 @@
 # Novità / Release notes
 
+## 7.32.0-beta1
+
+- Nuovo comando `omni` (anche `omni-scanner`) per PowerShell e bash: `scan`, `modbus read/write`, `bacnet whois/objects/read/write`, `sim bacnet`, `sim modbus` e `capture`. Uscita in tabella, JSON o CSV, codici di uscita fissi, scritture con conferma o `--yes`. Su Windows `omni.exe` è nell'installer e nel portatile, con l'opzione per aggiungerlo al PATH.
+- Linux: la riga di comando funziona completa (cattura con libpcap, tabella ARP, porte seriali `/dev/ttyUSB*`, messaggi chiari sui permessi). L'app completa è in beta come AppImage; le funzioni che esistono solo su Windows sono nascoste.
+- Immagine Docker con la riga di comando e i simulatori, e `compose.yaml` per un laboratorio di prova.
+- L'accesso Distech non si salva più fuori da Windows: senza la protezione di Windows la password resterebbe leggibile.
+
+**English** · New `omni` command for PowerShell and bash (`scan`, `modbus`, `bacnet`, `sim`, `capture`) with table, JSON or CSV output, fixed exit codes and confirmed writes; `omni.exe` ships with the Windows installer and portable package. The command line runs fully on Linux (libpcap capture, ARP table, `/dev/ttyUSB*` serial ports, clear permission messages); the desktop app is a Linux beta AppImage with Windows-only features hidden. A Docker image bundles the command line and simulators. Distech access is no longer stored outside Windows.
+
 ## 7.31.0
 
 - Il Monitor affianca a ogni segnale un grafico degli ultimi 60 campioni. La vista «Riga scelta» conserva lo storico completo.

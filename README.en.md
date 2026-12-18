@@ -6,6 +6,10 @@ Omni-Scanner helps automation technicians check Modbus TCP, Modbus RTU and BACne
 
 ![Overview with simulated devices and recent activity](docs/img/panoramica-en.png)
 
+## Command line, Linux and containers
+
+From 7.32 the `omni` command runs IP scans, Modbus and BACnet reads and writes, simulators and packet capture from PowerShell and bash, with table, JSON or CSV output. It runs on Windows, Linux and in a Docker image; the Linux desktop app is a beta. See [Command line, Linux and containers](docs/command-line.md).
+
 ## Install and try it
 
 1. Under **Assets** in the [latest release](https://github.com/Catuzze/Omni-Scanner/releases/latest), download the file ending in `-Setup.exe`. Check its SHA-256 against the accompanying checksum and run the installer.
