@@ -8,7 +8,7 @@ import Scanner
 // le colonne (7.10.1): "align" delle colonne non conta piu'.
 // 7.10: tasto destro sull'intestazione per ordinare e scegliere le colonne (prima un pulsante
 // "Colonne"), clic sull'intestazione per ordinare (crescente, decrescente, ordine originale),
-// le colonne riempiono sempre la larghezza e sono separate da una riga.
+// le colonne riempiono sempre la larghezza senza separatori.
 // Le righe che la tabella da' fuori (currentRow, activated, contextRequested) sono sempre
 // quelle del modello, anche con la tabella ordinata.
 Item {
@@ -88,7 +88,6 @@ Item {
     property string cellNote: ""
     clip: true
     readonly property var c: theme.c
-    readonly property color gridColor: c.borderStrong
     signal activated(int row)
     signal contextRequested(int row, real x, real y)
 
@@ -253,9 +252,7 @@ Item {
         width: list.contentWidth
         height: 34
         color: root.c.surface2
-        radius: 8
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 8; color: parent.color }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.gridColor }
+        radius: height / 2
         // tasto destro anche dopo l'ultima colonna
         MouseArea {
             anchors.fill: parent
@@ -301,13 +298,6 @@ Item {
                             color: root.c.accent
                         }
                     }
-                    Rectangle {
-                        visible: headCell.index < root.visibleColumns.length - 1
-                        x: parent.width - 1
-                        width: 1
-                        height: parent.height
-                        color: root.gridColor
-                    }
                     MouseArea {
                         id: headArea
                         anchors.fill: parent
@@ -335,6 +325,7 @@ Item {
     ListView {
         id: list
         anchors.top: header.bottom
+        anchors.topMargin: 5
         anchors.bottom: parent.bottom
         width: parent.width
         clip: true
@@ -357,13 +348,14 @@ Item {
             readonly property string warning: root.rowWarning ? root.rowWarning(model) : ""
             width: list.contentWidth
             height: root.rowHeight
+            radius: 8
             color: selected ? root.c.selection
                  : offline ? root.c.warningSoft : warning ? root.c.dangerSoft
                  : area.containsMouse ? root.c.hover
                  // i gruppi (registri di un valore a 32 o 64 bit) hanno senso solo nell'ordine del modello
                  : root.groupRole.length && !root.sorted ? ((model[root.groupRole] % 2) ? root.c.groupA : root.c.groupB)
                  : (index % 2 ? root.c.rowAlt : "transparent")
-            Rectangle { visible: rowItem.selected; width: 3; height: parent.height; color: root.c.accent }
+            Rectangle { visible: rowItem.selected; width: 3; x: 2; y: 6; radius: 1.5; height: parent.height - 12; color: root.c.accent }
             Icon {
                 visible: !!rowItem.warning
                 name: rowItem.offline ? "\ue16f" : "\ue002"; size: 14
@@ -399,14 +391,6 @@ Item {
                         leftPadding: index === 0 && rowItem.warning ? 19 : 8
                         rightPadding: index === 0 && rowItem.warning ? 5 : 8
                         elide: Text.ElideRight
-                        Rectangle {
-                            visible: cellText.index < root.visibleColumns.length - 1
-                            x: parent.width - 1
-                            width: 1
-                            height: parent.height
-                            color: root.gridColor
-                            opacity: 0.25           // revamp: righe verticali appena accennate, meno "foglio di calcolo"
-                        }
                         HoverHandler { id: cellHover }
                         ToolTip.visible: cellHover.hovered && (cellText.truncated || cellText.note.length > 0)
                         ToolTip.delay: 450
