@@ -3583,6 +3583,35 @@ EN.update({
     "Il BBMD inoltra i broadcast della sua sottorete (Who-Is, I-Am...) agli altri BBMD della BDT e ai Foreign Device iscritti, e accetta le iscrizioni. Sulla stessa sottorete ne basta uno: con due i broadcast arrivano doppi. La BDT si cambia da qui, non dalla rete; funziona finché l'app resta aperta.": "The BBMD forwards the broadcasts of its subnet (Who-Is, I-Am...) to the other BBMDs in the BDT and to the registered Foreign Devices, and accepts registrations. One per subnet is enough: with two, broadcasts arrive twice. The BDT is changed here, not from the network; it works while the app stays open.",
 })
 
+# ---------------------------------------------------------------- 7.32 riga di comando (omni_cli)
+EN.update({
+    "Nessun risultato": "No results",
+    "scrittura non confermata: aggiungi --yes per scrivere da uno script": "write not confirmed: add --yes to write from a script",
+    "uscita: table (persone), json (script), csv (Excel)": "output: table (people), json (scripts), csv (Excel)",
+    "lingua dei messaggi": "message language",
+    "Omni-Scanner da riga di comando: Modbus, BACnet/IP e rete.": "Omni-Scanner from the command line: Modbus, BACnet/IP and network.",
+    "comando": "command",
+    "errore: {0}": "error: {0}",
+    "permesso negato: {0}": "permission denied: {0}",
+    "interrotto": "interrupted",
+})
+
+
+# ---------------------------------------------------------------- 7.32 BACnet e simulatori da riga di comando
+EN.update({
+})
+
+
+# ---------------------------------------------------------------- 7.32 Linux in core (rete, cattura, permessi)
+EN.update({
+})
+
+
+# ---------------------------------------------------------------- 7.32 grafica su Linux
+EN.update({
+})
+
+
 SAME = {
     "App",
     "Coils", "Discrete Inputs",
