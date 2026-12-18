@@ -3,6 +3,7 @@
 Codici di uscita fissi, cosi' uno script capisce l'esito senza leggere il testo."""
 import csv
 import json
+import math
 import sys
 
 from core.i18n import tr
@@ -34,11 +35,42 @@ def _columns(rows, columns):
     return seen
 
 
+def non_finite_name(value):
+    """'NaN', '+Inf', '-Inf' per un numero non finito, None per tutti gli altri valori."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return "NaN" if math.isnan(value) else ("+Inf" if value > 0 else "-Inf")
+    return None
+
+
+def json_safe(obj):
+    """Copia di `obj` che il JSON standard sa scrivere: ogni numero non finito diventa null.
+    Per un dizionario con un "value" non finito la chiave "status" dice quale era (NaN, +Inf,
+    -Inf), se non c'e' gia'. Interi (anche a 64 bit), stringhe, chiavi e annidamenti restano come sono."""
+    if isinstance(obj, dict):
+        out = {k: json_safe(v) for k, v in obj.items()}
+        name = non_finite_name(obj.get("value"))
+        if name:
+            out.setdefault("status", name)
+        return out
+    if isinstance(obj, (list, tuple)):
+        return [json_safe(v) for v in obj]
+    if non_finite_name(obj):
+        return None
+    return obj
+
+
+def dumps_json(obj, **kwargs):
+    """JSON standard: normalizza e poi rifiuta ogni NaN/Infinity rimasto (allow_nan=False)."""
+    kwargs.setdefault("ensure_ascii", False)
+    kwargs.setdefault("default", str)
+    return json.dumps(json_safe(obj), allow_nan=False, **kwargs)
+
+
 def _cell(value):
     if value is None:
         return ""
     if isinstance(value, float):
-        return repr(value)  # valore pieno, mai arrotondato
+        return non_finite_name(value) or repr(value)  # valore pieno, mai arrotondato
     if isinstance(value, (list, tuple)):
         return " ".join(_cell(v) for v in value)
     return str(value)
@@ -50,8 +82,7 @@ def emit(rows, fmt="table", columns=None, stream=None):
     rows = list(rows)
     cols = _columns(rows, columns)
     if fmt == "json":
-        json.dump(rows, stream, ensure_ascii=False, indent=2, default=str)
-        stream.write("\n")
+        stream.write(dumps_json(rows, indent=2) + "\n")
     elif fmt == "csv":
         writer = csv.DictWriter(stream, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()

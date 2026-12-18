@@ -3644,6 +3644,7 @@ EN.update({
     "scansione: {0}/{1}": "scanning: {0}/{1}",
     "scansione di {0} indirizzi, porte {1}": "scanning {0} addresses, ports {1}",
     "interrotto: mostro i risultati parziali": "interrupted: showing partial results",
+    "{0}: valori ammessi {1}..{2}": "{0}: allowed values {1}..{2}",
 })
 
 

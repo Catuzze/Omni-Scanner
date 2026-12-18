@@ -1,6 +1,5 @@
 """`omni modbus read` e `omni modbus write`: client Modbus TCP/RTU. Solo core/, niente Qt."""
 import io
-import json
 import os
 import sys
 import time
@@ -111,7 +110,15 @@ def _signed16(value):
 
 
 def _rows(regtype, vtype, order, start, data):
-    """Righe indirizzo / grezzo / valore pieno (mai arrotondato) da quanto letto."""
+    """Righe indirizzo / grezzo / valore pieno (mai arrotondato) / stato da quanto letto.
+    "status" c'e' sempre: "ok", oppure NaN, +Inf, -Inf (allora in JSON "value" e' null)."""
+    rows = _rows_values(regtype, vtype, order, start, data)
+    for row in rows:
+        row["status"] = output.non_finite_name(row["value"]) or "ok"
+    return rows
+
+
+def _rows_values(regtype, vtype, order, start, data):
     if regtype in dec.BIT_TYPES:
         return [{"address": start + i, "raw": int(bool(b)), "value": int(bool(b))}
                 for i, b in enumerate(data)]
@@ -161,7 +168,7 @@ def run_read(args):
     try:
         if args.watch is None:
             output.emit(read_once(engine, args, regtype, start, args.count), args.format,
-                        columns=("address", "raw", "value"))
+                        columns=("address", "raw", "value", "status"))
             return output.EXIT_OK
         return _watch(engine, args, regtype, start)
     finally:
@@ -186,19 +193,18 @@ def _watch(engine, args, regtype, start):
                 rows = None
             if rows is not None:
                 if args.format == "json":
-                    sys.stdout.write(json.dumps({"time": stamp, "values": rows},
-                                                ensure_ascii=False) + "\n")
+                    sys.stdout.write(output.dumps_json({"time": stamp, "values": rows}) + "\n")
                     sys.stdout.flush()
                 elif args.format == "csv":
                     buf = io.StringIO()
                     output.emit([dict(time=stamp, **r) for r in rows], "csv",
-                                ("time", "address", "raw", "value"), stream=buf)
+                                ("time", "address", "raw", "value", "status"), stream=buf)
                     lines = buf.getvalue().splitlines()
                     sys.stdout.write("\n".join(lines if first else lines[1:]) + "\n")
                     sys.stdout.flush()
                 else:
                     output.info(stamp)
-                    output.emit(rows, "table", columns=("address", "raw", "value"))
+                    output.emit(rows, "table", columns=("address", "raw", "value", "status"))
                 first = False
             time.sleep(args.watch)
     except KeyboardInterrupt:
@@ -206,16 +212,33 @@ def _watch(engine, args, regtype, start):
     return output.EXIT_DEVICE if failed else output.EXIT_OK
 
 
+# intervallo ammesso dai tipi a 16 bit scelti con --type (i 32 e 64 bit li controlla core/decoding)
+_RANGES16 = {"Raw": (0, 0xFFFF), "INT16": (-0x8000, 0x7FFF)}
+
+
+def _encode_16(kind, text):
+    """Un valore a 16 bit con il suo intervallo: uint16 0..65535, int16 -32768..32767.
+    Decimale, 0x esadecimale e 0b binario valgono per quello che scrivi: 0xFFFF come int16 e' fuori
+    intervallo (65535), non diventa -1. Nessuna conversione in silenzio."""
+    low, high = _RANGES16[kind]
+    name = "uint16" if kind == "Raw" else "int16"
+    number = dec._parse_int(str(text).strip(), name)
+    if not low <= number <= high:
+        raise ValueError(tr("{0}: valori ammessi {1}..{2}").format(name, low, high))
+    return [number & 0xFFFF]
+
+
 def _encode(args, regtype):
-    """Valori scritti dal tecnico -> lista di valori da mandare (registri o coil)."""
+    """Valori scritti dal tecnico -> lista di valori da mandare (registri o coil).
+    Se un valore e' sbagliato l'errore esce qui, prima di conferma e collegamento: non si scrive niente."""
     kind, n = TYPES[args.vtype]
     values = []
     for text in args.value:
         try:
             if regtype == "Coils":
                 values += dec.encode_for_write("Raw", text, args.order, regtype)
-            elif kind == "INT16":
-                values += dec.encode_for_write("Raw", text, args.order, regtype)
+            elif kind in _RANGES16:
+                values += _encode_16(kind, text)
             else:
                 values += dec.encode_for_write(kind, text, args.order, regtype)
         except ValueError as exc:

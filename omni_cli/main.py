@@ -47,10 +47,19 @@ def _language_from(argv):
     return _system_language()
 
 
+class _Parser(argparse.ArgumentParser):
+    """Parser senza abbreviazioni: `--y` non vale `--yes`. add_subparsers crea i sotto-parser con la
+    stessa classe, cosi' vale per tutti (ogni nuovo gruppo di comandi compreso)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs["allow_abbrev"] = False
+        super().__init__(*args, **kwargs)
+
+
 def _common(defaults):
     """--format e --lang. Nei sotto-comandi senza valori di partenza (SUPPRESS): cosi'
     `omni --format json scan ...` non viene coperto dal valore di partenza del sotto-comando."""
-    common = argparse.ArgumentParser(add_help=False)
+    common = _Parser(add_help=False)
     common.add_argument("--format", choices=output.FORMATS,
                         default="table" if defaults else argparse.SUPPRESS,
                         help=tr("uscita: table (persone), json (script), csv (Excel)"))
@@ -61,7 +70,7 @@ def _common(defaults):
 
 def build_parser():
     common = _common(defaults=False)
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="omni", parents=[_common(defaults=True)],
         description=tr("Omni-Scanner da riga di comando: Modbus, BACnet/IP e rete."))
     parser.add_argument("--version", action="version", version=f"Omni-Scanner {_version()}")

@@ -66,3 +66,14 @@ omni bacnet whois --interface 192.168.1.10/24 --format json | jq -r '.[].instanc
 ## Container
 
 Il file `compose.yaml` prepara un laboratorio con un server Modbus TCP simulato e un simulatore BACnet. BACnet usa il broadcast: il Who-Is funziona solo con `network_mode: host` (rete dell'host) su Linux. Con Docker Desktop su Windows la rete del container è separata e il Who-Is non trova i dispositivi dell'impianto: lì usa `omni.exe`. Una porta seriale si passa con `--device /dev/ttyUSB0`.
+
+## Valori non finiti nel JSON
+
+Il JSON dell'uscita è sempre standard: mai `NaN` o `Infinity`. Un valore non finito (per esempio un FLOAT32 con registri `0x7FC0 0x0000`) diventa `"value": null`, e `"status"` dice quale era: `"NaN"`, `"+Inf"` o `"-Inf"`.
+
+- Nelle letture Modbus la chiave `status` c'è sempre: `"ok"` per i valori normali, così lo schema non cambia da una riga all'altra. Vale anche per `--watch` (una riga JSON per lettura) e per il CSV (colonna `status`).
+- Interi anche a 64 bit, registri grezzi (`raw`), nomi delle chiavi e annidamenti restano come sono.
+- Nel CSV e nella tabella il valore si scrive `NaN`, `+Inf`, `-Inf`.
+- `--lang` cambia solo i messaggi su stderr, mai chiavi o valori del JSON.
+
+**Scritture Modbus**: il valore deve stare nell'intervallo del tipo (`uint16` 0..65535, `int16` -32768..32767, e così per 32 e 64 bit). Decimale, esadecimale (`0xFFFF`) e binario (`0b101`) valgono per quello che scrivi: `0xFFFF` come `int16` è 65535, quindi rifiutato (usa `-1`). Con più valori, se uno è sbagliato non si scrive niente (codice 2, prima di conferma e collegamento). Le abbreviazioni delle opzioni (`--y`) non esistono: `--yes` si scrive intero (`-y` in BACnet).

@@ -55,9 +55,9 @@ def test_lettura_holding_json(server, capsys):
     code, out, _ = run(capsys, *base(port, "--address", "0", "--count", "3", "--format", "json"))
     assert code == 0
     assert json.loads(out) == [
-        {"address": 0, "raw": 11, "value": 11},
-        {"address": 1, "raw": 65535, "value": 65535},
-        {"address": 2, "raw": 3, "value": 3},
+        {"address": 0, "raw": 11, "value": 11, "status": "ok"},
+        {"address": 1, "raw": 65535, "value": 65535, "status": "ok"},
+        {"address": 2, "raw": 3, "value": 3, "status": "ok"},
     ]
 
 
@@ -87,7 +87,7 @@ def test_notazione_plc_e_una_base(server, capsys):
         code, out, _ = run(capsys, *base(port, "--address", text, "--notation", notation,
                                          "--format", "json"))
         assert code == 0
-        assert json.loads(out) == [{"address": 20, "raw": 77, "value": 77}]
+        assert json.loads(out) == [{"address": 20, "raw": 77, "value": 77, "status": "ok"}]
     code, _, err = run(capsys, *base(port, "--address", "123", "--notation", "plc"))
     assert code == 2 and err
 
@@ -196,5 +196,186 @@ def test_messaggi_in_inglese(capsys):
         assert "error:" in err and "errore" not in err
         code, _, err = run(capsys, "--lang", "en", "modbus", "read", "--address", "0")
         assert code == 2 and "choose the link" in err
+    finally:
+        i18n.set_language("it")
+
+
+# ---------------------------------------------------------------- scritture: intervallo del tipo
+def wr(port, *extra):
+    return ["modbus", "write", "--host", "127.0.0.1", "--port", str(port), "--slave", str(SLAVE),
+            *extra]
+
+
+class MotoreVietato:
+    """Se il comando prova ad aprire il collegamento, la prova fallisce."""
+    chiamate = 0
+
+    def __init__(self, *a, **k):
+        MotoreVietato.chiamate += 1
+
+
+@pytest.mark.parametrize("vtype,value", [
+    ("uint16", "-1"), ("uint16", "65536"), ("int16", "-32769"), ("int16", "32768"),
+    ("int16", "65535"), ("int16", "0xFFFF"), ("uint16", "0b10000000000000000"),
+    ("uint32", "-1"), ("uint32", "4294967296"), ("int32", "2147483648"),
+    ("int32", "-2147483649"), ("uint64", "-1"), ("uint64", str(2 ** 64)),
+    ("int64", str(2 ** 63)), ("int64", str(-2 ** 63 - 1)),
+])
+def test_write_fuori_intervallo_del_tipo_da_2_senza_motore(server, capsys, monkeypatch, vtype, value):
+    srv, port = server
+    srv.write_holding(80, [1234, 1234, 1234, 1234])
+    monkeypatch.setattr("omni_cli.modbus_cmd.ModbusEngine", MotoreVietato)
+    MotoreVietato.chiamate = 0
+    code, out, err = run(capsys, *wr(port, "--address", "80", "--type", vtype, "--value", value, "--yes"))
+    assert code == 2 and err and not out
+    assert MotoreVietato.chiamate == 0
+    assert list(srv.read_holding(80, 4)) == [1234] * 4
+
+
+def test_write_piu_valori_uno_sbagliato_rifiuta_tutto(server, capsys, monkeypatch):
+    srv, port = server
+    srv.write_holding(90, [7, 7, 7])
+    monkeypatch.setattr("omni_cli.modbus_cmd.ModbusEngine", MotoreVietato)
+    MotoreVietato.chiamate = 0
+    code, _, err = run(capsys, *wr(port, "--address", "90", "--type", "int16",
+                                   "--value", "1", "2", "40000", "--yes"))
+    assert code == 2 and MotoreVietato.chiamate == 0
+    assert list(srv.read_holding(90, 3)) == [7, 7, 7]
+
+
+@pytest.mark.parametrize("vtype,value,atteso", [
+    ("uint16", "0", 0), ("uint16", "65535", 65535), ("uint16", "0xFFFF", 65535),
+    ("uint16", "0b101", 5), ("int16", "-32768", 0x8000), ("int16", "32767", 0x7FFF),
+    ("int16", "-1", 0xFFFF), ("int16", "0x7FFF", 0x7FFF),
+])
+def test_write_dentro_intervallo_del_tipo(server, capsys, vtype, value, atteso):
+    srv, port = server
+    code, _, _ = run(capsys, *wr(port, "--address", "100", "--type", vtype, "--value", value, "--yes"))
+    assert code == 0 and list(srv.read_holding(100, 1)) == [atteso]
+    # rilettura con lo stesso tipo: torna quanto scritto
+    code, out, _ = run(capsys, *base(port, "--address", "100", "--type", vtype, "--format", "json"))
+    assert code == 0
+    assert json.loads(out)[0]["raw"] == atteso
+    assert json.loads(out)[0]["value"] == (atteso - 0x10000 if vtype == "int16" and atteso > 0x7FFF else atteso)
+
+
+# ---------------------------------------------------------------- abbreviazioni e conferma
+@pytest.mark.parametrize("flag", ["--y", "--ye"])
+def test_abbreviazione_di_yes_da_2_senza_scrivere(server, capsys, monkeypatch, flag):
+    srv, port = server
+    srv.write_holding(110, [3])
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    code, _, err = run(capsys, *wr(port, "--address", "110", "--value", "9", flag))
+    assert code == 2 and err
+    assert list(srv.read_holding(110, 1)) == [3]
+
+
+def test_conferma_interattiva_no_non_scrive(server, capsys, monkeypatch):
+    srv, port = server
+    srv.write_holding(120, [3])
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+    monkeypatch.setattr("sys.stdin", Tty("n\n"))
+    code, _, _ = run(capsys, *wr(port, "--address", "120", "--value", "9"))
+    assert code == 2 and list(srv.read_holding(120, 1)) == [3]
+    monkeypatch.setattr("sys.stdin", Tty("s\n"))
+    code, _, _ = run(capsys, *wr(port, "--address", "120", "--value", "9"))
+    assert code == 0 and list(srv.read_holding(120, 1)) == [9]
+
+
+def test_nessun_parser_accetta_abbreviazioni():
+    import argparse
+    parser = cli_main.build_parser()
+    visti = []
+
+    def visita(p):
+        visti.append(p)
+        for action in p._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for sp in action.choices.values():
+                    visita(sp)
+    visita(parser)
+    assert len(visti) > 10
+    assert all(p.allow_abbrev is False for p in visti)
+
+
+# ---------------------------------------------------------------- JSON standard: valori non finiti
+def rigido(text):
+    """Analizza il JSON come un parser rigoroso: NaN e Infinity sono un errore."""
+    def no(token):
+        raise AssertionError("token non standard nel JSON: " + token)
+    return json.loads(text, parse_constant=no)
+
+
+NON_FINITI = [
+    ((0x7FC0, 0x0000), "NaN"), ((0x7F80, 0x0000), "+Inf"), ((0xFF80, 0x0000), "-Inf"),
+]
+
+
+@pytest.mark.parametrize("regs,nome", NON_FINITI)
+def test_float32_non_finito_e_null_con_status(server, capsys, regs, nome):
+    srv, port = server
+    srv.write_holding(140, list(regs))
+    code, out, _ = run(capsys, *base(port, "--address", "140", "--type", "float32", "--format", "json"))
+    assert code == 0
+    row = rigido(out)[0]
+    assert row["value"] is None and row["status"] == nome
+    assert row["raw"] == f"0x{regs[0]:04X} 0x{regs[1]:04X}" and row["address"] == 140
+
+
+def test_float64_non_finito_e_valori_normali_status_ok(server, capsys):
+    srv, port = server
+    srv.write_holding(145, [0x7FF8, 0, 0, 0, 0x3FF8, 0, 0, 0])
+    code, out, _ = run(capsys, *base(port, "--address", "145", "--count", "2", "--type", "float64",
+                                     "--format", "json"))
+    rows = rigido(out)
+    assert code == 0 and rows[0]["value"] is None and rows[0]["status"] == "NaN"
+    assert rows[1]["value"] == 1.5 and rows[1]["status"] == "ok"
+
+
+def test_uint64_grande_resta_esatto(server, capsys):
+    srv, port = server
+    srv.write_holding(155, [0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF])
+    code, out, _ = run(capsys, *base(port, "--address", "155", "--type", "uint64", "--format", "json"))
+    row = rigido(out)[0]
+    assert code == 0 and row["value"] == 2 ** 64 - 1 and row["status"] == "ok"
+    assert "18446744073709551615" in out
+
+
+def test_csv_e_tabella_scrivono_nan_leggibile(server, capsys):
+    srv, port = server
+    srv.write_holding(160, [0x7FC0, 0, 0x7F80, 0, 0xFF80, 0])
+    code, out, _ = run(capsys, *base(port, "--address", "160", "--count", "3", "--type", "float32",
+                                     "--format", "csv"))
+    rows = list(csv.DictReader(io.StringIO(out)))
+    assert [(r["value"], r["status"]) for r in rows] == [("NaN", "NaN"), ("+Inf", "+Inf"), ("-Inf", "-Inf")]
+    code, out, _ = run(capsys, *base(port, "--address", "160", "--count", "3", "--type", "float32"))
+    assert "NaN" in out and "+Inf" in out and "-Inf" in out and "status" in out.splitlines()[0]
+
+
+def test_watch_json_non_finito_e_json_standard(server, capsys, monkeypatch):
+    srv, port = server
+    srv.write_holding(170, [0x7FC0, 0])
+    monkeypatch.setattr("omni_cli.modbus_cmd.time.sleep",
+                        lambda _: (_ for _ in ()).throw(KeyboardInterrupt))
+    code, out, _ = run(capsys, *base(port, "--address", "170", "--type", "float32", "--watch", "0.1",
+                                     "--format", "json"))
+    row = rigido(out.strip().splitlines()[0])["values"][0]
+    assert code == 0 and row["value"] is None and row["status"] == "NaN"
+
+
+def test_json_en_cambia_solo_i_messaggi(server, capsys):
+    srv, port = server
+    srv.write_holding(180, [0x7FC0, 0])
+    argv = base(port, "--address", "180", "--type", "float32", "--format", "json")
+    try:
+        _, out_it, err_it = run(capsys, "--lang", "it", *argv)
+        _, out_en, err_en = run(capsys, "--lang", "en", *argv)
+        assert out_it == out_en and rigido(out_en)[0]["status"] == "NaN"
+        _, _, err = run(capsys, "--lang", "en", *wr(port, "--address", "0", "--type", "int16",
+                                                     "--value", "40000", "--yes"))
+        assert "allowed values" in err and "ammessi" not in err
     finally:
         i18n.set_language("it")

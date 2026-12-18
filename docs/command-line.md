@@ -37,3 +37,14 @@ Serial ports need the `dialout` group (`sudo usermod -aG dialout $USER`, then lo
 ## Containers
 
 `compose.yaml` starts a lab with a simulated Modbus TCP server and a BACnet simulator. BACnet discovery uses broadcast, so Who-Is works only with host networking on Linux. Docker Desktop on Windows keeps the container network separate: use `omni.exe` there.
+
+## Non-finite values in JSON
+
+JSON output is always standard: never `NaN` or `Infinity`. A non-finite value (for example a FLOAT32 with registers `0x7FC0 0x0000`) becomes `"value": null`, and `"status"` says which one it was: `"NaN"`, `"+Inf"` or `"-Inf"`.
+
+- Modbus reads always carry `status`: `"ok"` for normal values, so the schema never changes between rows. This also holds for `--watch` (one JSON line per read) and CSV (a `status` column).
+- Integers (64-bit too), raw registers (`raw`), key names and nesting are unchanged.
+- CSV and table write `NaN`, `+Inf`, `-Inf`.
+- `--lang` changes only the stderr messages, never JSON keys or values.
+
+**Modbus writes**: the value must fit the type (`uint16` 0..65535, `int16` -32768..32767, likewise for 32 and 64 bit). Decimal, hex (`0xFFFF`) and binary (`0b101`) mean what you type: `0xFFFF` as `int16` is 65535, so it is rejected (use `-1`). With several values, if one is wrong nothing is written (exit 2, before confirmation and connection). Option abbreviations do not exist: write `--yes` in full (`-y` in BACnet).
