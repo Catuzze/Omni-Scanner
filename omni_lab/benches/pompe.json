@@ -1,0 +1,9 @@
+{
+  "schema": "omni-lab/bench@1",
+  "name": {"it": "Banco pompe", "en": "Pump bench"},
+  "modbus": {"host": "127.0.0.1", "port": 5020},
+  "devices": [
+    {"unit_id": 1, "profile": "pompa", "name": "Pompa 1"},
+    {"unit_id": 2, "profile": "pompa", "name": "Pompa 2"}
+  ]
+}

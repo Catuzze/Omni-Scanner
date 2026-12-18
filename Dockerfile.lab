@@ -1,0 +1,32 @@
+# Omni-Scanner Lab: banco di simulazione di dispositivi BMS (solo simulazione), senza Qt.
+#   docker build -f Dockerfile.lab -t omni-scanner-lab:local .
+#   docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:5020:5020 omni-scanner-lab:local
+FROM python:3.13-slim
+
+LABEL org.opencontainers.image.title="Omni-Scanner Lab" \
+      org.opencontainers.image.description="Banco di simulazione di dispositivi BMS (Modbus TCP) con pannello web" \
+      org.opencontainers.image.source="https://github.com/Catuzze/omni-scanner" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# solo il server Modbus: niente Qt, niente libpcap
+RUN pip install --no-cache-dir "pymodbus>=3.14,<4"
+
+# utente senza privilegi
+RUN useradd --create-home --uid 1000 omni
+
+WORKDIR /app
+COPY LICENSE ./
+COPY omni_lab ./omni_lab
+USER omni
+
+# Dentro il contenitore 0.0.0.0 e' l'unico modo per essere raggiunti: chi lo vede davvero
+# lo decide la pubblicazione delle porte (compose.lab.yaml la lega a 127.0.0.1).
+EXPOSE 8080 5020
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2).status == 200 else 1)"]
+
+ENTRYPOINT ["python", "-m", "omni_lab"]
+CMD ["--http", "0.0.0.0:8080", "--modbus", "0.0.0.0:5020"]

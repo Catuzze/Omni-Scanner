@@ -1,0 +1,6 @@
+# Si esclude tutto e si riammette solo quello che Dockerfile.lab copia
+*
+!LICENSE
+!omni_lab/
+**/__pycache__
+**/*.pyc

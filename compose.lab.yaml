@@ -1,0 +1,44 @@
+# Omni-Scanner Lab: banco di simulazione (solo simulazione, nessun collegamento a impianti).
+#
+#   docker compose -f compose.lab.yaml up -d --build   # costruisce e avvia
+#   docker compose -f compose.lab.yaml ps              # stato (deve diventare "healthy")
+#   docker compose -f compose.lab.yaml down            # ferma e toglie il contenitore
+#
+# Pannello: apri http://127.0.0.1:8080 nel browser di questo PC.
+# Modbus TCP: collega il tuo client a 127.0.0.1 porta 5020, per esempio
+#   omni modbus read --host 127.0.0.1 --port 5020 --slave 1 --table coils --address 0
+#
+# Le porte sono pubblicate solo su 127.0.0.1: le vede soltanto questo PC.
+services:
+  lab:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    image: omni-scanner-lab:local
+    # Dentro il contenitore il Lab ascolta su 0.0.0.0 (e' il modo per farsi raggiungere);
+    # chi lo vede davvero lo decidono queste pubblicazioni. Per aprirlo apposta a una LAN di
+    # banco isolata scrivi "5020:5020" o "192.168.1.50:5020:5020": non c'e' autenticazione.
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:5020:5020"
+    networks: [omni-lab]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 256m
+    init: true
+    stop_grace_period: 10s
+    restart: "no"
+    # Un tuo banco JSON, montato in sola lettura (poi togli il commento anche a "command"):
+    # volumes:
+    #   - ./mio-banco.json:/banchi/mio.json:ro
+    # command: ["--http", "0.0.0.0:8080", "--modbus", "0.0.0.0:5020", "--bench", "/banchi/mio.json"]
+
+networks:
+  omni-lab:
+    name: omni-lab
+    driver: bridge

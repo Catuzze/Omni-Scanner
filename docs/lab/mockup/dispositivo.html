@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omni-Scanner Lab — Dispositivo (mockup)</title>
+<link rel="stylesheet" href="../../../omni_lab/static/app.css">
+<style>.mockup-note{max-width:1560px;margin:0 auto;padding:0 24px 24px;color:var(--text-faint);font-size:12px}</style>
+<script>
+  // Solo mockup: ?tema=chiaro per il tema chiaro
+  if (/tema=chiaro/.test(location.search)) document.documentElement.dataset.theme = "light";
+</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="banco.html" aria-label="Omni-Scanner Lab">
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="3.2" fill="currentColor" stroke="none"/><path d="M14 4v4M14 20v4M4 14h4M20 14h4"/></svg>
+    <span class="brand-text"><span class="brand-title">Omni-Scanner Lab</span><span class="brand-bench">Banco pompe</span></span>
+  </a>
+  <span class="sim-badge" role="status">SIMULAZIONE</span>
+  <div class="endpoint"><span class="lbl">Modbus TCP</span><code>127.0.0.1:5020</code></div>
+  <div class="spacer"></div>
+  <div class="tools">
+    <div class="seg" style="--n:2;--i:0" role="group" aria-label="Lingua"><button aria-pressed="true">IT</button><button aria-pressed="false">EN</button></div>
+    <div class="seg" id="tema" style="--n:2;--i:1" role="group" aria-label="Tema"><button aria-pressed="false">Chiaro</button><button aria-pressed="true">Scuro</button></div>
+  </div>
+</header>
+<script>if (document.documentElement.dataset.theme === "light") { var s = document.getElementById("tema"); s.style.setProperty("--i", 0); s.children[0].setAttribute("aria-pressed", "true"); s.children[1].setAttribute("aria-pressed", "false"); }</script>
+<main>
+  <div class="page-head">
+    <div class="titles">
+      <a class="crumb" href="banco.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Banco</a>
+      <h1>Pompa 2</h1>
+      <p class="sub"><span class="mono">ID 2</span> · Modbus TCP · Pompa</p>
+    </div>
+    <span class="pill bad big">Guasto</span>
+  </div>
+
+  <div class="areas">
+    <section class="card area" aria-labelledby="a1">
+      <div class="card-head"><h2 id="a1">Comando dal client</h2></div>
+      <p class="card-sub">Quello che il client scrive nel dispositivo.</p>
+      <div class="card-body">
+        <div class="field">
+          <div class="label">Comando marcia <span class="addr">coil 00001</span></div>
+          <div class="row"><div class="seg wide" style="--n:2;--i:1" role="group" aria-label="Comando marcia"><button aria-pressed="false">Stop</button><button aria-pressed="true">Marcia</button></div><span class="raw">grezzo <code>1</code></span></div>
+        </div>
+        <div class="field">
+          <div class="label">Richiesta velocità <span class="addr">holding 40001</span></div>
+          <div class="row"><input class="input" value="75,0" aria-label="Richiesta velocità in percentuale"><span class="unit">%</span><button class="btn primary small">Imposta</button></div>
+          <div class="raw">grezzo <code>750</code> · limiti 0–100,0 %</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card area" aria-labelledby="a2">
+      <div class="card-head"><h2 id="a2">Stato simulato</h2></div>
+      <p class="card-sub">Quello che calcola il simulatore.</p>
+      <div class="card-body">
+        <div class="kv"><div class="k">Fase</div><div class="v phase"><span class="pill bad">Guasto</span></div></div>
+        <div class="kv"><div class="k">Feedback marcia<small>discrete 10001</small></div><div class="v"><span class="pill off">Fermo</span></div></div>
+        <div class="kv"><div class="k">Velocità effettiva<small>input 30001</small></div><div class="v"><span class="big-num">0,0<small>%</small></span><div class="raw">grezzo <code>0</code></div></div></div>
+        <div class="kv"><div class="k">Guasto<small>discrete 10002</small></div><div class="v"><span class="pill bad">Acceso</span></div></div>
+      </div>
+    </section>
+
+    <section class="card area" aria-labelledby="a3">
+      <div class="card-head"><h2 id="a3">Prove</h2></div>
+      <p class="card-sub">Anomalie, forzature e collegamento.</p>
+      <div class="card-body">
+        <div class="field">
+          <button class="switch" role="switch" aria-checked="true"><span class="track"></span><span class="t">Mancata partenza</span></button>
+          <p class="hint">Alla scadenza del ritardo la pompa non parte: feedback a 0 e guasto acceso fino al reset.</p>
+        </div>
+        <hr class="divider">
+        <div class="label" style="margin-bottom:8px">Forzature</div>
+        <div class="forcelist">
+          <div class="force on"><div class="n">Feedback marcia<small>Il client legge 1, il modello è 0</small></div><div class="row"><div class="seg" style="--n:3;--i:2" role="group" aria-label="Forza Feedback marcia"><button aria-pressed="false">Modello</button><button aria-pressed="false">0</button><button aria-pressed="true">1</button></div></div></div>
+          <div class="force"><div class="n">Guasto simulato<small>Segue il modello</small></div><div class="row"><div class="seg" style="--n:3;--i:0" role="group" aria-label="Forza Guasto simulato"><button aria-pressed="true">Modello</button><button aria-pressed="false">0</button><button aria-pressed="false">1</button></div></div></div>
+          <div class="force"><div class="n">Velocità effettiva<small>Segue il modello</small></div><div class="row"><input class="input" placeholder="%" aria-label="Valore da forzare in percentuale"><button class="btn small">Forza</button></div></div>
+        </div>
+      </div>
+      <div class="card-foot"><button class="btn">Reset dispositivo</button><button class="btn danger">Scollega</button></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px" aria-labelledby="mp">
+    <div class="card-head"><h2 id="mp">Mappa dei punti</h2></div>
+    <p class="card-sub">Offset a base zero; tra parentesi la notazione con la tabella.</p>
+    <div class="card-body" style="padding-left:0;padding-right:0"><div class="tablewrap"><table class="points">
+      <thead><tr><th scope="col">Punto</th><th scope="col">Tabella</th><th scope="col" class="r">Offset</th><th scope="col">Notazione</th><th scope="col">Tipo</th><th scope="col">Unità</th><th scope="col" class="r">Scala</th><th scope="col">Client</th><th scope="col" class="r">Modello</th><th scope="col" class="r">Letto dal client</th></tr></thead>
+      <tbody>
+        <tr><td class="pn">Comando marcia<small>run_cmd</small></td><td class="tbl">Coil</td><td class="r val">0</td><td class="val">00001</td><td>bool</td><td class="faint">—</td><td class="r val">1</td><td>Lettura e scrittura</td><td class="r val">1</td><td class="r val">1</td></tr>
+        <tr class="forced"><td class="pn">Feedback marcia<small>run_fb</small></td><td class="tbl">Discrete input</td><td class="r val">0</td><td class="val">10001</td><td>bool</td><td class="faint">—</td><td class="r val">1</td><td>Sola lettura</td><td class="r val">0</td><td class="r diff"><span class="val">1<small>forzato</small></span></td></tr>
+        <tr><td class="pn">Guasto simulato<small>fault</small></td><td class="tbl">Discrete input</td><td class="r val">1</td><td class="val">10002</td><td>bool</td><td class="faint">—</td><td class="r val">1</td><td>Sola lettura</td><td class="r val">1</td><td class="r val">1</td></tr>
+        <tr><td class="pn">Richiesta velocità<small>speed_sp</small></td><td class="tbl">Holding</td><td class="r val">0</td><td class="val">40001</td><td>uint16</td><td>%</td><td class="r val">0,1</td><td>Lettura e scrittura</td><td class="r val">75,0 %<small>750</small></td><td class="r val">75,0 %<small>750</small></td></tr>
+        <tr><td class="pn">Velocità effettiva<small>speed_fb</small></td><td class="tbl">Input register</td><td class="r val">0</td><td class="val">30001</td><td>uint16</td><td>%</td><td class="r val">0,1</td><td>Sola lettura</td><td class="r val">0,0 %<small>0</small></td><td class="r val">0,0 %<small>0</small></td></tr>
+      </tbody>
+    </table></div></div>
+  </section>
+</main>
+
+<p class="mockup-note">Mockup statico: i dati sono di esempio, non vengono dal banco.</p>
+</body>
+</html>

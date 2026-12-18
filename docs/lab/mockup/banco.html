@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omni-Scanner Lab — Banco (mockup)</title>
+<link rel="stylesheet" href="../../../omni_lab/static/app.css">
+<style>.mockup-note{max-width:1560px;margin:0 auto;padding:0 24px 24px;color:var(--text-faint);font-size:12px}</style>
+<script>
+  // Solo mockup: ?tema=chiaro per il tema chiaro
+  if (/tema=chiaro/.test(location.search)) document.documentElement.dataset.theme = "light";
+</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="banco.html" aria-label="Omni-Scanner Lab">
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="3.2" fill="currentColor" stroke="none"/><path d="M14 4v4M14 20v4M4 14h4M20 14h4"/></svg>
+    <span class="brand-text"><span class="brand-title">Omni-Scanner Lab</span><span class="brand-bench">Banco pompe</span></span>
+  </a>
+  <span class="sim-badge" role="status">SIMULAZIONE</span>
+  <div class="endpoint"><span class="lbl">Modbus TCP</span><code>127.0.0.1:5020</code></div>
+  <div class="spacer"></div>
+  <div class="tools">
+    <div class="seg" style="--n:2;--i:0" role="group" aria-label="Lingua"><button aria-pressed="true">IT</button><button aria-pressed="false">EN</button></div>
+    <div class="seg" id="tema" style="--n:2;--i:1" role="group" aria-label="Tema"><button aria-pressed="false">Chiaro</button><button aria-pressed="true">Scuro</button></div>
+  </div>
+</header>
+<script>if (document.documentElement.dataset.theme === "light") { var s = document.getElementById("tema"); s.style.setProperty("--i", 0); s.children[0].setAttribute("aria-pressed", "true"); s.children[1].setAttribute("aria-pressed", "false"); }</script>
+<main>
+  <div class="page-head">
+    <div class="titles"><h1>Dispositivi</h1><p class="sub">4 dispositivi, 1 in marcia</p></div>
+    <div class="page-actions">
+      <a class="btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Esporta banco</a>
+      <button class="btn danger">Reset di tutto il banco</button>
+    </div>
+  </div>
+  <div class="layout with-side">
+    <section class="card" aria-label="Dispositivi">
+      <div class="tablewrap"><table class="devtable">
+        <thead><tr><th scope="col">Dispositivo</th><th scope="col">Stato</th><th scope="col">Forzature</th><th scope="col">Richieste</th><th scope="col"><span class="sr">Azioni</span></th></tr></thead>
+        <tbody>
+          <tr><td><a class="name" href="dispositivo.html">Pompa 1</a><div class="meta"><span class="chip mono">ID 1</span><span>Modbus TCP</span><span>Pompa</span></div></td>
+            <td><div class="state"><span class="pill ok">In marcia</span></div></td>
+            <td><span class="faint">Nessuna</span></td>
+            <td><div class="count"><span class="num">24</span> letture<br><span class="num">3</span> scritture</div></td>
+            <td><div class="acts"><a class="btn small" href="dispositivo.html">Apri</a><button class="btn small ghost">Reset</button><button class="btn small ghost">Scollega</button></div></td></tr>
+          <tr class="is-fault"><td><a class="name" href="#">Pompa 2</a><div class="meta"><span class="chip mono">ID 2</span><span>Modbus TCP</span><span>Pompa</span></div></td>
+            <td><div class="state"><span class="pill bad">Guasto</span></div></td>
+            <td><div class="chips"><span class="chip forced">Feedback marcia</span></div></td>
+            <td><div class="count"><span class="num">18</span> letture<br><span class="num">2</span> scritture · <span class="num">1</span> rifiutata</div></td>
+            <td><div class="acts"><a class="btn small" href="#">Apri</a><button class="btn small ghost">Reset</button><button class="btn small ghost">Scollega</button></div></td></tr>
+          <tr><td><a class="name" href="#">Pompa 3</a><div class="meta"><span class="chip mono">ID 3</span><span>Modbus TCP</span><span>Pompa</span></div></td>
+            <td><div class="state"><span class="pill warn">In avvio</span><span class="countdown">tra 1,2 s</span></div></td>
+            <td><span class="faint">Nessuna</span></td>
+            <td><div class="count"><span class="num">6</span> letture<br><span class="num">2</span> scritture</div></td>
+            <td><div class="acts"><a class="btn small" href="#">Apri</a><button class="btn small ghost">Reset</button><button class="btn small ghost">Scollega</button></div></td></tr>
+          <tr class="is-off"><td><a class="name" href="#">Pompa 4</a><div class="meta"><span class="chip mono">ID 4</span><span>Modbus TCP</span><span>Pompa</span></div></td>
+            <td><div class="state"><span class="pill off">Scollegata</span></div></td>
+            <td><span class="faint">Nessuna</span></td>
+            <td><div class="count"><span class="num">0</span> letture<br><span class="num">0</span> scritture</div></td>
+            <td><div class="acts"><a class="btn small" href="#">Apri</a><button class="btn small ghost">Reset</button><button class="btn small">Ricollega</button></div></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="card" aria-label="Sessione">
+      <div class="card-head"><h2>Sessione</h2><span class="muted" style="font-size:12px">ultimi eventi</span></div>
+      <div style="height:12px"></div>
+      <ul class="events">
+        <li><span class="when">1 s fa</span><span class="what"><span class="who"><span class="src client">client</span><b>Pompa 1</b></span>Lettura holding 0 → 750 (×12)</span></li>
+        <li><span class="when">3 s fa</span><span class="what"><span class="who"><span class="src sim">simulatore</span><b>Pompa 2</b></span>Mancata partenza: guasto acceso</span></li>
+        <li><span class="when">5 s fa</span><span class="what"><span class="who"><span class="src panel">pannello</span><b>Pompa 2</b></span>Forzato Feedback marcia: 1</span></li>
+        <li class="reject"><span class="when">9 s fa</span><span class="what"><span class="who"><span class="src client">client</span><b>Pompa 1</b></span>Rifiutata: scrittura holding 0 ← 1001 (valore fuori limite)</span></li>
+        <li><span class="when">14 s fa</span><span class="what"><span class="who"><span class="src sim">simulatore</span><b>Pompa 1</b></span>In marcia</span></li>
+        <li><span class="when">16 s fa</span><span class="what"><span class="who"><span class="src client">client</span><b>Pompa 1</b></span>Scrittura coil 0 ← 1</span></li>
+        <li><span class="when">21 s fa</span><span class="what"><span class="who"><span class="src panel">pannello</span><b>Pompa 2</b></span>Anomalia armata: Mancata partenza</span></li>
+        <li><span class="when">40 s fa</span><span class="what"><span class="who"><span class="src system">sistema</span><b>Pompa 4</b></span>Scollegata</span></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<p class="mockup-note">Mockup statico: i dati sono di esempio, non vengono dal banco.</p>
+</body>
+</html>
