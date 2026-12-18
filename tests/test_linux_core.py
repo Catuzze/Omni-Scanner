@@ -96,12 +96,15 @@ def test_permesso_seriale(monkeypatch, tmp_path):
     assert seriale.access_problem("/dev/non-esiste-xyz") == ""
 
 
-@pytest.mark.skipif(not sys.platform.startswith("linux") or os.geteuid() == 0, reason="root apre tutto")
-def test_porta_senza_permesso_nel_motore(tmp_path):
-    path = tmp_path / "ttyUSB9"
-    path.write_text("")
-    path.chmod(0)
-    assert "dialout" in seriale.access_problem(str(path))
+def test_porta_senza_permesso_nel_motore(monkeypatch):
+    """Una /dev/tty* che esiste ma non si puo' aprire: il consiglio del gruppo dialout. Il file e i
+    permessi si imitano: una porta vera non c'e' nella CI, e root aprirebbe comunque tutto."""
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(seriale.os.path, "exists", lambda p: p == "/dev/ttyUSB9")
+    monkeypatch.setattr(seriale.os, "access", lambda p, mode: False)
+    assert "dialout" in seriale.access_problem("/dev/ttyUSB9")
+    monkeypatch.setattr(seriale.os, "access", lambda p, mode: True)
+    assert seriale.access_problem("/dev/ttyUSB9") == ""
 
 
 def test_connect_rtu_dice_dialout(monkeypatch):
