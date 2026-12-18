@@ -38,7 +38,8 @@ Rectangle {
     readonly property int expandedWidth: 224 + Math.min(44, Math.max(0, Math.round((availableWindowWidth - 1180) / 4)))
     clip: autoHide
     // Keep an opaque base even when the sidebar slides over a busy table.
-    gradient: Gradient {
+    gradient: navigationGradient
+    readonly property Gradient navigationGradient: Gradient {
         GradientStop { position: 0; color: Qt.tint(root.c.sidebar, theme.dark ? "#1410c4bd" : "#1211aaa3") }
         GradientStop { position: 0.46; color: root.c.sidebar }
         GradientStop { position: 1; color: Qt.tint(root.c.sidebar, theme.dark ? "#0e679bb4" : "#0c408698") }
@@ -160,7 +161,6 @@ Rectangle {
     }
     // 7.13: in Personalizza piu' larga, per le frecce e l'occhio accanto ai nomi
     implicitWidth: editing ? 300 : compact ? railWidth : expandedWidth
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: root.c.border }
 
     // 7.14.2: in una finestra bassa (fino a 1180x600) il contenuto non stava: l'elenco delle pagine
     // scorreva senza farlo vedere (Esplora dispositivo e Diagnosi linea sparite) e Lingua usciva
