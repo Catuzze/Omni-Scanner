@@ -1,5 +1,11 @@
 # Novità / Release notes
 
+## 7.30.0
+
+- Tabelle senza griglia, con intestazioni arrotondate e righe alternate. Restano evidenziati gli allarmi e la riga selezionata.
+- Una breve animazione accompagna il cambio delle pagine e delle schede BACnet. Puoi disattivarla nelle impostazioni di accessibilità di Windows.
+- Le barre superiore e laterale condividono lo sfondo e l’area di lavoro ha un angolo arrotondato, in tema chiaro e scuro.
+
 ## 7.29.0
 
 - Modbus TCP ricorda fino a 12 indirizzi nella tendina modificabile. La scelta di un indirizzo lascia a te il comando Connetti.

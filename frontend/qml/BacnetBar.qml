@@ -30,9 +30,8 @@ Rectangle {
         : root.demoOn ? qsTr("rete virtuale, ") + bacnet.demoDevices + qsTr(" dispositivi")
         : root.f.interface + ":" + root.f.port + (root.f.bbmd.length ? " via BBMD " + root.f.bbmd : ""))
         + "  ·  " + qsTr("timeout %1 s").arg(root.f.timeout)
-    color: c.surface
+    color: "transparent"
     implicitHeight: 72
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.c.border }
 
     function set(key, value) { bacnet.setField(key, String(value)) }
     function toggle() { bacnet.toggle() }

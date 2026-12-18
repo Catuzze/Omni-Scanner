@@ -219,7 +219,7 @@ Rectangle {
             onPicked: function(v) { root.tab = v }
         }
 
-        StackLayout {
+        PageStack {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: Math.max(0, ["Oggetti", "Dispositivo", "Comandi", "Viste"].indexOf(root.tab))

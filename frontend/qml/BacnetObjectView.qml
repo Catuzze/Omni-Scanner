@@ -214,7 +214,7 @@ Rectangle {
             }
         }
 
-        StackLayout {
+        PageStack {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: ["Valore", "Proprietà", "Registro", "Orario", "Calendario", "File"].indexOf(root.tab)

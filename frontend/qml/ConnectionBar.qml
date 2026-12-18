@@ -30,9 +30,8 @@ Rectangle {
                      + parity.current + stopbits.current
         : "TCP " + host.editText + ":" + port.text)
         + "  ·  " + qsTr("timeout %1 s").arg(root.rtu ? rtuTimeout.text : tcpTimeout.text)
-    color: c.surface
+    color: "transparent"
     implicitHeight: backend.rtuDetecting ? 94 : 72
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.c.border }
 
     function config() {
         return {

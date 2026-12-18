@@ -162,3 +162,19 @@ def test_personalizza_la_tiene_aperta(win):
     assert until(lambda: sidebar.width() == 300 and slot.width() == 300 and not sidebar.property("compact"))
     win.backend.layout.setEditing(False)
     assert until(lambda: sidebar.width() == 64 and slot.width() == 64)
+
+
+def test_sfondo_segue_barre_e_zoom(win):
+    from tests.finestra import go
+    pane = item(win, "workspaceBackground")
+    slot = item(win, "sideSlot")
+    for page, auto, zoom in [(2, False, 1), (9, True, 1.25), (15, True, 1), (0, False, 1)]:
+        win.backend.layout.setSidebarAuto(auto)
+        win.win.setProperty("zoom", zoom)
+        go(win, page)
+        assert until(lambda: pane.x() == slot.width() * zoom and slot.width() > 0)
+        assert pane.property("radius") == 26 * zoom
+        if page in (2, 9):
+            assert until(lambda: pane.y() > 0)
+        else:
+            assert until(lambda: pane.y() == 0)

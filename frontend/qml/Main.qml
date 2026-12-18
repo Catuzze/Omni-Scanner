@@ -547,6 +547,23 @@ ApplicationWindow {
         onActivated: bacnetExplorerPage.item.focusSearch()
     }
 
+    // La barra superiore continua la sfumatura della barra laterale.
+    Rectangle {
+        anchors.fill: parent
+        gradient: sidebar.navigationGradient
+
+        // Gli altri tre angoli restano fuori dalla finestra anche con lo zoom.
+        Rectangle {
+            objectName: "workspaceBackground"
+            x: sideSlot.width * win.zoom
+            y: (connBar.visible ? connBar.height : bacnetBar.visible ? bacnetBar.height : 0) * win.zoom
+            width: parent.width - x + radius
+            height: parent.height - y + radius
+            radius: 26 * win.zoom
+            color: theme.c.bg
+        }
+    }
+
     // 7.18.1: zoom. Il contenuto e' grande (finestra / zoom) e si disegna in scala dall'angolo
     // in alto a sinistra: riempie la finestra e si impagina come in una finestra piu' piccola
     RowLayout {
@@ -727,8 +744,9 @@ ApplicationWindow {
                 }
             }
 
-            StackLayout {
+            PageStack {
                 id: stack
+                objectName: "mainPageStack"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: 24
