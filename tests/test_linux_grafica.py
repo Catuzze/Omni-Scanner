@@ -66,7 +66,8 @@ def test_porte_seriali_in_ordine_naturale(app, monkeypatch):
     backend = Backend()
     try:
         names = [p["port"] for p in backend.serialPorts()]
-        assert names.index("COM2") < names.index("COM10")
+        if not sys.platform.startswith("linux"):  # su Linux core.seriale tiene solo le /dev/tty* vere
+            assert names.index("COM2") < names.index("COM10")
         assert names.index("/dev/ttyUSB2") < names.index("/dev/ttyUSB10")
     finally:
         backend.shutdown()

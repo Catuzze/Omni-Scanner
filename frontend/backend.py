@@ -11,7 +11,6 @@ Regole:
 """
 import csv
 import json
-import re
 import sys
 import tempfile
 import threading
@@ -2792,16 +2791,9 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         """Porte seriali presenti sul PC: evita di dover indovinare il COM.
         È uno slot e non una proprietà: la UI la richiama a ogni apertura del
         menu, perché gli adattatori USB-RS485 si collegano ad app già aperta."""
-        try:
-            from serial.tools import list_ports
-        except ImportError:
-            return []
-        def order(p):
-            # COM2 prima di COM10, /dev/ttyUSB2 prima di /dev/ttyUSB10
-            return [(1, int(piece), "") if piece.isdigit() else (0, 0, piece) for piece in re.split(r"(\d+)", p.device)]
-        ports = sorted(list_ports.comports(), key=order)
-        detail = lambda p: p.description if p.description and p.description != "n/a" else ""
-        return [{"port": p.device, "detail": detail(p).replace(f" ({p.device})", "")} for p in ports]
+        # 7.32: l'elenco viene da core.seriale (su Linux solo le porte vere: ttyUSB, ttyACM, ttyS...)
+        from core import seriale
+        return seriale.list_ports()
 
     @Slot(str, str)
     def detectRtu(self, port, slaves_text):
@@ -3052,7 +3044,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
 
         def work():
             try:
-                self._ui(self._update_checked, updates.check(VERSION, repo, api), "")
+                self._ui(self._update_checked, updates.check_for_this_system(VERSION, repo, api), "")
             except updates.UpdateError as exc:
                 self._ui(self._update_checked, None, exc.message)
             except Exception as exc:

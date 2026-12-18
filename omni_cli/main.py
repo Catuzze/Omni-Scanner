@@ -55,13 +55,22 @@ def _language_from(argv):
     return _system_language()
 
 
-def build_parser():
+def _common(defaults):
+    """--format e --lang. Nei sotto-comandi senza valori di partenza (SUPPRESS): cosi'
+    `omni --format json scan ...` non viene coperto dal valore di partenza del sotto-comando."""
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--format", choices=output.FORMATS, default="table",
+    common.add_argument("--format", choices=output.FORMATS,
+                        default="table" if defaults else argparse.SUPPRESS,
                         help=tr("uscita: table (persone), json (script), csv (Excel)"))
-    common.add_argument("--lang", choices=i18n.LANGUAGES, help=tr("lingua dei messaggi"))
+    common.add_argument("--lang", choices=i18n.LANGUAGES,
+                        default=None if defaults else argparse.SUPPRESS, help=tr("lingua dei messaggi"))
+    return common
+
+
+def build_parser():
+    common = _common(defaults=False)
     parser = argparse.ArgumentParser(
-        prog="omni", parents=[common],
+        prog="omni", parents=[_common(defaults=True)],
         description=tr("Omni-Scanner da riga di comando: Modbus, BACnet/IP e rete."))
     parser.add_argument("--version", action="version", version=f"Omni-Scanner {_version()}")
     sub = parser.add_subparsers(dest="command", metavar=tr("comando"))
