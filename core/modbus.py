@@ -7,6 +7,7 @@ from collections import deque
 from pymodbus.client import ModbusTcpClient
 from pymodbus.client import ModbusSerialClient
 from pymodbus.exceptions import ModbusException, ConnectionException, ModbusIOException
+from . import network, seriale
 from .i18n import N_, tr
 
 
@@ -389,6 +390,12 @@ class ModbusEngine:
 
         self.last_error = None
 
+        problem = seriale.access_problem(port)      # Linux: manca il gruppo dialout
+        if problem:
+            self.connected = False
+            self.last_error = problem
+            return False
+
         try:
 
             # Stesso motivo del connect_tcp: se la porta seriale del
@@ -444,7 +451,10 @@ class ModbusEngine:
                     pass
 
             self.connected = False
-            self.last_error = tr("{0}: errore {1}: {2}").format(port, type(exc).__name__, exc)
+            if seriale.is_linux() and seriale.is_permission_error(exc):
+                self.last_error = seriale.permission_message(port)
+            else:
+                self.last_error = tr("{0}: errore {1}: {2}").format(port, type(exc).__name__, exc)
             return False
 
     # ==========================================================
@@ -1619,7 +1629,7 @@ def autodetect_rtu(port, slaves=(1,), bauds=None, framings=None,
                         "baudrate": baudrate, "parity": parity, "stopbits": stopbits,
                         "slave": None, "ok": 0, "tries": 0,
                         "state": "unsupported",
-                        "detail": tr("Porta {0} non apribile con questi parametri").format(port),
+                        "detail": seriale.access_problem(port) or tr("Porta {0} non apribile con questi parametri").format(port),
                     }
                     continue
 
@@ -2941,6 +2951,9 @@ class ModbusServerEngine:
                     from pymodbus.server import ModbusTcpServer, ModbusSerialServer
                     if runtime.kind == "rtu":
 
+                        problem = seriale.access_problem(kwargs["serial_port"])
+                        if problem:
+                            raise PermissionError(problem)
                         server = ModbusSerialServer(
                             [self.device],
                             identity=self._identity_object(),
@@ -2954,6 +2967,9 @@ class ModbusServerEngine:
 
                     else:  # "tcp" o "headless": stessa classe, cambia solo l'indirizzo
 
+                        problem = network.privileged_port_problem(kwargs["port"])
+                        if problem:
+                            raise PermissionError(problem)
                         server = ModbusTcpServer(
                             [self.device],
                             identity=self._identity_object(),
@@ -2965,6 +2981,13 @@ class ModbusServerEngine:
                     server.context = _OnlyOwnDevice(server.context, self.device_id,
                                                     tcp=runtime.kind != "rtu", bit_spans=bit_spans)
                     runtime.server = server
+
+                except PermissionError as exc:      # Linux: dialout o porta sotto la 1024, con il consiglio
+
+                    runtime.start_error = tr("Impossibile avviare il server {0}: {1}").format(runtime.kind, exc)
+                    runtime.running = False
+                    ready.set()
+                    return
 
                 except Exception as exc:
 

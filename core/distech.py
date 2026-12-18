@@ -28,8 +28,8 @@ import os
 import sys
 from urllib.parse import quote
 
-from . import cifratura
-from .i18n import N_
+from . import cifratura, piattaforma
+from .i18n import N_, tr
 
 VENDOR_ID = 364                 # Distech Controls, Inc. nel registro dei vendor ID BACnet
 SCHEME = "dc-gfxapp"
@@ -128,7 +128,7 @@ def gfx_handler():
 def open_gfx(url):
     """Passa l'indirizzo a Windows, che apre EC-gfxProgram. OSError se non si apre."""
     if sys.platform != "win32":
-        raise OSError(N_("EC-gfxProgram si apre solo su Windows"))
+        raise OSError(N_("EC-gfxProgram si apre solo su Windows: su Linux apri l'indirizzo dei controller dal browser"))
     os.startfile(url)  # noqa: S606 - l'indirizzo lo costruisce gfx_url, il programma e' quello registrato
 
 
@@ -137,20 +137,29 @@ def path(edition):
     return cifratura.folder(edition) / FILE_NAME
 
 
+def can_remember():
+    """L'accesso si puo' ricordare su questo PC? Solo con la cifratura di Windows (DPAPI): altrove la
+    password resta in memoria fino alla chiusura, mai scritta in chiaro su disco."""
+    return piattaforma.supports("dpapi")
+
+
+def can_open():
+    """EC-gfxProgram si apre da qui? Solo su Windows."""
+    return piattaforma.supports("distech_open")
+
+
 def save(edition, access):
+    if not can_remember():
+        raise OSError(tr("su questo sistema l'accesso non si ricorda (la password non si salva mai in chiaro): "
+                         "resta in uso fino alla chiusura dell'app"))
     access = check_access(access.get("username"), access.get("password"), access.get("https", True),
                           access.get("port"))
     raw = json.dumps(access).encode("utf-8")
     target = path(edition)
     target.parent.mkdir(parents=True, exist_ok=True)
-    if sys.platform == "win32":
-        data = b"dpapi:" + base64.b64encode(cifratura.call("CryptProtectData", raw, _ENTROPY))
-    else:
-        data = b"plain:" + base64.b64encode(raw)
+    data = b"dpapi:" + base64.b64encode(cifratura.call("CryptProtectData", raw, _ENTROPY))
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_bytes(data)
-    if sys.platform != "win32":
-        os.chmod(tmp, 0o600)
     os.replace(tmp, target)
     return access
 
@@ -164,10 +173,10 @@ def load(edition):
     try:
         kind, _, payload = data.partition(b":")
         raw = base64.b64decode(payload, validate=True)
-        if kind == b"dpapi" and sys.platform == "win32":
+        if kind == b"dpapi" and can_remember():
             raw = cifratura.call("CryptUnprotectData", raw, _ENTROPY)
-        elif kind != b"plain":
-            return None
+        else:
+            return None     # file di un altro sistema (o vecchio, in chiaro): mai letto
         item = json.loads(raw.decode("utf-8"))
         return check_access(item.get("username"), item.get("password"), item.get("https", True), item.get("port"))
     except (ValueError, OSError, UnicodeDecodeError, AttributeError):

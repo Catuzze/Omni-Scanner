@@ -111,7 +111,6 @@ EN = {
     'Windows non lo accetta con la scheda in DHCP (indirizzo automatico): imposta un IP fisso sulla scheda, oppure usa il router simulato ({0})': 'Windows does not accept it with the adapter on DHCP (automatic address): set a fixed IP on the adapter, or use the simulated router ({0})',
     "la scheda prende l'indirizzo in automatico (DHCP) e Windows, aggiungendone un altro, la staccherebbe dalla rete: dai alla scheda un IP fisso, oppure usa il router simulato (un IP solo)": 'the adapter gets its address automatically (DHCP) and Windows, adding another one, would disconnect it from the network: give the adapter a fixed IP, or use the simulated router (a single IP)',
     "c'è già sulla scheda": 'already on the adapter',
-    'si possono aggiungere indirizzi IP alla scheda solo su Windows': 'adding IP addresses to the adapter is only possible on Windows',
     'Windows non ha risposto in tempo (permesso di amministratore?)': 'Windows did not answer in time (administrator permission?)',
     'PowerShell non si avvia: {0}': 'PowerShell does not start: {0}',
     'permesso di amministratore negato: niente è cambiato sulla scheda': 'administrator permission denied: nothing changed on the adapter',
@@ -341,12 +340,10 @@ EN = {
     "Il file non si salva: {0}": "The file cannot be saved: {0}",
     "Salvati {0} pacchetti in {1}": "Saved {0} packets to {1}",
     "Avvio come amministratore annullato": "Start as administrator cancelled",
-    "Npcap esiste solo su Windows": "Npcap exists only on Windows",
     "Npcap non è installato": "Npcap is not installed",
     "Npcap non elenca le schede di rete: {0}": "Npcap does not list the network adapters: {0}",
     "Npcap non apre la scheda: {0}": "Npcap cannot open the adapter: {0}",
     "Cattura interrotta: {0}": "Capture stopped: {0}",
-    "Il socket raw si usa solo su Windows: installa Npcap o usa tcpdump": "The raw socket is Windows only: install Npcap or use tcpdump",
     "Per catturare senza Npcap avvia l'app come amministratore": "To capture without Npcap, start the app as administrator",
     "Socket raw non disponibile: {0}": "Raw socket not available: {0}",
     "La scheda {0} non si può mettere in cattura: {1}": "Adapter {0} cannot be put into capture mode: {1}",
@@ -3492,7 +3489,6 @@ EN.update({
 
 # 7.22: controller Distech ed EC-gfxProgram da Esplora
 EN.update({
-    "EC-gfxProgram si apre solo su Windows": "EC-gfxProgram opens only on Windows",
     "scrivi l'utente": "enter the user",
     "l'utente non può avere spazi o virgolette": "the user cannot contain spaces or quotes",
     "la porta deve essere un numero": "the port must be a number",
@@ -3604,6 +3600,34 @@ EN.update({
 
 # ---------------------------------------------------------------- 7.32 Linux in core (rete, cattura, permessi)
 EN.update({
+    "La cattura dei pacchetti c'è solo su Windows e Linux": 'Packet capture is available only on Windows and Linux',
+    'libpcap non è installata: installa libpcap (sudo apt install libpcap0.8)': 'libpcap is not installed: install libpcap (sudo apt install libpcap0.8)',
+    'Filtro di cattura non valido: {0}': 'Invalid capture filter: {0}',
+    'Il socket raw si usa solo su Windows: su Linux installa libpcap': 'The raw socket is Windows only: on Linux install libpcap',
+    'Per catturare serve il permesso: lancia con sudo o dai il permesso: sudo setcap cap_net_raw,cap_net_admin=eip {0}': 'Capturing needs permission: run with sudo or grant it: sudo setcap cap_net_raw,cap_net_admin=eip {0}',
+    "la cifratura di Windows (DPAPI) non c'è su questo sistema: niente si salva cifrato": 'Windows encryption (DPAPI) is not available on this system: nothing is saved encrypted',
+    "EC-gfxProgram si apre solo su Windows: su Linux apri l'indirizzo dei controller dal browser": 'EC-gfxProgram opens only on Windows: on Linux open the controller address in the browser',
+    "su questo sistema l'accesso non si ricorda (la password non si salva mai in chiaro): resta in uso fino alla chiusura dell'app": 'on this system the access is not remembered (the password is never saved in clear): it stays in use until the app is closed',
+    'si possono aggiungere indirizzi IP alla scheda solo su Windows: su Linux aggiungili tu con «sudo ip addr add <indirizzo>/24 dev <scheda>»': 'adding IP addresses to the adapter is only possible on Windows: on Linux add them yourself with «sudo ip addr add <address>/24 dev <adapter>»',
+    "La porta {0} è sotto la 1024 e su Linux serve root: usa la porta 5020 (o un'altra sopra la 1024), oppure lancia con sudo": 'Port {0} is below 1024 and on Linux needs root: use port 5020 (or another above 1024), or run with sudo',
+    'Non hai il permesso di aprire la porta seriale{0}: aggiungi il tuo utente al gruppo dialout (sudo usermod -aG dialout $USER) e rientra': 'You do not have permission to open the serial port{0}: add your user to the dialout group (sudo usermod -aG dialout $USER) and log in again',
+    'È disponibile la versione {0}': 'Version {0} is available',
+    "È disponibile la versione {0}: su questo sistema l'aggiornamento non si installa da solo, scaricala dalla pagina delle release: {1}": 'Version {0} is available: on this system the update does not install itself, download it from the releases page: {1}',
+    'cattura di pacchetti in un file PCAP': 'capture packets to a PCAP file',
+    'Elenca le schede (--list) o cattura i pacchetti di una scheda in un file PCAP.': 'Lists the adapters (--list) or captures the packets of an adapter to a PCAP file.',
+    'elenca le schede di rete': 'list the network adapters',
+    'nome della scheda (vedi --list)': 'adapter name (see --list)',
+    'si ferma dopo questo numero di pacchetti': 'stops after this many packets',
+    'si ferma dopo questi secondi': 'stops after this many seconds',
+    'filtro di cattura, per esempio "udp port 47808"': 'capture filter, for example "udp port 47808"',
+    'file PCAP in cui salvare (.pcapng per PCAPNG)': 'PCAP file to save to (.pcapng for PCAPNG)',
+    "indica la scheda con --interface (l'elenco con --list)": 'give the adapter with --interface (the list with --list)',
+    '--count deve essere almeno 1': '--count must be at least 1',
+    '--seconds deve essere maggiore di zero': '--seconds must be greater than zero',
+    'Catturo finché non premi Ctrl+C': 'Capturing until you press Ctrl+C',
+    'non posso scrivere {0}: {1}': 'cannot write {0}: {1}',
+    '{0} pacchetti salvati in {1}': '{0} packets saved to {1}',
+    '{0} pacchetti catturati (nessun file: aggiungi --out)': '{0} packets captured (no file: add --out)',
 })
 
 
