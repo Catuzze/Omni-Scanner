@@ -1,24 +1,55 @@
-# Laboratorio di prova: due dispositivi simulati, uno Modbus e uno BACnet.
-#   docker compose up --build
-# Poi dal tuo PC o da un altro contenitore usa `omni modbus ...` e `omni bacnet ...` contro
-# 127.0.0.1:5020 (Modbus) e l'indirizzo della scheda scelta sotto (BACnet).
+# Laboratorio di prova: un server Modbus TCP simulato (sempre) e un simulatore BACnet (a parte).
+#
+#   docker compose up --build                  # solo Modbus, raggiungibile da questo PC su 127.0.0.1:5020
+#   cp .env.example .env                        # poi scrivi OMNI_BACNET_INTERFACE nel file .env
+#   docker compose --profile bacnet up --build  # anche BACnet (vedi i limiti nel servizio)
+#
+# Poi, dal tuo PC: `omni modbus read --host 127.0.0.1 --port 5020 --address 3`.
 # Le opzioni precise sono in `omni sim modbus --help` e `omni sim bacnet --help`.
 services:
   modbus:
     build: .
     image: omni-scanner:lab
-    # server Modbus TCP simulato sulla porta 5020 (la 502 vuole privilegi)
+    # Dentro il contenitore il simulatore ascolta su 0.0.0.0: e' il modo per farsi raggiungere
+    # dalla rete del contenitore, e li' dentro non e' una scelta di sicurezza. Quello che decide
+    # chi lo vede davvero e' la pubblicazione della porta qui sotto: con 127.0.0.1 la porta e'
+    # aperta solo su questo PC. Per aprirla apposta alla LAN di banco scrivi "5020:5020" (tutte
+    # le schede) o "192.168.1.50:5020:5020" (solo quella scheda): fallo solo su una rete isolata,
+    # il simulatore non chiede nessuna autenticazione.
+    # Server Modbus TCP sulla porta 5020 (la 502 vuole privilegi).
     command: ["sim", "modbus", "--interface", "0.0.0.0", "--port", "5020"]
     ports:
-      - "5020:5020"
+      - "127.0.0.1:5020:5020"
+    # il processo gira come utente 1000 (senza privilegi), vedi il Dockerfile
 
   bacnet:
     build: .
     image: omni-scanner:lab
+    # Servizio opzionale: parte solo con `--profile bacnet` (o COMPOSE_PROFILES=bacnet).
+    profiles: ["bacnet"]
     # BACnet/IP funziona con i broadcast (Who-Is) sulla porta UDP 47808. Su Linux i broadcast
     # non attraversano la rete "bridge" di Docker e il mapping delle porte non li inoltra: serve
-    # la rete dell'host (network_mode: host), che sostituisce "ports". Funziona solo su Linux
-    # (non su Docker Desktop per Windows/macOS). Sostituisci con l'indirizzo e la maschera della
-    # tua scheda di rete, per esempio 192.168.1.50/24.
+    # la rete dell'host (network_mode: host), che sostituisce "ports". Funziona solo su Linux:
+    # con Docker Desktop su Windows e macOS la "rete host" e' quella della macchina virtuale di
+    # Docker, non la tua, e i broadcast dell'impianto non arrivano; li' usa `omni` installato
+    # sul PC.
+    # Il simulatore si lega all'indirizzo della scheda scelta, quindi e' sulla rete vera di quella
+    # scheda: scegli una rete di banco isolata. L'indirizzo dipende dal tuo PC, per questo non c'e'
+    # un valore di partenza: scrivi OMNI_BACNET_INTERFACE nel file .env (vedi .env.example),
+    # nella forma IP/MASCHERA, per esempio 192.168.1.50/24.
     network_mode: host
-    command: ["sim", "bacnet", "--interface", "192.168.1.50/24"]
+    # Il controllo e' qui dentro e non nella sintassi ${VAR:?messaggio}: Compose la valuta anche per
+    # i servizi di un profilo spento e farebbe fallire pure `docker compose up` del solo Modbus.
+    # Senza la variabile il servizio si ferma subito con un messaggio chiaro e codice 2.
+    environment:
+      OMNI_BACNET_INTERFACE: "${OMNI_BACNET_INTERFACE:-}"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -z "$$OMNI_BACNET_INTERFACE" ]; then
+          echo "Manca OMNI_BACNET_INTERFACE: scrivila nel file .env (vedi .env.example) nella forma IP/MASCHERA, per esempio 192.168.1.50/24" >&2
+          exit 2
+        fi
+        exec omni sim bacnet --interface "$$OMNI_BACNET_INTERFACE"
+    command: []

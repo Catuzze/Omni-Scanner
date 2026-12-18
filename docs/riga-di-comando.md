@@ -65,7 +65,12 @@ omni bacnet whois --interface 192.168.1.10/24 --format json | jq -r '.[].instanc
 
 ## Container
 
-Il file `compose.yaml` prepara un laboratorio con un server Modbus TCP simulato e un simulatore BACnet. BACnet usa il broadcast: il Who-Is funziona solo con `network_mode: host` (rete dell'host) su Linux. Con Docker Desktop su Windows la rete del container è separata e il Who-Is non trova i dispositivi dell'impianto: lì usa `omni.exe`. Una porta seriale si passa con `--device /dev/ttyUSB0`.
+Il file `compose.yaml` prepara un laboratorio di prova; il processo nel container gira come utente senza privilegi (1000).
+
+- **Modbus** (sempre): `docker compose up --build` avvia un server Modbus TCP simulato. Dentro il container ascolta su `0.0.0.0`, ma la porta è pubblicata solo sul tuo PC (`127.0.0.1:5020`): provalo con `omni modbus read --host 127.0.0.1 --port 5020 --address 3`. Per aprirlo apposta alla LAN di banco cambia la riga `ports` in `"5020:5020"` (tutte le schede) o `"192.168.1.50:5020:5020"` (una scheda sola); il simulatore non ha autenticazione, quindi solo su una rete isolata.
+- **BACnet** (a parte): è nel profilo `bacnet` e non parte da solo. Copia `.env.example` in `.env`, scrivi `OMNI_BACNET_INTERFACE=IP/MASCHERA` con la scheda del banco (per esempio `192.168.1.50/24`) e lancia `docker compose --profile bacnet up --build`. Senza la variabile il servizio si ferma subito con un messaggio che lo dice (codice 2).
+- **Limiti di BACnet**: il Who-Is è un broadcast, che con la rete bridge di Docker non passa; il servizio usa `network_mode: host`, che funziona solo su Linux. Con Docker Desktop su Windows o macOS la «rete host» è quella della macchina virtuale e il Who-Is non trova i dispositivi dell'impianto: lì usa `omni` installato sul PC.
+- Una porta seriale si passa con `--device /dev/ttyUSB0`.
 
 ## Valori non finiti nel JSON
 
