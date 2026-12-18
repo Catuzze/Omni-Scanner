@@ -1,0 +1,108 @@
+name: Omni-Scanner Linux
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Pubblica l'immagine Docker di VERSION su ghcr.io (solo da main)"
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+env:
+  IMMAGINE: ghcr.io/catuzze/omni-scanner
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Librerie di sistema (Qt offscreen e cattura pacchetti)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpcap0.8
+      - name: Installa il pacchetto e le dipendenze di prova
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-frontend.txt pytest
+          python -m pip install .
+      - name: omni --version e --help
+        run: |
+          omni --version
+          test "$(omni --version)" = "Omni-Scanner $(cat VERSION)"
+          omni --help
+          python -m omni_cli --version
+      - name: Prove
+        run: python -m pytest -q tests/test_cli_*.py tests/test_lingua.py tests/test_network.py tests/test_capture.py tests/test_decoding.py tests/test_linux_grafica.py
+        env:
+          QT_QPA_PLATFORM: offscreen
+  # La riga di comando non deve portare Qt: si installa in un ambiente pulito, senza extra "gui"
+  senza-qt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m venv /tmp/pulito
+          /tmp/pulito/bin/pip install .
+          /tmp/pulito/bin/omni --version
+          if /tmp/pulito/bin/pip list 2>/dev/null | grep -i -E 'pyside|shiboken'; then echo "Qt nel pacchetto"; exit 1; fi
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # serve solo alla pubblicazione (passo finale); nelle PR non si fa il login
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Costruisce l'immagine (senza pubblicarla)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: omni-scanner:prova
+      - name: Prova dell'immagine
+        run: |
+          docker run --rm omni-scanner:prova --version
+          test "$(docker run --rm omni-scanner:prova --version)" = "Omni-Scanner $(cat VERSION)"
+          test "$(docker run --rm --entrypoint id omni-scanner:prova -u)" != 0
+      # Pubblicazione: stesse condizioni del job "release" di windows.yml (etichetta v*, oppure
+      # avvio a mano da main con "publish"). Mai in una PR.
+      - name: Login a ghcr.io
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Pubblica l'immagine (VERSION e latest)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+        run: |
+          version=$(cat VERSION)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          docker tag omni-scanner:prova "$IMMAGINE:$version"
+          docker push "$IMMAGINE:$version"
+          # una versione di prova ("-beta1") non diventa "latest"
+          if [[ "$version" != *-* ]]; then
+            docker tag omni-scanner:prova "$IMMAGINE:latest"
+            docker push "$IMMAGINE:latest"
+          fi
+  appimage:
+    # beta: finche' l'AppImage non e' stabile un errore qui non blocca il resto
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Omni-Scanner-AppImage
+          path: dist/Omni-Scanner-*-x86_64.AppImage
+          if-no-files-found: error

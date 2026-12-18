@@ -72,6 +72,8 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; 7.32: "Aggiungi omni al PATH" cambia la variabile d'ambiente: Windows va avvisato
+ChangesEnvironment=yes
 ShowLanguageDialog=yes
 LanguageDetectionMethod=uilanguage
 UsePreviousLanguage=no
@@ -91,6 +93,12 @@ Filename: "{app}\setup-language.ini"; Section: "setup"; Key: "language"; String:
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+; 7.32: omni.exe (la riga di comando) sta nella cartella del programma; non spuntato di default
+Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[CustomMessages]
+english.AddToPath=Add omni (command line) to the PATH
+italian.AddToPath=Aggiungi omni (riga di comando) al PATH
 
 [InstallDelete]
 ; un aggiornamento parte pulito: niente DLL rimaste da una versione precedente
@@ -137,4 +145,89 @@ Type: files; Name: "{app}\{#AppExeName}.log"
 function DopoAggiornamento: Boolean;
 begin
   Result := ExpandConstant('{param:AGGIORNA|0}') = '1';
+end;
+
+{ 7.32: PATH dell'utente (installazione solo per me) o del computer (tutti gli utenti, amministratore) }
+function PathRoot: Integer;
+begin
+  if IsAdminInstallMode then
+    Result := HKEY_LOCAL_MACHINE
+  else
+    Result := HKEY_CURRENT_USER;
+end;
+
+function PathSubkey: String;
+begin
+  if IsAdminInstallMode then
+    Result := 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+  else
+    Result := 'Environment';
+end;
+
+{ Restituisce il PATH senza la cartella dell'app (confronto senza maiuscole, tra punti e virgola) }
+function PathWithout(const Path, Dir: String): String;
+var
+  Rest, Item: String;
+  P: Integer;
+begin
+  Result := '';
+  Rest := Path;
+  while Rest <> '' do
+  begin
+    P := Pos(';', Rest);
+    if P = 0 then
+    begin
+      Item := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Item := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, Length(Rest));
+    end;
+    if (Item <> '') and (CompareText(RemoveBackslash(Item), RemoveBackslash(Dir)) <> 0) then
+    begin
+      if Result <> '' then
+        Result := Result + ';';
+      Result := Result + Item;
+    end;
+  end;
+end;
+
+procedure AddAppToPath;
+var
+  Old, Dir: String;
+begin
+  Dir := ExpandConstant('{app}');
+  if not RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) then
+    Old := '';
+  Old := PathWithout(Old, Dir);   { mai due volte }
+  if Old <> '' then
+    Old := Old + ';';
+  RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', Old + Dir);
+end;
+
+procedure RemoveAppFromPath;
+var
+  Old, New, Dir: String;
+begin
+  Dir := ExpandConstant('{app}');
+  if RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) then
+  begin
+    New := PathWithout(Old, Dir);
+    if New <> Old then
+      RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', New);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+    AddAppToPath;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RemoveAppFromPath;
 end;

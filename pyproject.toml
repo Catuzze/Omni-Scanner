@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omni-scanner"
+dynamic = ["version"]   # il numero sta solo nel file VERSION
+description = "Omni-Scanner: Modbus, BACnet/IP e strumenti di rete da riga di comando (e interfaccia grafica)"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+# Dipendenze della sola riga di comando: niente Qt. Stessi vincoli di requirements-frontend.txt.
+dependencies = [
+    "pymodbus>=3.14,<4",
+    "pyserial>=3.5",
+    "truststore>=0.10",
+    "bacpypes3==0.0.110",
+]
+
+[project.optional-dependencies]
+# l'interfaccia grafica: versioni Qt bloccate e coerenti tra loro
+gui = [
+    "PySide6==6.8.3",
+    "PySide6_Essentials==6.8.3",
+    "PySide6_Addons==6.8.3",
+    "shiboken6==6.8.3",
+]
+
+[project.scripts]
+omni = "omni_cli.main:main"
+omni-scanner = "omni_cli.main:main"
+
+[tool.setuptools]
+packages = ["core", "omni_cli"]
+
+[tool.setuptools.dynamic]
+version = {file = "VERSION"}
+
+[tool.setuptools.package-data]
+core = ["oui.tsv.gz"]
