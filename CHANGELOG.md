@@ -1,5 +1,14 @@
 # Novità / Release notes
 
+## 7.31.0
+
+- Il Monitor affianca a ogni segnale un grafico degli ultimi 60 campioni. La vista «Riga scelta» conserva lo storico completo.
+- Lettura registri mostra come si combinano i byte dei valori a 32 e 64 bit. Prima di scrivere puoi confrontare l’ultima lettura con il valore da inviare e vedere quali registri cambiano.
+- In BACnet la griglia distingue la priorità selezionata da quella attiva. Un avviso spiega quando un comando potrà avere effetto solo in seguito.
+- In Traffico bus puoi selezionare un messaggio Modbus TCP o RTU per leggerne i campi e il significato delle eccezioni.
+- Scansione slave mostra gli esiti in una mappa degli ID richiudibile. Lo Scanner IP riepiloga sottorete, porte e timeout prima dell’avvio.
+- Il log identifica i livelli con icone e testo. La Panoramica distingue Modbus, BACnet e Rete per colore. Ctrl+K raggruppa i comandi e mostra le scorciatoie da tastiera.
+
 ## 7.30.1
 
 - La selezione della barra laterale scorre in verticale tra le pagine con la stessa animazione del selettore Modbus, BACnet e Rete. Se le animazioni di Windows sono disattivate, la selezione si sposta subito.
