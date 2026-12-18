@@ -42,25 +42,68 @@ def test_byte_selezione_e_ordini(window):
     assert not b.byteWords
 
 
-def test_monitor_otto_grafici_e_storico(window):
-    b = window.backend
-    ui.go(window, 3)
+def _monitor_acceso(b):
+    """Stato deterministico: il Monitor risulta attivo (senza il lavoro di lettura) e i dati non sono fermi."""
+    b._monitor_running = True
+    b._monitor_generation += 1
+    b.monitorChanged.emit()
+    b._refresh_monitor_stale()
+
+
+def _monitor_spento(b):
+    """Ripristino: Monitor fermo, nessun avviso rimasto in piedi."""
+    b._monitor_running = False
+    b._monitor_generation += 1
+    b._monitor_alerts.clear()
+    b.monitorAlertsChanged.emit()
+    b.monitorChanged.emit()
+    b._refresh_monitor_stale()
+
+
+def _otto_pompe(b):
     for i in range(8):
         fields(b, label=f"Pompa {i}", address=str(i), high="60")
         b.addMonitorRow()
-    key = b.monitorRows.get(0)["key"]
+    return b.monitorRows.get(0)["key"]
+
+
+def test_monitor_otto_grafici_e_storico(window):
+    b = window.backend
+    ui.go(window, 3)
+    key = _otto_pompe(b)
+    _monitor_acceso(b)          # l'allarme si vede solo con dati attivi (LiveChart.inAlarm)
+    try:
+        for value in range(65):
+            b._apply_monitor_sample(key, [value], b._monitor_conf[key])
+        assert ui.until(lambda: len(ui.visible(window, "monitorCompactChart")) == 8)
+        charts = sorted(ui.visible(window, "monitorCompactChart"), key=lambda item: item.y())
+        assert charts[-1].y() + charts[-1].height() <= charts[0].parentItem().parentItem().height()
+        assert ui.until(lambda: charts[0].property("pointCount") == 60)
+        assert not charts[0].property("staleAt")
+        assert ui.until(lambda: charts[0].property("inAlarm"))
+        assert len(b.monitorSeries(key)) == 65
+        b.setMonitorChartMode("Riga scelta")
+        detail = ui.named(window, "monitorSelectedLiveChart")
+        assert not detail.property("compact")
+        assert ui.until(lambda: detail.property("pointCount") == 65)
+    finally:
+        _monitor_spento(b)
+
+
+def test_monitor_fermo_non_mostra_allarme_sui_grafici(window):
+    """Con il Monitor fermo i valori sono dell'ultimo campione: il grafico non dice "in allarme"."""
+    b = window.backend
+    ui.go(window, 3)
+    key = _otto_pompe(b)
+    assert not b.monitorRunning
     for value in range(65):
         b._apply_monitor_sample(key, [value], b._monitor_conf[key])
+    b._refresh_monitor_stale()
     assert ui.until(lambda: len(ui.visible(window, "monitorCompactChart")) == 8)
     charts = sorted(ui.visible(window, "monitorCompactChart"), key=lambda item: item.y())
-    assert charts[-1].y() + charts[-1].height() <= charts[0].parentItem().parentItem().height()
-    assert charts[0].property("pointCount") == 60
-    assert charts[0].property("inAlarm")
-    assert len(b.monitorSeries(key)) == 65
-    b.setMonitorChartMode("Riga scelta")
-    detail = ui.named(window, "monitorSelectedLiveChart")
-    assert not detail.property("compact")
-    assert ui.until(lambda: detail.property("pointCount") == 65)
+    assert ui.until(lambda: bool(charts[0].property("staleAt")))
+    assert charts[0].property("rowState") == "alarm"
+    assert not charts[0].property("inAlarm")
 
 
 def test_riepilogo_rete_e_stati_distinti(window):
