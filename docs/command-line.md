@@ -11,6 +11,8 @@ The `omni` command (also `omni-scanner`) runs the app's checks from PowerShell a
 | Linux, full app (beta) | the `Omni-Scanner-<version>-x86_64.AppImage`, or `pip install .[gui]` and `python3 main_qt.py`. |
 | Container | `docker build -t omni-scanner .`, then `docker run --rm omni-scanner --help`. |
 
+Command names: pip and pipx install `omni` and `omni-scanner` (the same command); the Windows installer and portable package ship only `omni.exe`; from source use `python -m omni_cli`.
+
 ## Commands
 
 ```bash

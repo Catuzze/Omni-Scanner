@@ -259,7 +259,7 @@ def test_lingua_cambia_stderr_non_stdout(server):
             "--address", "0", "--count", "2", "--type", "float32", "--format", "json")
     it, en = proc("--lang", "it", *args), proc("--lang", "en", *args)
     assert it.returncode == en.returncode == 0
-    assert it.stdout == en.stdout and json.loads(it.stdout)[0].keys() == {"address", "raw", "value"}
+    assert it.stdout == en.stdout and json.loads(it.stdout)[0].keys() == {"address", "raw", "value", "status"}
     bad = ("modbus", "read", "--host", "127.0.0.1", "--port", str(server[1]), "--slave", str(SLAVE),
            "--address", "65530", "--count", "6", "--format", "json")
     it, en = proc("--lang", "it", *bad), proc("--lang", "en", *bad)
@@ -273,7 +273,7 @@ def test_chiavi_json_e_csv_non_si_traducono(server):
             "--address", "0", "--count", "2")
     for lang in ("it", "en"):
         out = proc("--lang", lang, *base, "--format", "csv").stdout.decode().splitlines()
-        assert out[0] == "address,raw,value" and out[1] == "0,16712,16712"
+        assert out[0] == "address,raw,value,status" and out[1] == "0,16712,16712,ok"
 
 
 def test_redirezione_su_file_in_bash(server, tmp_path):

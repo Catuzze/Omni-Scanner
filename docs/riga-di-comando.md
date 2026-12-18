@@ -11,6 +11,8 @@ Con il comando `omni` (anche `omni-scanner`) fai le stesse letture dell'app da P
 | Linux, app completa (beta) | l'AppImage `Omni-Scanner-<versione>-x86_64.AppImage`, oppure `pip install .[gui]` e `python3 main_qt.py`. |
 | Container | `docker build -t omni-scanner .`, poi `docker run --rm omni-scanner --help`. |
 
+Nomi del comando: con pip o pipx `omni` e `omni-scanner` (sono lo stesso comando); su Windows, nell'installer e nel portatile, solo `omni.exe`; dai sorgenti `python -m omni_cli`.
+
 ## Comandi
 
 ```bash
