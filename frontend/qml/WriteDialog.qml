@@ -23,7 +23,10 @@ OriginPopup {
                                                              : (dlg.target.reason || "")
     }
 
+    property var snapshot: []
+    readonly property var diff: backend.writeComparison(snapshot, kind, valueField.text, f.order)
     function openFor(r) {
+        snapshot = backend.writeSnapshot(r)
         row = r
         target = backend.writeTarget(r)
         rowData = backend.registers.get(r)
@@ -50,7 +53,7 @@ OriginPopup {
     // RI-01: mentre scrive il dialogo resta aperto fino all'esito (come Scrivi FC06): l'esito
     // non finisce in un dialogo riaperto per un'altra riga
     closePolicy: busy ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    width: 480
+    width: 524
     padding: 22
     background: GlassPanel { radius: 14; border.color: dlg.c.border }
     Overlay.modal: Rectangle { color: "#80000000" }
@@ -84,6 +87,7 @@ OriginPopup {
 
         Rectangle {
             Layout.fillWidth: true
+            visible: dlg.coil
             height: 44; radius: 8
             color: dlg.c.surface2
             RowLayout {
@@ -96,6 +100,47 @@ OriginPopup {
             }
         }
 
+        RowLayout {
+            visible: !dlg.coil
+            Layout.fillWidth: true
+            spacing: 12
+            Repeater {
+                model: 2
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 220
+                    implicitHeight: 82
+                    radius: 12
+                    color: index ? dlg.c.accentSoft : dlg.c.surface2
+                    Column {
+                        x: 14
+                        width: parent.width - 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+                        Text {
+                            text: index ? qsTr("Valore da inviare") : qsTr("Letto alle %1").arg(dlg.target.at || "—")
+                            color: index ? dlg.c.accent : dlg.c.textMuted
+                            font.pixelSize: 12
+                        }
+                        Text {
+                            width: parent.width
+                            text: index ? dlg.diff.after : dlg.diff.before
+                            textFormat: Text.PlainText
+                            font.pixelSize: 23
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 12
+                            elide: Text.ElideRight
+                            font.family: theme.mono
+                            font.weight: Font.DemiBold
+                            color: index ? dlg.c.accent : dlg.c.text
+                            HoverHandler { id: hover }
+                            ToolTip.visible: truncated && hover.hovered
+                            ToolTip.text: text
+                        }
+                    }
+                }
+            }
+        }
         RowLayout {
             spacing: 12
             visible: !dlg.coil
@@ -124,12 +169,56 @@ OriginPopup {
             }
         }
 
-        Text {
-            Layout.fillWidth: true
+        ColumnLayout {
             visible: !dlg.coil
-            text: qsTr("Registri da scrivere:  ") + backend.previewWrite(valueField.text, [dlg.kind, dlg.target.regtype || backend.shownRegtype])
-                  + (dlg.kind !== "Raw" && dlg.kind !== "ASCII" ? qsTr("   (ordine ") + dlg.f.order + ")" : "")
-            color: dlg.c.textMuted; font.pixelSize: 11; font.family: theme.mono; wrapMode: Text.WrapAnywhere
+            Layout.fillWidth: true
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    text: dlg.diff.error || (qsTr("Registri da scrivere:  ") + dlg.diff.rows.length
+                          + (dlg.kind !== "Raw" && dlg.kind !== "ASCII" ? qsTr("   (ordine ") + dlg.f.order + ")" : ""))
+                    color: dlg.diff.error ? dlg.c.warning : dlg.c.text
+                    font.pixelSize: 12
+                    wrapMode: Text.WrapAnywhere
+                }
+                Text {
+                    text: dlg.diff.delta ? "Δ " + dlg.diff.delta : ""
+                    color: dlg.c.accent
+                    font.family: theme.mono
+                    font.pixelSize: 12
+                }
+            }
+            ListView {
+                objectName: "writeChanges"
+                Layout.fillWidth: true
+                implicitHeight: Math.min(count, 3) * 34
+                clip: true
+                model: dlg.diff.rows
+                spacing: 4
+                ScrollBar.vertical: AppScrollBar {}
+                delegate: Rectangle {
+                    width: ListView.view.width - 10
+                    height: 30
+                    radius: 8
+                    color: dlg.c.surface2
+                    readonly property bool changed: modelData.old !== modelData.new
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        Text { text: "HR " + (dlg.target.offset + index); font.family: theme.mono; color: dlg.c.text; Layout.preferredWidth: 90 }
+                        Text { text: modelData.old; font.family: theme.mono; color: dlg.c.textMuted }
+                        Icon { name: "\ue5c8"; size: 17; color: dlg.c.textMuted; Layout.leftMargin: 10; Layout.rightMargin: 10 }
+                        Text { text: modelData.new; font.family: theme.mono; color: changed ? dlg.c.accent : dlg.c.textMuted; Layout.fillWidth: true }
+                        Text {
+                            text: modelData.old === "—" ? qsTr("Non letto") : changed ? qsTr("Cambia") : qsTr("Invariato")
+                            font.pixelSize: 12
+                            color: changed ? dlg.c.accent : dlg.c.textMuted
+                        }
+                    }
+                }
+            }
         }
         Text { objectName: "writeRefusal"; Layout.fillWidth: true; visible: dlg.refusal.length > 0 && dlg.error !== dlg.refusal
                text: dlg.refusal; color: dlg.c.warning; font.pixelSize: 12; wrapMode: Text.WordWrap }

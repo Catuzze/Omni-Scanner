@@ -7,6 +7,36 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Frame incompleto o non riconosciuto": "Incomplete or unrecognized frame",
+    "La priorità %1 mantiene il controllo": "Priority %1 remains in control",
+    "Resta attivo %1. Il comando alla priorità %2 potrà avere effetto quando le priorità superiori saranno libere.":
+        "%1 remains active. The command at priority %2 can take effect once all higher priorities are free.",
+    "%1 · Attiva": "%1 · Active",
+    "%1 · Scelta": "%1 · Selected",
+    "Con dati": "With data",
+    "Senza risposta": "No response",
+    "Incerto": "Uncertain",
+    "Da interrogare": "Pending",
+    "Mappa degli ID": "ID map",
+    "Valore da inviare": "Value to send",
+    "Invariato": "Unchanged",
+    "Ordine dei byte": "Byte order",
+    "Scegli": "Select",
+    "Invio": "Enter",
+    "Esegui": "Run",
+    "Avviso": "Warning",
+    "Ultimi 60 campioni · Soglie tratteggiate": "Last 60 samples · Dashed thresholds",
+    "In attesa": "Waiting",
+    "Nessun risultato per il filtro": "No matching results",
+    "Modifica o cancella il filtro.": "Change or clear the filter.",
+    "Scansione interrotta": "Scan stopped",
+    "Scansione da avviare": "Scan not started",
+    "Porte non valide": "Invalid ports",
+    "1 porta TCP": "1 TCP port",
+    "%1 porte TCP": "%1 TCP ports",
+    "Timeout %1 s": "Timeout %1 s",
+    "Timeout non valido": "Invalid timeout",
+    "Verifica le impostazioni e premi Scansiona in alto a destra.": "Check the settings and click Scan at the top right.",
     "Nessuna voce disponibile": "No options available",
     "Tutti i dispositivi": "All devices",
     "Non specificato": "Unspecified",
@@ -240,7 +270,6 @@ EN = {
     "Attività di rete": "Network activity",
     "Nessuna attività": "No activity",
     "Avvia una scansione o usa Modbus e BACnet": "Start a scan or use Modbus and BACnet",
-    "Scegli la sottorete e premi Scansiona": "Choose the subnet and click Scan",
     "PROTOCOLLO": "PROTOCOL",
     "Traffico Modbus": "Modbus traffic",
     "Dettaglio": "Detail",
@@ -2319,7 +2348,6 @@ EN = {
     "Oggetti dei dispositivi": "Device objects",
     "Raggruppati per tipo": "Grouped by type",
     "Elenco unico": "Single list",
-    "Frecce per scegliere   ·   Invio per eseguire   ·   Esc per chiudere": "Arrows to choose   ·   Enter to run   ·   Esc to close",
     # ---- frontend/qml/ConfirmDialog.qml
     "Conferma": "Confirm",
     # ---- frontend/qml/ConnectionBar.qml
@@ -2539,7 +2567,6 @@ EN = {
     "Apri elenco…": "Open list…",
     "Apri un elenco del Monitor": "Open a Monitor list",
     "Avvia monitor": "Start monitor",
-    "Clic su un grafico: evidenzia la riga": "Click a chart to highlight its row",
     "Dalla mappa": "From map",
     "Elenco": "List",
     "Elenco del Monitor (*.json)": "Monitor list (*.json)",
@@ -2597,7 +2624,6 @@ EN = {
     "Quantità": "Quantity",
     "Scrivi valore…": "Write value…",
     "Suggerimenti": "Tips",
-    "Tutti gli ordini  ·  clic per scegliere": "All orders  ·  click to choose",
     "Ultima lettura · ": "Last read · ",
     # ---- frontend/qml/ScanPage.qml
     " ID interrogati": " IDs polled",
@@ -3558,6 +3584,7 @@ EN.update({
 })
 
 SAME = {
+    "App",
     "Coils", "Discrete Inputs",
     "EC-gfxProgram",
     "Modbus TCP",

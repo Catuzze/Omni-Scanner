@@ -148,6 +148,19 @@ class ReaderMixin:
     def orderPreview(self):
         return self._order_preview
 
+    @Property("QVariantList", notify=interpretationChanged)
+    def byteWords(self):
+        """Registri originali, prima del riordino per la decodifica."""
+        if not self._order_preview:
+            return []
+        start = self._selected_row if 0 <= self._selected_row < len(self._last_values) else 0
+        count = dec.registers_needed(self._reader_fields["kind"])
+        prefix = "HR " if self._last_spec["regtype"] == "Holding Registers" else "IR "
+        if self._reader_fields["addrStyle"] == dec.ADDR_STYLE_PLC:
+            prefix = ""
+        rows = (self._registers.get(i) for i in range(start, start + count))
+        return [{"address": prefix + row["address"], "hex": row["hex"][2:]} for row in rows]
+
     @Property(str, notify=interpretationChanged)
     def selectedInfo(self):
         return self._selected_info
@@ -595,7 +608,11 @@ class ReaderMixin:
                     self._interp_value = dec.exact_text(dec.decode(kind, values[start:start + n], order), kind)
                     addr = dec.format_address(spec["address"] + start, spec["regtype"], f["addrStyle"])
                     self._interp_info = tr("{0} · {1} · da indirizzo {2}").format(kind, order, addr)
-                    self._order_preview = [dict(p, active=p["order"] == order)
+                    # I codici a quattro lettere indicano anche gli ordini a 64 bit.
+                    sequences = {"ABCD": "ABCDEFGH", "CDAB": "GHEFCDAB",
+                                 "BADC": "BADCFEHG", "DCBA": "HGFEDCBA"} if n == 4 else {}
+                    self._order_preview = [dict(p, active=p["order"] == order,
+                                                sequence=sequences.get(p["order"], p["order"]))
                                            for p in dec.order_preview(values, start, kind)]
             except Exception as exc:
                 self._interp_info = tr("Decodifica non riuscita: {0}").format(exc)
@@ -860,6 +877,37 @@ class ReaderMixin:
         self.writeFinished.emit(ok, dialog_message)
         if ok and not self._reader_running:
             self.readOnce()
+
+    @Slot(int, result="QVariantList")
+    def writeSnapshot(self, row):
+        return list(self._last_values[row:]) if self._last_values and row >= 0 else []
+
+    @Slot("QVariantList", str, str, str, result="QVariantMap")
+    def writeComparison(self, snapshot, kind, text, order):
+        from decimal import Decimal
+        try:
+            values = dec.encode_for_write(kind, text, order, "Holding Registers")
+        except Exception as exc:
+            return dict(error=str(exc), rows=[], before="—", after="—", delta="")
+        rows = [dict(old=f"0x{snapshot[i]:04X}" if i < len(snapshot) else "—",
+                     new=f"0x{v:04X}") for i, v in enumerate(values)]
+
+        def display(words):
+            if len(words) < len(values):
+                return "—"
+            if kind == "Raw":
+                return str(words[0] - 65536 if words[0] >= 32768 and text.strip().startswith("-") else words[0])
+            if kind == "ASCII":
+                return dec.decode(kind, words[:len(values)], order)
+            return dec.exact_text(dec.decode(kind, words[:len(values)], order), kind)
+
+        before, after = display(snapshot), display(values)
+        delta = ""
+        if kind != "ASCII" and before != "—":
+            a, b = Decimal(before), Decimal(after)
+            if a.is_finite() and b.is_finite():
+                delta = f"{b-a:+}"
+        return dict(error="", rows=rows, before=before, after=after, delta=delta)
 
     @Slot(str, "QVariantList", result=str)
     def previewWrite(self, text, meta):

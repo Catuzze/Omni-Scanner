@@ -84,6 +84,77 @@ Item {
         }
 
         Card {
+            id: mapCard
+            objectName: "scanMap"
+            shown: backend.scanTotal > 0
+            Layout.fillWidth: true
+            padding: 12
+            property bool expanded: true
+            readonly property var dataMap: backend.scanMap
+            readonly property var labels: ({
+                data: qsTr("Con dati"), exception: qsTr("Eccezione"), silent: qsTr("Senza risposta"),
+                other: qsTr("Incerto"), pending: qsTr("Da interrogare")
+            })
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: qsTr("Mappa degli ID"); font.pixelSize: 15; font.weight: Font.DemiBold; color: root.c.text }
+                Item { Layout.fillWidth: true }
+                Repeater {
+                    model: ["data", "exception", "other", "silent", "pending"]
+                    Text {
+                        visible: mapCard.dataMap.counts[modelData] > 0
+                        Layout.leftMargin: 8
+                        text: mapCard.labels[modelData] + "  " + mapCard.dataMap.counts[modelData]
+                        font.pixelSize: 12
+                        color: modelData === "data" ? root.c.accent : ["other","exception"].includes(modelData) ? root.c.warning : root.c.textMuted
+                    }
+                }
+                AppButton {
+                    compact: true
+                    variant: "ghost"
+                    iconName: mapCard.expanded ? "\ue316" : "\ue313"
+                    accessibleName: mapCard.expanded ? qsTr("Comprimi") : qsTr("Espandi")
+                    onClicked: mapCard.expanded = !mapCard.expanded
+                }
+            }
+            GridView {
+                id: ids
+                visible: mapCard.expanded
+                Layout.fillWidth: true
+                readonly property int columns: Math.max(1, Math.min(16, Math.floor(width / 52)))
+                cellWidth: width / columns
+                cellHeight: 36
+                implicitHeight: Math.min(root.height < 550 ? 2 : 4, Math.ceil(count / columns)) * cellHeight
+                clip: true
+                model: backend.scanTotal
+                ScrollBar.vertical: AppScrollBar {}
+                delegate: Rectangle {
+                    required property int index
+                    readonly property int slave: mapCard.dataMap.start + index
+                    readonly property string status: mapCard.dataMap.states[index] || "pending"
+                    readonly property bool ok: status === "data"
+                    readonly property bool warn: status === "exception" || status === "other"
+                    width: ids.cellWidth - 6
+                    height: ids.cellHeight - 5
+                    radius: 8
+                    color: ok ? root.c.accentSoft : warn ? root.c.warningSoft : status === "pending" ? "transparent" : root.c.surface2
+                    border.color: status === "pending" ? root.c.border : "transparent"
+                    Accessible.name: slave + " · " + mapCard.labels[status]
+                    HoverHandler { id: hover }
+                    ToolTip.visible: hover.hovered
+                    ToolTip.text: Accessible.name
+                    Text {
+                        anchors.centerIn: parent
+                        text: (ok ? "✓ " : status === "exception" ? "! " : status === "other" ? "? " : "") + slave
+                        font.family: theme.mono
+                        font.pixelSize: 12
+                        color: ok ? root.c.accent : warn ? root.c.warning : root.c.textMuted
+                    }
+                }
+            }
+        }
+
+        Card {
             cardKey: "scan/devices"
             Layout.fillWidth: true
             Layout.fillHeight: true

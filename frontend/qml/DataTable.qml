@@ -81,6 +81,7 @@ Item {
     property alias view: list
     property int currentRow: -1
     property string groupRole: ""
+    property Component emptyContent: null
     property string emptyTitle: qsTr("Nessun dato")
     property string emptyText: ""
     property string emptyIcon: ""
@@ -453,13 +454,19 @@ Item {
         if (row >= 0) list.positionViewAtIndex(row, ListView.Contain)
     }
 
+    Loader {
+        anchors.fill: list
+        active: list.count === 0 && root.emptyContent !== null
+        sourceComponent: root.emptyContent
+    }
+
     // stato vuoto: titolo con l'icona piccola accanto e sotto la spiegazione, sottovoce.
     // 7.18: senza il cerchio grande con l'icona e il titolo in evidenza, da segnaposto di modello
     Column {
         id: emptyState
         anchors.centerIn: list
         spacing: 4
-        visible: list.count === 0
+        visible: list.count === 0 && !root.emptyContent
         width: Math.min(360, root.width - 40)
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
