@@ -666,7 +666,7 @@ Item {
                 title: qsTr("Grafici")
                 subtitle: backend.monitorRows.count === 0 ? ""
                           : backend.monitorChartMode === "Riga scelta" ? qsTr("Clic su una riga della tabella: il suo grafico")
-                          : qsTr("Clic su un grafico: evidenzia la riga")
+                          : qsTr("Ultimi 60 campioni · Soglie tratteggiate")
                 clip: true
 
                 Item {
@@ -744,9 +744,13 @@ Item {
 
                         delegate: LiveChart {
                             id: chart
+                            objectName: "monitorCompactChart"
                             required property int index
                             required property var model
                             width: charts.width
+                            compact: true
+                            maxPoints: 60
+                            address: model.addressText
                             rowKey: model.key
                             title: model.title
                             unit: model.unit

@@ -19,11 +19,12 @@ Flickable {
     property int pageScanner: -1
     property int pageCapture: -1
     property int pageActivity: -1
+    readonly property color networkInk: theme.dark ? "#c1abff" : "#6950a3"
     readonly property var quickActions: [
-        {title: qsTr("Scansione Modbus"), detail: qsTr("Configura la linea"), icon: "\uf04e", page: 1},
-        {title: qsTr("Ricerca BACnet"), detail: qsTr("Cerca dispositivi"), icon: "\ue97a", page: pageBacnetExplore},
-        {title: qsTr("Cattura pacchetti"), detail: qsTr("Scegli la scheda di rete"), icon: "\ue1b8", page: pageCapture},
-        {title: qsTr("Strumenti BBMD"), detail: qsTr("Verifica le sottoreti"), icon: "\ue869", page: pageTools}
+        {title: qsTr("Scansione Modbus"), detail: qsTr("Configura la linea"), icon: "\uf04e", page: 1, ink: root.c.accent},
+        {title: qsTr("Ricerca BACnet"), detail: qsTr("Cerca dispositivi"), icon: "\ue97a", page: pageBacnetExplore, ink: root.c.info},
+        {title: qsTr("Cattura pacchetti"), detail: qsTr("Scegli la scheda di rete"), icon: "\ue1b8", page: pageCapture, ink: root.networkInk},
+        {title: qsTr("Strumenti BBMD"), detail: qsTr("Verifica le sottoreti"), icon: "\ue869", page: pageTools, ink: root.c.info}
     ]
     readonly property var issues: {
         var rows = []
@@ -76,7 +77,8 @@ Flickable {
                 symbol: "\uf04e"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                title: qsTr("Modbus")
+                ink: root.c.accent
+                heading: qsTr("Modbus")
                 status: backend.connected ? qsTr("Connesso") : backend.connectionState === "disconnected" ? qsTr("Non connesso") : qsTr("Connessione…")
                 tone: backend.connected ? "success" : "neutral"
                 detail: backend.connected ? backend.endpoint : qsTr("Nessuna connessione aperta")
@@ -96,7 +98,8 @@ Flickable {
                 symbol: "\ue97a"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                title: qsTr("BACnet")
+                ink: root.c.info
+                heading: qsTr("BACnet")
                 status: bacnet.running ? (bacnet.demo ? qsTr("Demo") : qsTr("Attivo")) : bacnet.state === "stopped" ? qsTr("Fermo") : qsTr("Avvio…")
                 tone: bacnet.running ? "success" : "neutral"
                 detail: bacnet.running ? bacnet.endpoint : qsTr("Nessuna connessione aperta")
@@ -117,7 +120,8 @@ Flickable {
                 symbol: "\ue1b8"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                title: qsTr("Rete")
+                ink: root.networkInk
+                heading: qsTr("Rete")
                 status: backend.network.capture.running || backend.network.busy || backend.network.capture.loading ? qsTr("Attiva") : qsTr("Ferma", "stato")
                 tone: backend.network.capture.running || backend.network.busy ? "success" : "neutral"
                 detail: backend.network.busy ? qsTr("Scansione in corso") : backend.network.capture.running ? qsTr("Cattura accesa") : qsTr("Scanner IP e cattura dei pacchetti")
@@ -135,57 +139,47 @@ Flickable {
             Layout.fillHeight: false
             spacing: 12
             Text { text: qsTr("Azioni rapide"); color: root.c.text; font.pixelSize: 16; font.weight: Font.DemiBold }
-            Rectangle {
+            GridLayout {
                 Layout.fillWidth: true
-                implicitHeight: shortcuts.implicitHeight + 8
-                radius: 10
-                color: root.c.surface
-                border.color: root.c.cardBorder
-                GridLayout {
-                    id: shortcuts
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    columns: width >= 920 ? 4 : 2
-                    uniformCellWidths: true
-                    uniformCellHeights: true
-                    columnSpacing: 4
-                    rowSpacing: 4
-                    Repeater {
-                        model: root.quickActions
-                        delegate: Rectangle {
-                            objectName: "overviewQuick_" + index
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            implicitHeight: quickRow.implicitHeight + 16
-                            radius: 6
-                            color: quickMouse.pressed ? root.c.selection : quickMouse.containsMouse || activeFocus ? root.c.hover : "transparent"
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
-                            Accessible.name: modelData.title
-                            Accessible.onPressAction: root.openTool(modelData.page)
-                            Keys.onReturnPressed: root.openTool(modelData.page)
-                            Keys.onSpacePressed: root.openTool(modelData.page)
-                            border.color: activeFocus ? root.c.accent : "transparent"
+                columns: width >= 920 ? 4 : 2
+                uniformCellWidths: true
+                uniformCellHeights: true
+                columnSpacing: 12
+                rowSpacing: 12
+                Repeater {
+                    model: root.quickActions
+                    delegate: Rectangle {
+                        objectName: "overviewQuick_" + index
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        implicitHeight: quickRow.implicitHeight + 16
+                        radius: 12
+                        color: quickMouse.pressed ? root.c.selection : quickMouse.containsMouse || activeFocus ? root.c.hover : root.c.surface
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.title
+                        Accessible.onPressAction: root.openTool(modelData.page)
+                        Keys.onReturnPressed: root.openTool(modelData.page)
+                        Keys.onSpacePressed: root.openTool(modelData.page)
+                        border.color: activeFocus ? root.c.accent : "transparent"
+                        RowLayout {
+                            id: quickRow
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 8
                             Rectangle {
-                                visible: index % shortcuts.columns !== 0
-                                x: -2; width: 1; height: parent.height - 16; y: 8
-                                color: root.c.border
+                                implicitWidth: 36; implicitHeight: 36; radius: 12
+                                color: Qt.alpha(modelData.ink, 0.1)
+                                Icon { anchors.centerIn: parent; name: modelData.icon; size: 20; color: modelData.ink }
                             }
-                            RowLayout {
-                                id: quickRow
-                                anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 8
-                                Icon { name: modelData.icon; size: 20; color: root.c.accent }
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 0
-                                    Text { text: modelData.title; color: root.c.text; font.pixelSize: 13; font.weight: Font.Medium }
-                                    Text { Layout.fillWidth: true; text: modelData.detail; color: root.c.textMuted; font.pixelSize: 12; wrapMode: Text.Wrap }
-                                }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.title; color: root.c.text; font.pixelSize: 13; font.weight: Font.Medium }
+                                Text { Layout.fillWidth: true; text: modelData.detail; color: root.c.textMuted; font.pixelSize: 12; wrapMode: Text.Wrap }
                             }
-                            MouseArea { id: quickMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openTool(modelData.page) }
                         }
+                        MouseArea { id: quickMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openTool(modelData.page) }
                     }
                 }
             }

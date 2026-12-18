@@ -148,6 +148,19 @@ class ReaderMixin:
     def orderPreview(self):
         return self._order_preview
 
+    @Property("QVariantList", notify=interpretationChanged)
+    def byteWords(self):
+        """Registri originali, prima del riordino per la decodifica."""
+        if not self._order_preview:
+            return []
+        start = self._selected_row if 0 <= self._selected_row < len(self._last_values) else 0
+        count = dec.registers_needed(self._reader_fields["kind"])
+        prefix = "HR " if self._last_spec["regtype"] == "Holding Registers" else "IR "
+        if self._reader_fields["addrStyle"] == dec.ADDR_STYLE_PLC:
+            prefix = ""
+        rows = (self._registers.get(i) for i in range(start, start + count))
+        return [{"address": prefix + row["address"], "hex": row["hex"][2:]} for row in rows]
+
     @Property(str, notify=interpretationChanged)
     def selectedInfo(self):
         return self._selected_info
@@ -595,7 +608,11 @@ class ReaderMixin:
                     self._interp_value = dec.exact_text(dec.decode(kind, values[start:start + n], order), kind)
                     addr = dec.format_address(spec["address"] + start, spec["regtype"], f["addrStyle"])
                     self._interp_info = tr("{0} · {1} · da indirizzo {2}").format(kind, order, addr)
-                    self._order_preview = [dict(p, active=p["order"] == order)
+                    # I codici a quattro lettere indicano anche gli ordini a 64 bit.
+                    sequences = {"ABCD": "ABCDEFGH", "CDAB": "GHEFCDAB",
+                                 "BADC": "BADCFEHG", "DCBA": "HGFEDCBA"} if n == 4 else {}
+                    self._order_preview = [dict(p, active=p["order"] == order,
+                                                sequence=sequences.get(p["order"], p["order"]))
                                            for p in dec.order_preview(values, start, kind)]
             except Exception as exc:
                 self._interp_info = tr("Decodifica non riuscita: {0}").format(exc)

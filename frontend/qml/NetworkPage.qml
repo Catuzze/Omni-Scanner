@@ -11,6 +11,7 @@ Item {
     property var toast: null
     readonly property var net: backend.network
     readonly property var c: theme.c
+    readonly property bool beforeScan: !activityView && !net.busy && !net.total && !net.found && !net.error
     signal openTraffic(bool bacnetTraffic)
     signal showPackets(string ip)          // 7.4: i pacchetti di un dispositivo, nella Cattura
 
@@ -45,11 +46,11 @@ Item {
                     model: [qsTr("Routing automatico")].concat(root.net.interfaces.map(function(x) { return x.label }))
                     enabled: !root.net.busy
                     onActivated: {
-                        if (currentIndex > 0) subnet.text = root.net.interfaces[currentIndex - 1].subnet
+                        if (currentIndex > 0) subnetField.text = root.net.interfaces[currentIndex - 1].subnet
                     }
                 }
                 AppField {
-                    id: subnet
+                    id: subnetField
                     objectName: "networkSubnet"
                     label: qsTr("Indirizzo o sottorete")
                     fieldWidth: 215; mono: true
@@ -73,7 +74,7 @@ Item {
                     Layout.alignment: Qt.AlignBottom
                     onClicked: {
                         if (root.net.busy) root.net.stop()
-                        else root.net.start(subnet.text, ports.text, timeout.text,
+                        else root.net.start(subnetField.text, ports.text, timeout.text,
                             iface.currentIndex > 0 ? root.net.interfaces[iface.currentIndex - 1].ip : "")
                     }
                 }
@@ -84,7 +85,7 @@ Item {
                 AppField { id: timeout; label: qsTr("Timeout (s)"); text: "0.4"; fieldWidth: 100; enabled: !root.net.busy }
                 Text {
                     Layout.fillWidth: true; Layout.alignment: Qt.AlignBottom
-                    text: (root.net.total > 0 ? root.net.done + " / " + root.net.total + " · " : "")
+                    text: root.beforeScan ? qsTr("In attesa") : (root.net.total > 0 ? root.net.done + " / " + root.net.total + " · " : "")
                           + (root.net.busy ? qsTr("Scansione in corso") : qsTr("Pronto"))
                           + " · " + qsTr("%1 trovati").arg(root.net.found)
                           + (root.net.foundInTraffic > 0 ? " " + qsTr("(%1 solo dal traffico)").arg(root.net.foundInTraffic) : "")
@@ -134,10 +135,24 @@ Item {
                 Layout.fillHeight: true
                 Layout.minimumHeight: 160
                 model: root.activityView ? root.net.activity : root.net.hosts
-                emptyTitle: root.activityView ? qsTr("Nessuna attività") : qsTr("Nessun dispositivo")
+                emptyContent: root.beforeScan ? scanSummary : null
+                Component {
+                    id: scanSummary
+                    ScanSummary {
+                        subnet: subnetField.text
+                        portCount: root.net.portCount(ports.text)
+                        timeoutText: timeout.text
+                    }
+                }
+                emptyTitle: root.activityView ? qsTr("Nessuna attività")
+                          : root.net.found ? qsTr("Nessun risultato per il filtro")
+                          : root.net.busy ? qsTr("Scansione in corso")
+                          : root.net.error ? qsTr("Errore") : qsTr("Nessun dispositivo")
                 emptyText: root.activityView ? qsTr("Avvia una scansione o usa Modbus e BACnet")
-                         : root.net.total > 0 && !root.net.busy ? qsTr("Nessun indirizzo ha risposto. Controlla la sottorete e la scheda di rete.")
-                         : qsTr("Scegli la sottorete e premi Scansiona")
+                         : root.net.found ? qsTr("Modifica o cancella il filtro.")
+                         : root.net.busy || root.net.error ? ""
+                         : root.net.done < root.net.total ? qsTr("Scansione interrotta")
+                         : qsTr("Nessun indirizzo ha risposto. Controlla la sottorete e la scheda di rete.")
                 readonly property var warnColor: function(v, row) { return row.tone === "warning" ? root.c.warning : root.c.text }
                 readonly property var muted: function(v) { return root.c.textMuted }
                 columns: root.activityView ? [

@@ -285,6 +285,13 @@ class NetworkBackend(QObject):
             QHostInfo.abortHostLookup(lookup)
         self._lookups.clear()
 
+    @Slot(str, result=int)
+    def portCount(self, text):
+        try:
+            return len(network.ports(text))
+        except ValueError:
+            return 0
+
     @Slot(str, str, str, str)
     def start(self, subnet, port_text, timeout_text, source):
         if self._busy:

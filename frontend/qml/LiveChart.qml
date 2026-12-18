@@ -55,7 +55,12 @@ Item {
     // il campione sotto il mouse: segue i campioni nuovi anche col mouse fermo
     readonly property int hover: indexAt(mouseX, pointCount, x0, x1)
 
-    implicitHeight: 148
+    property bool compact: false
+    property string address: ""
+    readonly property bool inAlarm: rowState === "alarm" && !stale
+    readonly property int labelWidth: Math.round(width * 0.32)
+    readonly property int valueWidth: Math.round(width * 0.24)
+    implicitHeight: compact ? 58 : 148
 
     function push(value) {
         var series = points
@@ -112,17 +117,20 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: root.selected ? root.c.surface2 : "transparent"
-        border.color: root.selected ? root.c.borderStrong : "transparent"
+        color: root.compact && root.inAlarm ? root.c.dangerSoft
+             : root.compact || root.selected ? root.c.surface2 : "transparent"
+        border.color: root.selected ? root.c.accent : "transparent"
 
-        Row {
+        Item {
             id: head
+            height: root.compact ? parent.height : Math.max(labels.height, value.height)
             anchors.left: parent.left; anchors.right: parent.right
             anchors.top: parent.top
-            anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 10
-            spacing: 8
+            anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: root.compact ? 0 : 10
             Column {
-                width: parent.width - value.width - parent.spacing
+                id: labels
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.compact ? root.labelWidth - 14 : parent.width - value.width - 8
                 spacing: 2
                 Text {
                     id: titleText
@@ -135,15 +143,16 @@ Item {
                     elide: Text.ElideRight
                     // ricontrollo 7.18.2 (P2): il nome lungo tagliato si legge intero al passaggio
                     HoverHandler { id: titleHover }
-                    ToolTip.visible: titleHover.hovered && titleText.truncated
+                    ToolTip.visible: titleHover.hovered && (titleText.truncated || root.compact)
                     ToolTip.delay: 450
-                    ToolTip.text: root.title
+                    ToolTip.text: root.title + (root.compact ? "\n" + limits.text : "")
                 }
                 Text {
+                    id: limits
                     objectName: "chartLimits"
                     width: parent.width
                     text: root.stale ? qsTr("fermo alle %1").arg(root.staleAt) + (root.limitsText.length ? " · " + root.limitsText : "")
-                                     : root.limitsText
+                                     : [root.address, root.limitsText].filter(Boolean).join(" · ")
                     visible: text.length > 0
                     color: root.c.textMuted
                     font.pixelSize: 10
@@ -153,9 +162,12 @@ Item {
             }
             Row {
                 id: value
+                visible: !root.compact
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
                 Rectangle {
-                    objectName: "chartAlarm"
+                    objectName: root.compact ? "" : "chartAlarm"
                     visible: root.alarmText.length > 0
                     width: alarmLabel.implicitWidth + 12
                     height: alarmLabel.implicitHeight + 4
@@ -191,13 +203,48 @@ Item {
                     anchors.bottomMargin: 2
                 }
             }
+            Column {
+                visible: root.compact
+                width: root.valueWidth
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+                Text {
+                    width: parent.width
+                    text: root.valueText + (root.unit ? " " + root.unit : "")
+                    textFormat: Text.PlainText
+                    horizontalAlignment: Text.AlignRight
+                    font.family: theme.mono
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 11
+                    elide: Text.ElideRight
+                    color: root.lineColor
+                    HoverHandler { id: valueHover }
+                    ToolTip.visible: valueHover.hovered && truncated
+                    ToolTip.text: text
+                }
+                Text {
+                    objectName: root.compact ? "chartAlarm" : ""
+                    width: parent.width
+                    visible: text.length > 0
+                    text: root.alarmText
+                    color: root.stale ? root.c.textMuted : root.c.danger
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    horizontalAlignment: Text.AlignRight
+                    wrapMode: Text.WordWrap
+                }
+            }
         }
 
         Canvas {
             id: plot
             anchors.left: parent.left; anchors.right: parent.right
-            anchors.top: head.bottom; anchors.bottom: parent.bottom
-            anchors.leftMargin: 12; anchors.rightMargin: 12
+            anchors.top: root.compact ? parent.top : head.bottom; anchors.bottom: parent.bottom
+            anchors.leftMargin: root.compact ? root.labelWidth + 4 : 12
+            anchors.rightMargin: root.compact ? root.valueWidth + 16 : 12
             anchors.topMargin: 8; anchors.bottomMargin: 10
             onPaint: root.paint(getContext("2d"))
             onWidthChanged: root.dirty = true
@@ -217,6 +264,7 @@ Item {
 
         Text {
             anchors.centerIn: plot
+            width: plot.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             visible: root.pointCount === 0
             text: qsTr("nessun campione")
             color: root.c.textMuted
@@ -300,11 +348,11 @@ Item {
         // il margine sinistro segue l'etichetta più larga, altrimenti su scale
         // grandi (migliaia di giri) il numero veniva tagliato
         ctx.font = '10px "' + theme.mono + '"'
-        var values = scale.values
+        var values = compact ? [] : scale.values
         var texts = values.map(function(x) { return ChartScale.text(x, scale) })
         var gutter = 0
         for (i = 0; i < texts.length; i++) gutter = Math.max(gutter, ctx.measureText(texts[i]).width)
-        gutter = Math.min(Math.round(gutter) + 12, w * 0.4)
+        gutter = compact ? 3 : Math.min(Math.round(gutter) + 12, w * 0.4)
 
         var pad = 4
         x0 = gutter; x1 = w - pad

@@ -292,64 +292,59 @@ Item {
                     }
                 }
 
-                ColumnLayout {
+                ScrollView {
+                    id: valueScroll
                     visible: root.panel === "Valore"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 12
-
-                    Text { text: qsTr("Valore interpretato"); color: theme.c.textMuted; font.pixelSize: 12; font.weight: Font.Medium }
-                    Text {
-                        Layout.fillWidth: true
-                        text: backend.interpretedValue
-                        color: root.c.text
-                        font.pixelSize: text.length > 14 ? 20 : 30
-                        font.family: theme.mono
-                        font.weight: Font.DemiBold
-                        wrapMode: Text.WrapAnywhere
-                        maximumLineCount: 3
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        visible: backend.readerFailure.length > 0 || backend.readerPaused
-                        text: backend.readerPaused ? qsTr("Acquisizione in pausa: %1").arg(backend.lastReadAt) : backend.readerFailure
-                        color: backend.readerFailure.length ? root.c.warning : root.c.textMuted
-                        font.pixelSize: 12; wrapMode: Text.WordWrap
-                    }
-                    Text { Layout.fillWidth: true; text: backend.interpretedInfo; color: root.c.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
-
-                    Rectangle { Layout.fillWidth: true; height: 1; color: root.c.border; visible: backend.orderPreview.length > 0; Layout.topMargin: 4 }
-                    Text { visible: backend.orderPreview.length > 0; text: qsTr("Tutti gli ordini  ·  clic per scegliere"); color: root.c.textFaint; font.pixelSize: 12; font.weight: Font.Medium }
-                    Repeater {
-                        model: backend.orderPreview
-                        delegate: Rectangle {
+                    clip: true
+                    contentWidth: availableWidth
+                    ScrollBar.vertical: AppScrollBar {}
+                    ColumnLayout {
+                        width: valueScroll.availableWidth - (implicitHeight > valueScroll.availableHeight ? 10 : 0)
+                        height: Math.max(implicitHeight, valueScroll.availableHeight)
+                        spacing: 8
+                        Text { text: qsTr("Valore interpretato"); color: theme.c.textMuted; font.pixelSize: 12; font.weight: Font.Medium }
+                        Text {
                             Layout.fillWidth: true
-                            height: 34; radius: 8
-                            color: modelData.active ? root.c.accentSoft : orderArea.containsMouse ? root.c.hover : root.c.surface2
-                            border.color: modelData.active ? root.c.accent : "transparent"
-                            RowLayout {
-                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text { text: modelData.order; color: modelData.active ? root.c.accent : root.c.textMuted; font.family: theme.mono; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                Text { text: modelData.value; color: root.c.text; font.family: theme.mono; font.pixelSize: 13; elide: Text.ElideLeft; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
-                            }
-                            MouseArea { id: orderArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.set("order", modelData.order) }
+                            text: backend.interpretedValue
+                            color: root.c.text
+                            font.pixelSize: text.length > 14 ? 20 : 30
+                            font.family: theme.mono
+                            font.weight: Font.DemiBold
+                            wrapMode: Text.WrapAnywhere
+                            maximumLineCount: 3
                         }
-                    }
-                    Item { Layout.fillHeight: true }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        visible: root.height > 760
-                        implicitHeight: tips.implicitHeight + 20
-                        radius: 8
-                        color: root.c.surface2
-                        Column {
-                            id: tips
-                            anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
-                            Text { text: qsTr("Suggerimenti"); color: root.c.text; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            Text { width: parent.width; wrapMode: Text.WordWrap; color: root.c.textMuted; font.pixelSize: 11
-                                   text: qsTr("Clic: decodifica da questa riga\nDoppio clic: scrittura\nClic destro: copia, monitor, mappa · F5: lettura singola") }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: backend.readerFailure.length > 0 || backend.readerPaused
+                            text: backend.readerPaused ? qsTr("Acquisizione in pausa: %1").arg(backend.lastReadAt) : backend.readerFailure
+                            color: backend.readerFailure.length ? root.c.warning : root.c.textMuted
+                            font.pixelSize: 12; wrapMode: Text.WordWrap
+                        }
+                        Text { Layout.fillWidth: true; text: backend.interpretedInfo; color: root.c.textMuted; font.pixelSize: 12; wrapMode: Text.WordWrap }
+
+                        BytePreview {
+                            Layout.fillWidth: true
+                            visible: backend.orderPreview.length > 0
+                            onPicked: function(order) { root.set("order", order) }
+                        }
+                        Item { Layout.fillHeight: true }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            visible: root.height > 760
+                            implicitHeight: tips.implicitHeight + 20
+                            radius: 8
+                            color: root.c.surface2
+                            Column {
+                                id: tips
+                                anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                Text { text: qsTr("Suggerimenti"); color: root.c.text; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                Text { width: parent.width; wrapMode: Text.WordWrap; color: root.c.textMuted; font.pixelSize: 11
+                                       text: qsTr("Clic: decodifica da questa riga\nDoppio clic: scrittura\nClic destro: copia, monitor, mappa · F5: lettura singola") }
+                            }
                         }
                     }
                 }

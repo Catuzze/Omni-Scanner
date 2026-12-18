@@ -138,8 +138,7 @@ Rectangle {
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }
-            // 7.21: il nome dei due gruppi di filtri ("Tutto" e "Tutti" uno accanto all'altro si
-            // confondevano); in una finestra stretta resta il separatore
+            // 7.21: il nome dei due gruppi di filtri
             Text { visible: root.expanded && root.width >= 1000; text: qsTr("Sezione"); color: root.c.textFaint; font.pixelSize: 11; font.weight: Font.Medium }
             FilterChips {
                 objectName: "logSourceFilter"
@@ -149,7 +148,7 @@ Rectangle {
                 accessibleName: qsTr("Sezione del log")
                 onPicked: function(value) { backend.logModel.source = value }
             }
-            Rectangle { visible: root.expanded; width: 1; height: 20; color: root.c.borderStrong; Layout.leftMargin: 4; Layout.rightMargin: 4 }
+            Item { visible: root.expanded; Layout.preferredWidth: 10 }
             Text { visible: root.expanded && root.width >= 1000; text: qsTr("Livello"); color: root.c.textFaint; font.pixelSize: 11; font.weight: Font.Medium }
             FilterChips {
                 objectName: "logLevelFilter"
@@ -196,28 +195,57 @@ Rectangle {
             onCountChanged: if (follow) Qt.callLater(positionViewAtEnd)
             // messaggi a larghezza fissa e mai tagliati: indirizzi (1..4), valori
             // esadecimali e percorsi devono leggersi interi, come in un terminale
-            delegate: Item {
-                width: logList.width
-                height: Math.max(24, message.implicitHeight + 8)
+            delegate: Rectangle {
+                id: eventRow
+                readonly property color ink: root.levelColor(model.level)
+                readonly property bool urgent: model.level === "error" || model.level === "warning"
+                x: 8; width: logList.width - 16
+                height: Math.max(34, message.implicitHeight + 12)
+                radius: 9
+                color: urgent ? Qt.alpha(ink, 0.09) : "transparent"
+
                 Row {
-                    x: 14; y: 4; spacing: 10
-                    Text { id: stamp; text: model.time; color: root.c.textFaint; font.family: theme.mono; font.pixelSize: 12 }
-                    Rectangle { width: 6; height: 6; radius: 3; color: root.levelColor(model.level); y: (stamp.height - height) / 2 }
+                    x: 10; y: 6; spacing: 14
                     Text {
-                        width: 52
-                        text: root.sourceNames[model.source] || ""
-                        color: model.source === "bacnet" ? root.c.info : root.c.textFaint
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                        y: (stamp.height - height) / 2
+                        text: model.time; color: root.c.textMuted
+                        font.family: theme.mono; font.pixelSize: 12
+                        height: 22; verticalAlignment: Text.AlignVCenter
+                    }
+                    Rectangle {
+                        width: 80; height: 22; radius: 7
+                        color: model.level === "info" ? root.c.surface2 : Qt.alpha(eventRow.ink, 0.13)
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: model.level === "error" ? "\ue000" : model.level === "warning" ? "\ue002"
+                                    : model.level === "success" ? "\ue5ca" : "\ue88e"
+                                size: 14; color: eventRow.ink
+                            }
+                            Text {
+                                objectName: "logLevelLabel"
+                                text: model.level === "error" ? qsTr("Errore") : model.level === "warning" ? qsTr("Avviso")
+                                    : model.level === "success" ? qsTr("OK") : qsTr("Info")
+                                color: eventRow.ink
+                                font.pixelSize: 11; font.weight: Font.DemiBold
+                            }
+                        }
+                    }
+                    Text {
+                        width: 54; height: 22; verticalAlignment: Text.AlignVCenter
+                        text: root.sourceNames[model.source] || qsTr("App")
+                        color: model.source === "bacnet" ? root.c.info : root.c.textMuted
+                        font.pixelSize: 12; font.weight: Font.Medium
                     }
                     Text {
                         id: message
-                        text: model.message
-                        color: model.level === "error" ? root.c.danger : model.level === "warning" ? root.c.warning : root.c.text
-                        font.family: theme.mono
-                        font.pixelSize: 12
-                        width: logList.width - 192
+                        text: model.message; textFormat: Text.PlainText
+                        color: eventRow.urgent ? eventRow.ink : root.c.text
+                        font.family: theme.mono; font.pixelSize: 12
+                        width: eventRow.width - x - 20
+                        height: Math.max(22, implicitHeight)
+                        verticalAlignment: Text.AlignVCenter
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
                 }

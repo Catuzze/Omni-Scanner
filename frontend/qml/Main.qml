@@ -1224,7 +1224,7 @@ ApplicationWindow {
             { title: qsTr("Copia la diagnostica"), group: qsTr("Aiuto"), icon: "",
               action: function() { backend.copyText(backend.diagnostics()); toast.show(qsTr("Diagnostica copiata"), "success") } }
         ].concat(helpCommands)
-        commands: win.section === "network" ? networkCommands.concat(commonCommands, modbusCommands, bacnetCommands)
+        sourceCommands: win.section === "network" ? networkCommands.concat(commonCommands, modbusCommands, bacnetCommands)
                 : win.section === "bacnet" ? bacnetCommands.concat(commonCommands, modbusCommands, networkCommands)
                                            : modbusCommands.concat(commonCommands, bacnetCommands, networkCommands)
     }
