@@ -33,6 +33,7 @@ import itertools
 import threading
 import time
 
+from . import seriale
 from . import sniffer_modbus as mb
 from . import sniffer_mstp as ms
 from .i18n import N_, tr
@@ -744,7 +745,8 @@ class BusSniffer:
             source.open()
         except Exception as exc:
             if self._current(generation):
-                self._call(self.on_error, tr("Porta seriale non aperta: {0}").format(exc))
+                self._call(self.on_error, tr("Porta seriale non aperta: {0}").format(
+                    seriale.explain(exc, getattr(source, "port", ""))))
                 self._call(self.on_stopped, "error")
             return
         last_t = None
@@ -882,7 +884,7 @@ def detect_line(source_factory, window_s=2.0, baudrates=AUTOBAUD_BAUDRATES, pari
             if trial["stopped"]:
                 return finish("stopped", tr("Ricerca dei parametri interrotta"))
     except OSError as exc:                  # anche serial.SerialException
-        return finish("error", tr("Porta seriale non aperta: {0}").format(exc))
+        return finish("error", tr("Porta seriale non aperta: {0}").format(seriale.explain(exc)))
     except Exception as exc:                # un errore nostro non e' una porta chiusa
         return finish("error", tr("Ricerca parametri: errore interno ({0}: {1})").format(type(exc).__name__, exc))
     same = [t for t in trials if t["baudrate"] == best["baudrate"]

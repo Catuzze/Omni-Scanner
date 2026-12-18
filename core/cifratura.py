@@ -6,7 +6,10 @@ l'accesso ai controller. SCANNER_DATI_DIR prende il posto della cartella (prove 
 mai quella vera).
 """
 import os
+import sys
 from pathlib import Path
+
+from .i18n import tr
 
 
 def folder(edition):
@@ -14,6 +17,8 @@ def folder(edition):
     if base:
         return Path(base)
     local = os.environ.get("LOCALAPPDATA")
+    if not local and not sys.platform.startswith("win"):
+        local = os.environ.get("XDG_DATA_HOME")        # Linux: ~/.local/share se non c'e'
     root = Path(local) if local else Path.home() / ".local" / "share"
     return root / edition.data_dir
 
@@ -30,6 +35,8 @@ def _blob_type():
 
 def call(name, data, entropy):
     """CryptProtectData / CryptUnprotectData; `entropy` separa i file."""
+    if sys.platform != "win32":
+        raise OSError(tr("la cifratura di Windows (DPAPI) non c'è su questo sistema: niente si salva cifrato"))
     import ctypes
     Blob = _blob_type()
     crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)

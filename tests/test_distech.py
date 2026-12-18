@@ -20,6 +20,21 @@ from core import distech  # noqa: E402
 from core.edizione import CURRENT as EDITION  # noqa: E402
 from tests import finestra as f  # noqa: E402
 
+@pytest.fixture(autouse=True)
+def cifratura_finta(monkeypatch):
+    """Fuori da Windows la DPAPI non c'e' e l'accesso non si ricorda (7.32). Qui la si imita,
+    con una trasformazione reversibile, per provare il resto del flusso; le prove di
+    `senza_dpapi` la tolgono."""
+    import sys
+    if sys.platform == "win32":
+        return
+    import base64
+    from core import cifratura
+    monkeypatch.setattr(distech, "can_remember", lambda: True)
+    monkeypatch.setattr(cifratura, "call", lambda name, data, entropy: base64.b85encode(data[::-1]) if name == "CryptProtectData"
+                        else base64.b85decode(data)[::-1])
+
+
 HANDLER = r"C:\Program Files (x86)\Distech Controls Inc\EC-gfxProgram\DC.Gpl.Application.exe %1"
 
 
@@ -102,6 +117,20 @@ def test_accesso_ricordato_e_dimenticato():
     assert b"Segreta1" not in distech.path(EDITION).read_bytes() or not os.name == "nt"
     assert distech.remove(EDITION)
     assert distech.load(EDITION) is None
+
+
+def test_senza_dpapi_l_accesso_non_si_ricorda_e_non_si_scrive_in_chiaro(monkeypatch, tmp_path):
+    monkeypatch.setattr(distech, "can_remember", lambda: False)
+    distech.remove(EDITION)
+    with pytest.raises(OSError, match="non si ricorda"):
+        distech.save(EDITION, {"username": "admin", "password": "Segreta1"})
+    assert not distech.path(EDITION).exists()
+    # un vecchio file "in chiaro" (formato delle versioni di prova) non si legge mai
+    distech.path(EDITION).parent.mkdir(parents=True, exist_ok=True)
+    import base64
+    distech.path(EDITION).write_bytes(b"plain:" + base64.b64encode(b'{"username":"a","password":"Segreta1"}'))
+    assert distech.load(EDITION) is None
+    distech.remove(EDITION)
 
 
 def test_file_rovinato_non_si_legge():

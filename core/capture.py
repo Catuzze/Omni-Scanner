@@ -1,6 +1,7 @@
 """Cattura dei pacchetti (7.4): da dove arrivano e come si salvano.
 
 Due modi di catturare, scelti da soli:
+- Su Linux libpcap (sudo apt install libpcap0.8), con root o il permesso CAP_NET_RAW.
 - Npcap, il driver gratuito di cattura, se e' installato: trame Ethernet complete
   (anche ARP, LLDP, Spanning Tree), su qualsiasi scheda, senza amministratore.
   Si usa wpcap.dll con ctypes: niente da installare o distribuire con l'app
@@ -15,6 +16,7 @@ tipo diverso): i formati standard delle catture.
 Nessun Qt qui: il thread di cattura chiama read() finche' non gli si dice basta.
 """
 import ctypes
+import ctypes.util
 import os
 import socket
 import struct
@@ -33,9 +35,39 @@ class CaptureError(Exception):
     """Un messaggio per il tecnico, gia' tradotto."""
 
 
+class CapturePermissionError(CaptureError):
+    """Manca il permesso di catturare (su Linux: root o CAP_NET_RAW)."""
+
+
+CAP_NET_RAW = 13
+LIBPCAP_NAMES = ("libpcap.so.1", "libpcap.so.0.8", "libpcap.so")
+
+
+def has_cap_net_raw(status_path="/proc/self/status"):
+    """Linux: il processo ha la capability CAP_NET_RAW (bit 13 di CapEff)?"""
+    try:
+        with open(status_path, encoding="ascii", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("CapEff:"):
+                    return bool(int(line.split()[1], 16) >> CAP_NET_RAW & 1)
+    except (OSError, ValueError, IndexError):
+        pass
+    return False
+
+
+def permission_message():
+    """Cosa fare quando manca il permesso di catturare."""
+    if sys.platform == "win32":
+        return tr("Per catturare senza Npcap avvia l'app come amministratore")
+    exe = os.path.realpath(sys.executable) if sys.executable else "<eseguibile>"
+    return tr("Per catturare serve il permesso: lancia con sudo o dai il permesso: "
+              "sudo setcap cap_net_raw,cap_net_admin=eip {0}").format(exe)
+
+
 def is_admin():
+    """Windows: amministratore. Linux: root o con il permesso CAP_NET_RAW."""
     if sys.platform != "win32":
-        return hasattr(os, "geteuid") and os.geteuid() == 0
+        return (hasattr(os, "geteuid") and os.geteuid() == 0) or has_cap_net_raw()
     try:
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
     except Exception:
@@ -73,12 +105,16 @@ class _PktHdr(ctypes.Structure):
     _fields_ = [("ts", _Timeval), ("caplen", ctypes.c_uint32), ("len", ctypes.c_uint32)]
 
 
+class _BpfProgram(ctypes.Structure):
+    _fields_ = [("length", ctypes.c_uint), ("insns", ctypes.c_void_p)]
+
+
 PCAP_IF_LOOPBACK = 0x1
 AF_INET = 2
 
 
 class Npcap:
-    """wpcap.dll di Npcap (o di WinPcap), caricata una volta."""
+    """wpcap.dll di Npcap (o di WinPcap) su Windows, libpcap su Linux, caricata una volta."""
     _instance = None
     _error = ""
 
@@ -99,16 +135,12 @@ class Npcap:
         return cls._error
 
     def __init__(self):
-        if sys.platform != "win32":
-            raise CaptureError(tr("Npcap esiste solo su Windows"))
-        system = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
-        folder = os.path.join(system, "Npcap")
-        path = next((p for p in (os.path.join(folder, "wpcap.dll"), os.path.join(system, "wpcap.dll"))
-                     if os.path.exists(p)), None)
-        if path is None:
-            raise CaptureError(tr("Npcap non è installato"))
-        self._dll_dir = os.add_dll_directory(os.path.dirname(path))       # Packet.dll accanto
-        lib = ctypes.CDLL(path)
+        if sys.platform == "win32":
+            lib = self._load_windows()
+        elif sys.platform.startswith("linux"):
+            lib = self._load_linux()
+        else:
+            raise CaptureError(tr("La cattura dei pacchetti c'è solo su Windows e Linux"))
         lib.pcap_findalldevs.argtypes = [ctypes.POINTER(ctypes.POINTER(_PcapIf)), ctypes.c_char_p]
         lib.pcap_findalldevs.restype = ctypes.c_int
         lib.pcap_freealldevs.argtypes = [ctypes.POINTER(_PcapIf)]
@@ -124,23 +156,58 @@ class Npcap:
         lib.pcap_geterr.restype = ctypes.c_char_p
         lib.pcap_close.argtypes = [ctypes.c_void_p]
         lib.pcap_close.restype = None
+        lib.pcap_compile.argtypes = [ctypes.c_void_p, ctypes.POINTER(_BpfProgram), ctypes.c_char_p,
+                                     ctypes.c_int, ctypes.c_uint32]
+        lib.pcap_compile.restype = ctypes.c_int
+        lib.pcap_setfilter.argtypes = [ctypes.c_void_p, ctypes.POINTER(_BpfProgram)]
+        lib.pcap_setfilter.restype = ctypes.c_int
+        lib.pcap_freecode.argtypes = [ctypes.POINTER(_BpfProgram)]
+        lib.pcap_freecode.restype = None
+        if sys.platform != "win32":
+            lib.pcap_setnonblock.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p]
+            lib.pcap_setnonblock.restype = ctypes.c_int
+            lib.pcap_get_selectable_fd.argtypes = [ctypes.c_void_p]
+            lib.pcap_get_selectable_fd.restype = ctypes.c_int
         lib.pcap_lib_version.argtypes = []
         lib.pcap_lib_version.restype = ctypes.c_char_p
         self.lib = lib
+
+    @staticmethod
+    def _load_windows():
+        system = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        folder = os.path.join(system, "Npcap")
+        path = next((p for p in (os.path.join(folder, "wpcap.dll"), os.path.join(system, "wpcap.dll"))
+                     if os.path.exists(p)), None)
+        if path is None:
+            raise CaptureError(tr("Npcap non è installato"))
+        Npcap._dll_dir = os.add_dll_directory(os.path.dirname(path))       # Packet.dll accanto
+        return ctypes.CDLL(path)
+
+    @staticmethod
+    def _load_linux():
+        names = [ctypes.util.find_library("pcap"), *LIBPCAP_NAMES]
+        for name in dict.fromkeys(n for n in names if n):
+            try:
+                return ctypes.CDLL(name)
+            except OSError:
+                continue
+        raise CaptureError(tr("libpcap non è installata: installa libpcap (sudo apt install libpcap0.8)"))
 
     def version(self):
         """'Npcap 1.79', dalla stringa 'Npcap version 1.79, based on libpcap version 1.10.4'."""
         text = (self.lib.pcap_lib_version() or b"").decode("ascii", "replace")
         head = text.split(",", 1)[0].replace(" version", "")
-        return head or "Npcap"
+        return head or ("libpcap" if sys.platform != "win32" else "Npcap")
 
     def devices(self):
         """[{name, description, ips, loopback}] delle schede che Npcap vede."""
         first = ctypes.POINTER(_PcapIf)()
         errbuf = ctypes.create_string_buffer(256)
         if self.lib.pcap_findalldevs(ctypes.byref(first), errbuf) != 0:
-            raise CaptureError(tr("Npcap non elenca le schede di rete: {0}").format(
-                errbuf.value.decode("utf-8", "replace")))
+            text = errbuf.value.decode("utf-8", "replace")
+            if sys.platform != "win32" and _is_permission_text(text):
+                raise CapturePermissionError(permission_message())
+            raise CaptureError(tr("Npcap non elenca le schede di rete: {0}").format(text))
         out = []
         try:
             node = first
@@ -163,10 +230,16 @@ class Npcap:
         return out
 
 
-class NpcapSource:
-    """Cattura da una scheda con Npcap, in modo promiscuo."""
+def _is_permission_text(text):
+    low = text.lower()
+    return "permission" in low or "not permitted" in low or "denied" in low
 
-    def __init__(self, device):
+
+class NpcapSource:
+    """Cattura da una scheda con Npcap (libpcap su Linux), in modo promiscuo."""
+
+    def __init__(self, device, bpf=""):
+        """bpf: filtro di cattura (per esempio "udp port 47808"), applicato dal sistema."""
         npcap = Npcap.get()
         if npcap is None:
             raise CaptureError(Npcap.why() or tr("Npcap non è installato"))
@@ -174,10 +247,36 @@ class NpcapSource:
         errbuf = ctypes.create_string_buffer(256)
         self._handle = self._lib.pcap_open_live(device.encode("utf-8"), SNAPLEN, 1, READ_TIMEOUT_MS, errbuf)
         if not self._handle:
-            raise CaptureError(tr("Npcap non apre la scheda: {0}").format(errbuf.value.decode("utf-8", "replace")))
+            text = errbuf.value.decode("utf-8", "replace")
+            if sys.platform != "win32" and (_is_permission_text(text) or not is_admin()):
+                raise CapturePermissionError(permission_message())
+            raise CaptureError(tr("Npcap non apre la scheda: {0}").format(text))
         self.linktype = self._lib.pcap_datalink(self._handle)
+        self._fd = -1
+        if sys.platform != "win32":
+            # su Linux il tempo massimo di pcap_next_ex non vale con un filtro che scarta tutto:
+            # si legge senza bloccare e si aspetta con select
+            self._fd = self._lib.pcap_get_selectable_fd(self._handle)
+            if self._fd >= 0 and self._lib.pcap_setnonblock(self._handle, 1, errbuf) != 0:
+                self._fd = -1
+        if bpf:
+            self._set_filter(bpf)
         self._header = ctypes.POINTER(_PktHdr)()
         self._data = ctypes.POINTER(ctypes.c_ubyte)()
+
+    def _set_filter(self, bpf):
+        program = _BpfProgram()
+        if self._lib.pcap_compile(self._handle, ctypes.byref(program), bpf.encode("utf-8"), 1, 0) != 0:
+            text = (self._lib.pcap_geterr(self._handle) or b"").decode("utf-8", "replace")
+            self.close()
+            raise CaptureError(tr("Filtro di cattura non valido: {0}").format(text))
+        try:
+            if self._lib.pcap_setfilter(self._handle, ctypes.byref(program)) != 0:
+                text = (self._lib.pcap_geterr(self._handle) or b"").decode("utf-8", "replace")
+                self.close()
+                raise CaptureError(tr("Filtro di cattura non valido: {0}").format(text))
+        finally:
+            self._lib.pcap_freecode(ctypes.byref(program))
 
     def read(self):
         """(istante, byte, lunghezza vera) oppure None se in 100 ms non e' arrivato niente."""
@@ -186,6 +285,12 @@ class NpcapSource:
             header = self._header.contents
             return (header.ts.sec + header.ts.usec / 1e6, ctypes.string_at(self._data, header.caplen), header.len)
         if result == 0:
+            if self._fd >= 0:
+                import select
+                try:
+                    select.select([self._fd], [], [], READ_TIMEOUT_MS / 1000)
+                except (OSError, ValueError):
+                    pass
             return None
         raise CaptureError(tr("Cattura interrotta: {0}").format(
             (self._lib.pcap_geterr(self._handle) or b"").decode("utf-8", "replace")))
@@ -203,7 +308,7 @@ class RawSource:
 
     def __init__(self, ip):
         if sys.platform != "win32":
-            raise CaptureError(tr("Il socket raw si usa solo su Windows: installa Npcap o usa tcpdump"))
+            raise CaptureError(tr("Il socket raw si usa solo su Windows: su Linux installa libpcap"))
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
         except OSError as exc:
