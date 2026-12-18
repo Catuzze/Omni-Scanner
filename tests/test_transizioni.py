@@ -25,3 +25,29 @@ def test_cambi_rapidi(app, tmp_path, monkeypatch, reduced):
         assert stack.opacity() == 1
     finally:
         close_window(ctx)
+
+
+@pytest.mark.parametrize("reduced", [True, False])
+def test_selezione_laterale(app, tmp_path, monkeypatch, reduced):
+    monkeypatch.setattr("frontend.theme._windows_animations_off", lambda: reduced)
+    ctx = open_window(tmp_path, monkeypatch)
+    try:
+        assert until(lambda: ctx.win.property("pagesStarted"))
+        go(ctx, 1)
+        pill, = visible(ctx, "pagePill")
+        nav, = visible(ctx, "navList")
+        assert until(lambda: pill.property("row") == 0)
+        nav.setProperty("currentIndex", 2)
+        assert pill.property("row") == 0
+        go(ctx, 5)
+        if reduced:
+            assert pill.property("row") == 4
+        else:
+            assert until(lambda: 0 < pill.property("row") < 4)
+        go(ctx, 3)
+        assert until(lambda: pill.property("row") == 2)
+        assert pill.y() == nav.property("originY") + 2 * (pill.height() + nav.property("spacing"))
+        go(ctx, 0)
+        assert not pill.isVisible()
+    finally:
+        close_window(ctx)
