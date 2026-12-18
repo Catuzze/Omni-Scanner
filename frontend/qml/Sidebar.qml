@@ -63,6 +63,10 @@ Rectangle {
 
     // 7.29: la pillola di vetro e' GlassPill.qml, la stessa dei controlli a segmenti e dei filtri
     component GlassSelection: GlassPill {}
+    component Slide: NumberAnimation {
+        duration: theme.reduceMotion ? 0 : 185
+        easing.type: Easing.OutCubic
+    }
     component FooterButton: Rectangle {
         id: footerItem
         property string what: ""
@@ -307,8 +311,8 @@ Rectangle {
                     height: sectionSwitch.cellHeight
                     x: sectionSwitch.inset + (root.compact ? 0 : positionIndex * width)
                     y: sectionSwitch.inset + (root.compact ? positionIndex * height : 0)
-                    Behavior on x { NumberAnimation { duration: theme.reduceMotion ? 0 : 185; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: theme.reduceMotion ? 0 : 185; easing.type: Easing.OutCubic } }
+                    Behavior on x { Slide {} }
+                    Behavior on y { Slide {} }
                 }
                 Grid {
                     anchors.fill: parent
@@ -380,6 +384,26 @@ Rectangle {
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: 4
                 model: root.pages
+                readonly property int rowHeight: root.height < 670 || root.pages.length > 8 ? 36 : 40
+                // La pagina aperta è distinta dal cursore della tastiera (currentIndex).
+                readonly property int openIndex: root.pages.findIndex(page => page.local === root.current)
+                GlassSelection {
+                    id: pagePill
+                    objectName: "pagePill"
+                    parent: navList.contentItem
+                    visible: navList.openIndex >= 0
+                    opacity: visible && root.pages[navList.openIndex]?.hidden ? 0.45 : 1
+                    width: navList.width
+                    height: navList.rowHeight
+                    radius: 13
+                    // Anima solo la riga, così lo scorrimento e lo zoom restano sincronizzati.
+                    property real row: navList.openIndex
+                    y: navList.originY + row * (height + navList.spacing)
+                    Behavior on row {
+                        enabled: pagePill.row >= 0 && navList.openIndex >= 0
+                        Slide {}
+                    }
+                }
                 ScrollBar.vertical: AppScrollBar { visible: navList.interactive; alwaysShown: true }
                 // 7.18.2 (BS-10): l'elenco delle pagine e' una fermata del Tab: frecce su e giu' per
                 // scegliere, Invio o Spazio per aprire (come il clic); parte dalla pagina aperta
@@ -388,8 +412,7 @@ Rectangle {
                 Accessible.role: Accessible.List
                 Accessible.name: qsTr("Pagine")
                 onActiveFocusChanged: if (activeFocus) {
-                    for (var i = 0; i < root.pages.length; i++)
-                        if (root.pages[i].local === root.current) { currentIndex = i; break }
+                    if (openIndex >= 0) currentIndex = openIndex
                 }
                 Keys.onReturnPressed: if (currentIndex >= 0) root.navigate(currentIndex)
                 Keys.onEnterPressed: if (currentIndex >= 0) root.navigate(currentIndex)
@@ -404,8 +427,7 @@ Rectangle {
                 }
                 // la pagina aperta resta in vista anche quando l'elenco scorre
                 function revealCurrent() {
-                    for (var i = 0; i < root.pages.length; i++)
-                        if (root.pages[i].local === root.current) { positionViewAtIndex(i, ListView.Contain); return }
+                    if (openIndex >= 0) positionViewAtIndex(openIndex, ListView.Contain)
                 }
                 onHeightChanged: Qt.callLater(revealCurrent)
                 Connections {
@@ -421,10 +443,9 @@ Rectangle {
                     readonly property bool active: modelData.local === root.current
                     opacity: modelData.hidden ? 0.45 : 1
                     width: navList.width
-                    height: root.height < 670 || root.pages.length > 8 ? 36 : 40
-                    radius: 13
-                    color: navArea.containsMouse ? root.c.hover : "transparent"
-                    GlassSelection { anchors.fill: parent; radius: parent.radius; visible: nav.active }
+                    height: navList.rowHeight
+                    radius: pagePill.radius
+                    color: !nav.active && navArea.containsMouse ? root.c.hover : "transparent"
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.title + (nav.active ? qsTr(", aperta") : "")
                     FocusRing { shown: nav.ListView.isCurrentItem && navList.activeFocus; anchors.margins: 0 }
