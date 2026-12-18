@@ -11,6 +11,7 @@ Regole:
 """
 import csv
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -48,6 +49,7 @@ from .bacnet_backend import BacnetBackend  # noqa: E402
 from .network_backend import NetworkBackend
 from .layout_prefs import LayoutPrefs  # noqa: E402
 from .aiuto import HelpModel  # noqa: E402
+from .platform_info import PlatformInfo  # noqa: E402
 from .sniffer_backend import SnifferModel  # noqa: E402
 from .demo import DemoEngine  # noqa: E402
 from .i18n import I18n  # noqa: E402
@@ -133,6 +135,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self._layout = LayoutPrefs(self._settings, parent=self)
         # 7.17: manuale, termini e licenze, "Segnala un problema" (frontend/aiuto.py); le lambda
         # leggono _open_url e _updates_repo al momento, cosi' le prove possono sostituirli
+        self._platform = PlatformInfo(self)       # 7.32: cosa c'e' su questo sistema (Linux o Windows)
         self._aiuto = HelpModel(log=self.log, diagnostics=self.diagnostics,
                                 log_folder=lambda: self._file_log.folder,
                                 open_url=lambda url: self._open_url(url),
@@ -593,6 +596,11 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
     @Property(QObject, constant=True)
     def network(self):
         return self._network
+
+    @Property(QObject, constant=True)
+    def platform(self):
+        """7.32: backend.platform (frontend/platform_info.py): quali funzioni ci sono su questo sistema."""
+        return self._platform
 
     @Property(QObject, constant=True)
     def aiuto(self):
@@ -2788,8 +2796,10 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             from serial.tools import list_ports
         except ImportError:
             return []
-        ports = sorted(list_ports.comports(),
-                       key=lambda p: (int(p.device[3:]) if p.device[3:].isdigit() else 0, p.device))
+        def order(p):
+            # COM2 prima di COM10, /dev/ttyUSB2 prima di /dev/ttyUSB10
+            return [(1, int(piece), "") if piece.isdigit() else (0, 0, piece) for piece in re.split(r"(\d+)", p.device)]
+        ports = sorted(list_ports.comports(), key=order)
         detail = lambda p: p.description if p.description and p.description != "n/a" else ""
         return [{"port": p.device, "detail": detail(p).replace(f" ({p.device})", "")} for p in ports]
 
@@ -3081,8 +3091,12 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             return
         if not updates.can_self_update():
             self._open_url(update.page_url)
-            self.log(tr("Aggiornamento: l'app non è stata installata con l'installer (avviata dai sorgenti o fuori da "
-                        "Windows), si apre la pagina della versione {0}").format(update.version), "warning")
+            if self._platform.autoUpdate:
+                self.log(tr("Aggiornamento: l'app non è stata installata con l'installer (avviata dai sorgenti o fuori da "
+                            "Windows), si apre la pagina della versione {0}").format(update.version), "warning")
+            else:
+                self.log(tr("Aggiornamento: su Linux la versione nuova non si installa da sola, si apre la pagina "
+                            "della versione {0}").format(update.version))
             return
         size = f", {update.size / 2**20:.0f} MB" if update.size else ""
         self._update_progress = 0.0

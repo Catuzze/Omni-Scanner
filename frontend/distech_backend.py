@@ -10,7 +10,7 @@ Come SimulatorMixin: Property, Slot e Signal contano per la classe finale Bacnet
 """
 from PySide6.QtCore import Property, Signal, Slot
 
-from core import distech
+from core import distech, piattaforma
 from core.edizione import CURRENT as EDITION
 from core.i18n import tr
 
@@ -26,8 +26,9 @@ class DistechMixin:
         self._distech_saved = False
 
         def work():
-            handler = distech.gfx_handler()
-            access = distech.load(EDITION)
+            # 7.32: su Linux ne' EC-gfxProgram ne' la cifratura del PC: si salta, senza errori nel log
+            handler = distech.gfx_handler() if piattaforma.supports("distech_open") else None
+            access = distech.load(EDITION) if piattaforma.supports("dpapi") else None
             self._ui(self._distech_loaded, handler, access)
 
         self._thread(work)
@@ -86,6 +87,8 @@ class DistechMixin:
         except ValueError as exc:
             return tr(str(exc))
         self._distech_access = access
+        if remember and not piattaforma.supports("dpapi"):
+            remember = False        # 7.32: la cifratura del PC e' solo di Windows: l'accesso resta in memoria
         if remember:
             try:
                 distech.save(EDITION, access)
