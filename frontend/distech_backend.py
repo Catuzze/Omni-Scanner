@@ -18,27 +18,84 @@ from core.i18n import tr
 class DistechMixin:
     distechChanged = Signal()
     gfxOpened = Signal(int, bool, str)          # dispositivo, riuscita, testo per il messaggio
+    distechLegacyChanged = Signal()
+    distechLegacyRemoved = Signal(bool, str)    # riuscita, testo per il messaggio (mai il contenuto del file)
 
     def _init_distech(self):
         """BacnetBackend.__init__ lo chiama dopo i suoi campi."""
         self._gfx_handler = ""
         self._distech_access = None             # l'accesso in uso: ricordato o solo per questa sessione
         self._distech_saved = False
+        self._distech_legacy = False            # c'e' un vecchio accesso `plain:` da proporre di togliere
+        self._distech_legacy_busy = False
 
         def work():
+            # 7.32: un accesso salvato in chiaro dalle versioni fino alla 7.31 si riconosce dal prefisso, su
+            # ogni sistema; il contenuto non si legge ne' si scrive nel log
+            legacy = distech.legacy_plain(EDITION)
             # 7.32: su Linux ne' EC-gfxProgram ne' la cifratura del PC: si salta, senza errori nel log
             handler = distech.gfx_handler() if piattaforma.supports("distech_open") else None
             access = distech.load(EDITION) if piattaforma.supports("dpapi") else None
-            self._ui(self._distech_loaded, handler, access)
+            self._ui(self._distech_loaded, handler, access, legacy)
 
         self._thread(work)
 
-    def _distech_loaded(self, handler, access):
+    def _distech_loaded(self, handler, access, legacy=False):
+        if legacy and not self._distech_legacy:
+            self._distech_legacy = True
+            self.log(tr("Distech: su questo PC c'è un accesso salvato da una versione precedente in forma leggibile"),
+                     "warning")
+            self.distechLegacyChanged.emit()
         self._gfx_handler = handler
         if access is not None and self._distech_access is None:
             self._distech_access = access
             self._distech_saved = True
         self.distechChanged.emit()
+
+    # --- vecchio accesso in forma leggibile (7.32)
+    @Property(bool, notify=distechLegacyChanged)
+    def distechLegacy(self):
+        """True finche' la persona non ha scelto: il dialogo si apre una volta per sessione."""
+        return self._distech_legacy
+
+    @Slot()
+    def dismissDistechLegacy(self):
+        """Annulla: il file resta, l'avviso ricompare alla prossima apertura dell'app (non in questa sessione)."""
+        if self._distech_legacy:
+            self._distech_legacy = False
+            self.distechLegacyChanged.emit()
+
+    @Slot()
+    def removeDistechLegacy(self):
+        """Conferma: toglie solo il vecchio file `plain:` (ricontrollato nel lavoro)."""
+        if not self._distech_legacy or self._distech_legacy_busy:
+            return
+        self._distech_legacy_busy = True
+
+        def work():
+            try:
+                done = distech.remove_legacy(EDITION)
+                error = ""
+            except OSError as exc:
+                done, error = False, str(exc)
+            except Exception as exc:    # noqa: BLE001 - chi aspetta un esito deve sempre riceverlo
+                done, error = False, tr("non riesco a togliere il vecchio accesso salvato: {0}").format(exc.__class__.__name__)
+            self._ui(self._distech_legacy_done, done, error)
+
+        self._thread(work)
+
+    def _distech_legacy_done(self, done, error):
+        self._distech_legacy_busy = False
+        self._distech_legacy = False
+        if error:
+            self.log(tr("Distech: {0}").format(error), "error")
+            self.distechLegacyRemoved.emit(False, error)
+        elif done:
+            self.log(tr("Distech: vecchio accesso salvato in forma leggibile tolto da questo PC"))
+            self.distechLegacyRemoved.emit(True, tr("Vecchio accesso tolto da questo PC"))
+        else:
+            self.distechLegacyRemoved.emit(True, tr("Il vecchio accesso non c'è più: non c'era niente da togliere"))
+        self.distechLegacyChanged.emit()
 
     # --- dispositivi
     def _distech_row(self, instance):

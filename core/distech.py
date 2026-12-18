@@ -133,6 +133,9 @@ def open_gfx(url):
 
 
 # ------------------------------------------------------------------ accesso ricordato
+_PLAIN_PREFIX = b"plain:"
+
+
 def path(edition):
     return cifratura.folder(edition) / FILE_NAME
 
@@ -181,6 +184,33 @@ def load(edition):
         return check_access(item.get("username"), item.get("password"), item.get("https", True), item.get("port"))
     except (ValueError, OSError, UnicodeDecodeError, AttributeError):
         return None
+
+
+def legacy_plain(edition):
+    """C'e' un vecchio accesso salvato in forma leggibile (formato `plain:` delle versioni fino alla
+    7.31)? Si guarda solo il prefisso: il contenuto non si decodifica, non si mostra e non va nel log.
+    Un file DPAPI, sconosciuto, rovinato o assente: False."""
+    try:
+        with open(path(edition), "rb") as handle:
+            return handle.read(len(_PLAIN_PREFIX)) == _PLAIN_PREFIX
+    except OSError:
+        return False
+
+
+def remove_legacy(edition):
+    """Toglie il vecchio file `plain:`, solo se e' ancora in quel formato (si ricontrolla qui).
+    True se tolto, False se non c'era piu' o non e' piu' nel vecchio formato (file DPAPI, sconosciuto,
+    di un'altra edizione: non si tocca). OSError con un testo chiaro se il file non si puo' togliere."""
+    if not legacy_plain(edition):
+        return False
+    try:
+        path(edition).unlink()
+    except FileNotFoundError:
+        return False
+    except OSError as error:
+        raise OSError(tr("non riesco a togliere il vecchio accesso salvato ({0}): controlla i permessi del file "
+                         "e riprova").format(error.strerror or error.__class__.__name__)) from error
+    return True
 
 
 def remove(edition):

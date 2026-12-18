@@ -3743,6 +3743,12 @@ EN.update({
 
 # ---------------------------------------------------------------- 7.32 Linux in core (rete, cattura, permessi)
 EN.update({
+    "non riesco a togliere il vecchio accesso salvato ({0}): controlla i permessi del file e riprova": "cannot remove the old saved access ({0}): check the file permissions and try again",
+    "non riesco a togliere il vecchio accesso salvato: {0}": "cannot remove the old saved access: {0}",
+    "Distech: su questo PC c'è un accesso salvato da una versione precedente in forma leggibile": "Distech: this PC has an access saved by a previous version in readable form",
+    "Distech: vecchio accesso salvato in forma leggibile tolto da questo PC": "Distech: old access saved in readable form removed from this PC",
+    "Vecchio accesso tolto da questo PC": "Old access removed from this PC",
+    "Il vecchio accesso non c'è più: non c'era niente da togliere": "The old access is gone: there was nothing to remove",
     "La cattura dei pacchetti c'è solo su Windows e Linux": 'Packet capture is available only on Windows and Linux',
     'libpcap non è installata: installa libpcap (sudo apt install libpcap0.8)': 'libpcap is not installed: install libpcap (sudo apt install libpcap0.8)',
     'Filtro di cattura non valido: {0}': 'Invalid capture filter: {0}',
@@ -3776,6 +3782,9 @@ EN.update({
 
 # ---------------------------------------------------------------- 7.32 grafica su Linux
 EN.update({
+    "Accesso Distech salvato in forma leggibile": "Distech access saved in readable form",
+    "Su questo PC c'è un accesso Distech salvato da una versione precedente in forma leggibile: chiunque apra il file può ricavarne la password. Questa versione non lo usa più. Togliere il vecchio accesso salvato? Dovrai scrivere di nuovo l'accesso quando ti serve.": "This PC has a Distech access saved by a previous version in readable form: anyone who opens the file can get the password from it. This version no longer uses it. Remove the old saved access? You will have to enter the access again when you need it.",
+    "Distech: {0}": "Distech: {0}",
     "Apri la pagina delle release": "Open the releases page",
     "Aggiornamento: su Linux la versione nuova non si installa da sola, si apre la pagina della versione {0}":
         "Update: on Linux the new version does not install itself, the page of version {0} is opened",
