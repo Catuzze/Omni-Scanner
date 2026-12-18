@@ -203,12 +203,40 @@ begin
   Result := ExpandConstant('{app}\path-aggiunto.txt');
 end;
 
+{ True se la cartella e' una delle voci del PATH. Non si confronta PathWithout con il PATH
+  intero: PathWithout toglie anche le voci vuote, e un PATH che finisce con ";" (frequente)
+  sembrerebbe contenere gia' la cartella, che cosi' non verrebbe mai aggiunta. }
+function PathContains(const Path, Dir: String): Boolean;
+var
+  Rest, Item: String;
+  P: Integer;
+begin
+  Result := False;
+  Rest := Path;
+  while (Rest <> '') and not Result do
+  begin
+    P := Pos(';', Rest);
+    if P = 0 then
+    begin
+      Item := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Item := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, Length(Rest));
+    end;
+    if (Item <> '') and (CompareText(RemoveBackslash(Item), RemoveBackslash(Dir)) = 0) then
+      Result := True;
+  end;
+end;
+
 function AppInPath: Boolean;
 var
   Old: String;
 begin
   Result := RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) and
-            (PathWithout(Old, ExpandConstant('{app}')) <> Old);
+            PathContains(Old, ExpandConstant('{app}'));
 end;
 
 { Aggiunge la cartella al PATH solo se non c'e' gia'; in quel caso non segna nulla.
@@ -224,7 +252,7 @@ begin
   Dir := ExpandConstant('{app}');
   if not RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) then
     Old := '';
-  if Old <> '' then
+  if (Old <> '') and (Copy(Old, Length(Old), 1) <> ';') then
     Old := Old + ';';
   if RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', Old + Dir) then
     SaveStringToFile(PathMarker, 'Aggiunto al PATH dall''installer / Added to PATH by the installer' + #13#10, False);
