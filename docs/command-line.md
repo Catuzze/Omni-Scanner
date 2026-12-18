@@ -36,4 +36,9 @@ Serial ports need the `dialout` group (`sudo usermod -aG dialout $USER`, then lo
 
 ## Containers
 
-`compose.yaml` starts a lab with a simulated Modbus TCP server and a BACnet simulator. BACnet discovery uses broadcast, so Who-Is works only with host networking on Linux. Docker Desktop on Windows keeps the container network separate: use `omni.exe` there.
+`compose.yaml` starts a test lab; the process in the container runs as an unprivileged user (1000).
+
+- **Modbus** (always): `docker compose up --build` starts a simulated Modbus TCP server. Inside the container it listens on `0.0.0.0`, but the port is published only on your PC (`127.0.0.1:5020`): try `omni modbus read --host 127.0.0.1 --port 5020 --address 3`. To open it on a bench LAN on purpose, change the `ports` line to `"5020:5020"` (all adapters) or `"192.168.1.50:5020:5020"` (one adapter). The simulator has no authentication: use an isolated network only.
+- **BACnet** (separate): it is in the `bacnet` profile and never starts by itself. Copy `.env.example` to `.env`, set `OMNI_BACNET_INTERFACE=IP/MASK` to the bench adapter (for example `192.168.1.50/24`) and run `docker compose --profile bacnet up --build`. Without the variable the service stops at once with a clear message (exit code 2).
+- **BACnet limits**: Who-Is is a broadcast and does not cross Docker's bridge network, so the service uses `network_mode: host`, which works on Linux only. With Docker Desktop on Windows or macOS the "host network" is the virtual machine's, and Who-Is does not find the devices of the plant: use `omni` installed on the PC there.
+- A serial port is passed with `--device /dev/ttyUSB0`.

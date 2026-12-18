@@ -73,6 +73,76 @@ jobs:
           docker run --rm omni-scanner:prova --version
           test "$(docker run --rm omni-scanner:prova --version)" = "Omni-Scanner $(cat VERSION)"
           test "$(docker run --rm --entrypoint id omni-scanner:prova -u)" != 0
+      - name: Utente senza privilegi (id -u = 1000)
+        timeout-minutes: 2
+        run: |
+          test "$(docker run --rm --entrypoint id omni-scanner:prova -u)" = 1000
+      - name: Prova Compose (con e senza il profilo bacnet)
+        timeout-minutes: 5
+        run: |
+          # senza profilo: passa, anche senza la variabile
+          env -u OMNI_BACNET_INTERFACE docker compose -f compose.yaml config -q
+          # la porta Modbus e' pubblicata solo su 127.0.0.1
+          docker compose -f compose.yaml config | grep -q 'host_ip: 127.0.0.1'
+          # con il profilo e la variabile: passa
+          OMNI_BACNET_INTERFACE=192.168.1.50/24 docker compose -f compose.yaml --profile bacnet config -q
+          # con il profilo ma senza variabile: il servizio si ferma subito con un messaggio chiaro
+          docker tag omni-scanner:prova omni-scanner:lab
+          set +e
+          env -u OMNI_BACNET_INTERFACE docker compose -f compose.yaml --profile bacnet run --rm --no-deps bacnet > /tmp/bacnet-senza.txt 2>&1
+          codice=$?
+          set -e
+          cat /tmp/bacnet-senza.txt
+          test "$codice" = 2
+          grep -q 'Manca OMNI_BACNET_INTERFACE' /tmp/bacnet-senza.txt
+      - name: Prova Modbus e BACnet fra due contenitori su una rete interna
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          # rete senza uscita: nessun traffico verso fuori, i contenitori si vedono solo fra loro
+          docker network create --internal --subnet 10.77.0.0/24 omni-prova-rete
+          docker run -d --name omni-prova-modbus --network omni-prova-rete --ip 10.77.0.10 \
+            omni-scanner:prova sim modbus --interface 0.0.0.0 --port 5020 --duration 120
+          # (a) lettura dal secondo contenitore: registro 3 = 3, codice 0 (qualche tentativo: il server parte)
+          ok=0
+          for i in $(seq 1 15); do
+            if docker run --rm --network omni-prova-rete omni-scanner:prova \
+                 modbus read --host 10.77.0.10 --port 5020 --address 3 --format json > /tmp/modbus.json 2> /tmp/modbus.err; then
+              ok=1; break
+            fi
+            sleep 2
+          done
+          cat /tmp/modbus.json /tmp/modbus.err
+          test "$ok" = 1
+          python3 -c 'import json; d = json.load(open("/tmp/modbus.json")); assert d[0]["address"] == 3 and d[0]["value"] == 3, d'
+          # (b) BACnet: Who-Is diretto dal secondo contenitore, istanza di partenza 1001
+          docker run -d --name omni-prova-bacnet --network omni-prova-rete --ip 10.77.0.20 \
+            omni-scanner:prova sim bacnet --interface 10.77.0.20/24 --duration 90
+          ok=0
+          for i in $(seq 1 15); do
+            if docker run --rm --network omni-prova-rete --ip 10.77.0.21 omni-scanner:prova \
+                 bacnet whois --interface 10.77.0.21/24 --address 10.77.0.20:47808 --low 1001 --high 1001 --format json > /tmp/whois.json 2> /tmp/whois.err; then
+              ok=1; break
+            fi
+            sleep 2
+          done
+          cat /tmp/whois.json /tmp/whois.err
+          test "$ok" = 1
+          python3 -c 'import json; d = json.load(open("/tmp/whois.json")); assert d[0]["instance"] == 1001 and d[0]["address"].startswith("10.77.0.20"), d'
+          # arresto ordinato: il simulatore esce da solo con SIGTERM (codice 0)
+          docker stop -t 15 omni-prova-modbus omni-prova-bacnet
+      - name: Nessun contenitore residuo
+        if: always()
+        timeout-minutes: 3
+        run: |
+          docker logs omni-prova-modbus 2>&1 | tail -n 20 || true
+          docker logs omni-prova-bacnet 2>&1 | tail -n 20 || true
+          docker rm -f omni-prova-modbus omni-prova-bacnet 2>/dev/null || true
+          docker network rm omni-prova-rete 2>/dev/null || true
+          docker compose -f compose.yaml --profile bacnet down --remove-orphans 2>/dev/null || true
+          residui=$(docker ps -a --filter name=omni-prova -q)
+          test -z "$residui" || { docker ps -a; exit 1; }
+          test -z "$(docker network ls --filter name=omni-prova-rete -q)"
       # Pubblicazione: stesse condizioni del job "release" di windows.yml (etichetta v*, oppure
       # avvio a mano da main con "publish"). Mai in una PR.
       - name: Login a ghcr.io
