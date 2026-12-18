@@ -60,6 +60,18 @@ jobs:
           }
       - run: .\build.bat
         if: github.event_name != 'pull_request'
+      - name: omni.exe (riga di comando) gira dopo la build
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 2
+        run: |
+          $v = (Get-Content VERSION).Trim()
+          $out = & dist\OmniScanner\omni.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "omni.exe --version failed" }
+          if ("$out" -notmatch [regex]::Escape($v)) { throw "omni.exe --version: unexpected output '$out'" }
+          & dist\OmniScanner\omni.exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "omni.exe --help failed" }
+          # omni.exe non deve portarsi dietro Qt
+          if (Select-String -Path dist\OmniScanner\omni.exe -Pattern 'Qt6Core' -Quiet) { throw "omni.exe contains Qt" }
       - run: python tools/portable.py
         if: github.event_name != 'pull_request'
       - name: Start portable app from extracted ZIP
@@ -76,6 +88,10 @@ jobs:
             if ($log -and (Select-String -Path $log.FullName -Pattern 'Startup:|Avvio:' -Quiet)) { break }
           }
           if ($i -eq 60) { throw "No startup confirmation in portable log" }
+          & "$dir\omni.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "Portable omni.exe --version failed" }
+          & "$dir\omni.exe" --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Portable omni.exe --help failed" }
           Get-Content $log.FullName -Tail 6
           if (!(Get-ChildItem "$dir\Data" -Recurse -Filter "*.ini")) { throw "No portable settings" }
           $proc.Refresh()
@@ -92,7 +108,7 @@ jobs:
             if ($proc.ExitCode -ne 0) { throw "Setup failed for $lang" }
             $ini = Get-Content "$dir\setup-language.ini" -Raw
             if ($ini -notmatch "language=$lang\b") { throw "Incorrect setup language for $lang" }
-            foreach ($file in "OmniScanner.exe","_internal\manuals\Omni-Scanner-EN.pdf","_internal\manuals\Omni-Scanner-IT.pdf","Terms of use.txt","Termini d'uso.txt") {
+            foreach ($file in "OmniScanner.exe","omni.exe","_internal\manuals\Omni-Scanner-EN.pdf","_internal\manuals\Omni-Scanner-IT.pdf","Terms of use.txt","Termini d'uso.txt") {
               if (!(Test-Path "$dir\$file")) { throw "Missing $file" }
             }
             $proc = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru

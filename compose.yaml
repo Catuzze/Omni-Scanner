@@ -1,0 +1,24 @@
+# Laboratorio di prova: due dispositivi simulati, uno Modbus e uno BACnet.
+#   docker compose up --build
+# Poi dal tuo PC o da un altro contenitore usa `omni modbus ...` e `omni bacnet ...` contro
+# 127.0.0.1:5020 (Modbus) e l'indirizzo della scheda scelta sotto (BACnet).
+# Le opzioni precise sono in `omni sim modbus --help` e `omni sim bacnet --help`.
+services:
+  modbus:
+    build: .
+    image: omni-scanner:lab
+    # server Modbus TCP simulato sulla porta 5020 (la 502 vuole privilegi)
+    command: ["sim", "modbus", "--interface", "0.0.0.0", "--port", "5020"]
+    ports:
+      - "5020:5020"
+
+  bacnet:
+    build: .
+    image: omni-scanner:lab
+    # BACnet/IP funziona con i broadcast (Who-Is) sulla porta UDP 47808. Su Linux i broadcast
+    # non attraversano la rete "bridge" di Docker e il mapping delle porte non li inoltra: serve
+    # la rete dell'host (network_mode: host), che sostituisce "ports". Funziona solo su Linux
+    # (non su Docker Desktop per Windows/macOS). Sostituisci con l'indirizzo e la maschera della
+    # tua scheda di rete, per esempio 192.168.1.50/24.
+    network_mode: host
+    command: ["sim", "bacnet", "--interface", "192.168.1.50/24"]
