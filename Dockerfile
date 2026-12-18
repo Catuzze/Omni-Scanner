@@ -19,6 +19,7 @@ WORKDIR /src
 COPY pyproject.toml VERSION LICENSE README.md ./
 COPY core ./core
 COPY omni_cli ./omni_cli
+COPY edizioni ./edizioni
 RUN pip install --no-cache-dir . && rm -rf /src
 
 # utente senza privilegi

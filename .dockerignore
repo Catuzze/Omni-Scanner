@@ -6,5 +6,6 @@
 !README.md
 !core/
 !omni_cli/
+!edizioni/*/edizione.ini
 **/__pycache__
 **/*.pyc

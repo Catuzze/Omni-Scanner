@@ -32,10 +32,12 @@ omni = "omni_cli.main:main"
 omni-scanner = "omni_cli.main:main"
 
 [tool.setuptools]
-packages = ["core", "omni_cli"]
+# edizioni: solo edizione.ini (nome, cartella dei dati, repository degli aggiornamenti), letto da core/edizione.py
+packages = ["core", "omni_cli", "edizioni"]
 
 [tool.setuptools.dynamic]
 version = {file = "VERSION"}
 
 [tool.setuptools.package-data]
 core = ["oui.tsv.gz"]
+edizioni = ["*/edizione.ini"]

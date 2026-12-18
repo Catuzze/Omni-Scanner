@@ -22,16 +22,8 @@ MODULES = (
 
 
 def _version():
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    try:
-        with open(os.path.join(here, "VERSION"), encoding="utf-8") as f:
-            return f.read().strip()
-    except OSError:
-        try:
-            from importlib.metadata import version
-            return version("omni-scanner")
-        except Exception:
-            return "?"
+    from core.version import VERSION
+    return VERSION
 
 
 def _system_language():
@@ -112,3 +104,10 @@ def main(argv=None):
     except KeyboardInterrupt:
         output.info(tr("interrotto"))
         return 130
+    except BrokenPipeError:
+        # chi legge l'uscita (head, Select-Object -First) ha chiuso prima della fine: non e' un errore
+        try:
+            sys.stdout = open(os.devnull, "w")
+        except OSError:
+            pass
+        return output.EXIT_OK
