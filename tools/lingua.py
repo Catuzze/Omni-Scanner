@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-PY_FILES = ["main_qt.py"] + [f"{folder}/{name}" for folder in ("core", "frontend")
+PY_FILES = ["main_qt.py"] + [f"{folder}/{name}" for folder in ("core", "frontend", "omni_cli")
                              for name in sorted(os.listdir(os.path.join(ROOT, folder)))
                              if name.endswith(".py") and name != "lingua_en.py"]
 QML_DIR = os.path.join(ROOT, "frontend", "qml")

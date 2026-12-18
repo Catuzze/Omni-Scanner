@@ -180,7 +180,7 @@ Rectangle {
             Chip { label: qsTr("stato"); text: root.info.state && root.info.state !== "ok" ? root.info.state : "" }
             // 7.22: controller Distech su BACnet/IP: EC-gfxProgram gia' collegato (i due pulsanti vanno a capo insieme)
             Row {
-                visible: root.info.distech === true
+                visible: root.info.distech === true && backend.platform.distechOpen
                 spacing: 2
                 AppButton {
                     objectName: "openGfxButton"

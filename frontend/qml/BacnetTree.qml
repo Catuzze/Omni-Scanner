@@ -521,7 +521,7 @@ Rectangle {
             id: gfxItem
             objectName: "gfxMenuItem"
             // in un Menu una voce nascosta deve anche avere altezza 0, se no resta il buco
-            visible: root.menuDistech
+            visible: root.menuDistech && backend.platform.distechOpen
             height: visible ? 32 : 0
             text: qsTr("Apri in EC-gfxProgram")
             enabled: bacnet.gfxInstalled && bacnet.gfxHost(root.menuRow.device === undefined ? -1 : root.menuRow.device).length > 0

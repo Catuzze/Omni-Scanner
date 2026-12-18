@@ -81,7 +81,7 @@ Rectangle {
         port.text = load("port", "502")
         tcpTimeout.text = load("timeout", "1")
         rtuTimeout.text = load("timeout", "1")
-        com.select(load("com", "COM3"))
+        com.select(load("com", backend.platform.serialExample))
         baud.select(load("baud", "9600"))
         parity.current = load("parity", "N")
         stopbits.current = load("stopbits", "1")

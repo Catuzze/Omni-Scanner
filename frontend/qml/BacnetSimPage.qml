@@ -36,6 +36,8 @@ Item {
             else bacnet.toggleSimDevice(row)
             return
         }
+        // 7.32: su Linux niente IP aggiunti alla scheda: la voce non parte e il motivo si legge sotto l'elenco
+        if (!backend.platform.ipAlias) { bacnet.startSimsAddingIps(row); return }
         confirmStart.ask(ips.length === 1 ? qsTr("Aggiungere %1 alla scheda di rete?").arg(ips[0])
                                      : qsTr("Aggiungere %1 indirizzi alla scheda di rete?").arg(ips.length),
                     ips.length === 1
@@ -60,6 +62,8 @@ Item {
         : root.kind === "routed" && !bacnet.simHasRouter ? qsTr("Serve un router BACnet simulato: Nuovo › Router BACnet.")
         : root.kind === "ip" && bacnet.simMissingIp.length && !bacnet.simMissingAdapter.length
           ? qsTr("%1 non è un indirizzo del PC e non è nella rete di nessuna sua scheda: scegli un indirizzo libero della rete dell'impianto.").arg(bacnet.simMissingIp)
+        : root.kind === "ip" && bacnet.simMissingIp.length && !backend.platform.ipAlias
+          ? qsTr("%1 non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. Scegli un indirizzo del PC o aggiungilo tu.").arg(bacnet.simMissingIp)
         : root.kind === "ip" && bacnet.simMissingIp.length
           ? qsTr("%1 non è ancora un indirizzo del PC: Avvia controlla che sia libero e lo aggiunge alla scheda «%2» (Windows chiede il permesso di amministratore), fino al riavvio del PC.").arg(bacnet.simMissingIp).arg(bacnet.simMissingAdapter)
         : qsTr("Fermo: con Modifica scegli indirizzo, nome e profilo, poi Avvia.")
@@ -830,6 +834,7 @@ Item {
         }
         Action {
             objectName: "simRemoveIpsAction"
+            property bool hidden: !backend.platform.ipAlias      // 7.32: su Linux l'app non aggiunge IP
             text: bacnet.simAddedIps.length ? qsTr("Togli gli IP aggiunti (%1)…").arg(bacnet.simAddedIps.length)
                                             : qsTr("Togli gli IP aggiunti")
             enabled: bacnet.simAddedIps.length > 0 && !bacnet.simBusy.length
