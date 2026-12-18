@@ -36,7 +36,7 @@ omni capture -i eth0 -f "udp port 47808" -s 60 -o bacnet.pcap
 PowerShell legge il JSON con `ConvertFrom-Json`:
 
 ```powershell
-$valori = omni modbus read --host 192.168.1.20 --count 4 --format json | ConvertFrom-Json
+$valori = omni modbus read --host 192.168.1.20 --address 0 --count 4 --format json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { Write-Error "lettura non riuscita" }
 ```
 

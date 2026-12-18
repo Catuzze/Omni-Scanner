@@ -138,12 +138,54 @@ def test_sim_bacnet_porta_occupata_e_cov_non_valido(capsys):
     assert code == output.EXIT_USAGE
 
 
-@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="serve un utente senza root")
-def test_porta_bassa_senza_root_da_permesso(capsys):
-    code, _, err = run(capsys, "sim", "bacnet", "--interface", "127.0.0.1/8", "--port", "80")
-    assert code == output.EXIT_PERMISSION and "root" in err
-    code, _, _ = run(capsys, "sim", "modbus", "--port", "80")
-    assert code == output.EXIT_PERMISSION
+def _bind_negato_possibile():
+    """True solo se qui un utente comune non puo' aprire la porta 80: non root, senza la capacita'
+    NET_BIND_SERVICE e con la soglia delle porte non privilegiate sopra 80 (dove e' 0 il bind riesce)."""
+    if not hasattr(os, "geteuid") or os.geteuid() == 0:
+        return False
+    try:
+        soglia = int(Path("/proc/sys/net/ipv4/ip_unprivileged_port_start").read_text())
+        for riga in Path("/proc/self/status").read_text().splitlines():
+            if riga.startswith("CapEff:"):
+                if int(riga.split()[1], 16) & (1 << 10):          # CAP_NET_BIND_SERVICE
+                    return False
+    except (OSError, ValueError):
+        return False
+    return soglia > 80
+
+
+class _SocketSenzaPermesso(socket.socket):
+    """Imita il sistema che nega il bind: ogni bind da' PermissionError (EACCES)."""
+
+    def bind(self, address):
+        import errno as _errno
+        raise PermissionError(_errno.EACCES, os.strerror(_errno.EACCES))
+
+
+def test_porta_bassa_permesso_negato_imitato(capsys, monkeypatch):
+    """Prova unitaria, uguale su ogni sistema: PermissionError sul bind UDP (BACnet) e TCP (Modbus) -> codice 3."""
+    monkeypatch.setattr(socket, "socket", _SocketSenzaPermesso)
+    code, _, err = run(capsys, "sim", "bacnet", "--interface", "127.0.0.1/8", "--port", "80", "--duration", "1")
+    assert code == output.EXIT_PERMISSION == 3 and "UDP" in err and "root" in err
+    code, _, err = run(capsys, "sim", "modbus", "--interface", "127.0.0.1", "--port", "80", "--duration", "1")
+    assert code == output.EXIT_PERMISSION and "TCP" in err and "root" in err
+
+
+@pytest.mark.skipif(not _bind_negato_possibile(), reason="qui la porta 80 si puo' aprire (root, capacita' o soglia 0)")
+def test_porta_bassa_senza_root_da_permesso_reale():
+    """Prova vera, solo dove il sistema nega davvero il bind; sempre con --duration e timeout del processo."""
+    for args in (("sim", "bacnet", "--interface", "127.0.0.1/8", "--port", "80"),
+                 ("sim", "modbus", "--interface", "127.0.0.1", "--port", "80")):
+        env = dict(os.environ, OMNI_LANG="it", QT_QPA_PLATFORM="offscreen")
+        proc = subprocess.Popen([sys.executable, "-m", "omni_cli", *args, "--duration", "5"], cwd=ROOT, env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            _, err = proc.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            pytest.fail("il simulatore e' rimasto acceso sulla porta 80: " + " ".join(args))
+        assert proc.returncode == output.EXIT_PERMISSION and "root" in err
 
 
 # ------------------------------------------------------------------ Modbus
