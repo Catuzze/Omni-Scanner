@@ -7,6 +7,19 @@ stessi spazi in testa e in coda (i pezzi di frase si concatenano). SAME: i
 testi che in inglese restano uguali (sigle, nomi, termini tecnici).
 """
 EN = {
+    "Frame incompleto o non riconosciuto": "Incomplete or unrecognized frame",
+    "La priorità %1 mantiene il controllo": "Priority %1 remains in control",
+    "Resta attivo %1. Il comando alla priorità %2 potrà avere effetto quando le priorità superiori saranno libere.":
+        "%1 remains active. The command at priority %2 can take effect once all higher priorities are free.",
+    "%1 · Attiva": "%1 · Active",
+    "%1 · Scelta": "%1 · Selected",
+    "Con dati": "With data",
+    "Senza risposta": "No response",
+    "Incerto": "Uncertain",
+    "Da interrogare": "Pending",
+    "Mappa degli ID": "ID map",
+    "Valore da inviare": "Value to send",
+    "Invariato": "Unchanged",
     "Ordine dei byte": "Byte order",
     "Scegli": "Select",
     "Invio": "Enter",

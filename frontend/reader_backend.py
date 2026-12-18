@@ -878,6 +878,37 @@ class ReaderMixin:
         if ok and not self._reader_running:
             self.readOnce()
 
+    @Slot(int, result="QVariantList")
+    def writeSnapshot(self, row):
+        return list(self._last_values[row:]) if self._last_values and row >= 0 else []
+
+    @Slot("QVariantList", str, str, str, result="QVariantMap")
+    def writeComparison(self, snapshot, kind, text, order):
+        from decimal import Decimal
+        try:
+            values = dec.encode_for_write(kind, text, order, "Holding Registers")
+        except Exception as exc:
+            return dict(error=str(exc), rows=[], before="—", after="—", delta="")
+        rows = [dict(old=f"0x{snapshot[i]:04X}" if i < len(snapshot) else "—",
+                     new=f"0x{v:04X}") for i, v in enumerate(values)]
+
+        def display(words):
+            if len(words) < len(values):
+                return "—"
+            if kind == "Raw":
+                return str(words[0] - 65536 if words[0] >= 32768 and text.strip().startswith("-") else words[0])
+            if kind == "ASCII":
+                return dec.decode(kind, words[:len(values)], order)
+            return dec.exact_text(dec.decode(kind, words[:len(values)], order), kind)
+
+        before, after = display(snapshot), display(values)
+        delta = ""
+        if kind != "ASCII" and before != "—":
+            a, b = Decimal(before), Decimal(after)
+            if a.is_finite() and b.is_finite():
+                delta = f"{b-a:+}"
+        return dict(error="", rows=rows, before=before, after=after, delta=delta)
+
     @Slot(str, "QVariantList", result=str)
     def previewWrite(self, text, meta):
         """Anteprima dei registri che verrebbero scritti (per il dialogo)."""

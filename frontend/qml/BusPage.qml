@@ -122,12 +122,76 @@ Item {
                 onContextRequested: function(row, x, y) { busMenu.row = row; busMenu.popup() }
             }
         }
+        Card {
+            id: details
+            objectName: "busDetails"
+            shown: busTable.currentRow >= 0 && busTable.currentRow < backend.busFrames.count
+            Layout.fillWidth: true
+            padding: 12
+            readonly property var decoded: {
+                backend.i18n.lang
+                return shown ? backend.frameDetail(backend.busFrames.get(busTable.currentRow).hex || "") : ({title:"", fields:[]})
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    text: details.decoded.title
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: root.c.text
+                    wrapMode: Text.WordWrap
+                }
+                AppButton {
+                    variant: "ghost"; compact: true; iconName: "\ue5cd"
+                    accessibleName: qsTr("Chiudi")
+                    onClicked: busTable.currentRow = -1
+                }
+            }
+            ListView {
+                Layout.fillWidth: true
+                implicitHeight: 86
+                orientation: ListView.Horizontal
+                clip: true
+                spacing: 8
+                model: details.decoded.fields
+                ScrollBar.horizontal: AppScrollBar {}
+                delegate: Rectangle {
+                    required property var modelData
+                    height: 76
+                    width: Math.max(134, (ListView.view.width + 8) / Math.max(1, ListView.view.count) - 8)
+                    radius: 10
+                    color: modelData.tone ? root.c[modelData.tone + "Soft"] : root.c.surface2
+                    Column {
+                        x: 12
+                        width: parent.width - 24
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text { text: modelData.label; font.pixelSize: 12; color: root.c.textMuted }
+                        Text {
+                            width: parent.width
+                            text: modelData.hex
+                            elide: Text.ElideRight
+                            font.pixelSize: 17; font.family: theme.mono; font.weight: Font.DemiBold
+                            color: modelData.tone ? root.c[modelData.tone] : root.c.text
+                            HoverHandler { id: hexHover }
+                            ToolTip.visible: truncated && hexHover.hovered
+                            ToolTip.text: text
+                        }
+                        Text { text: modelData.value; font.pixelSize: 12; color: root.c.text }
+                    }
+                }
+            }
+        }
     }
 
     // Lo scorrimento automatico va tenuto sull'ultima riga solo se l'utente
     // non si è spostato a mano indietro a guardare un frame.
     Connections {
         target: backend.busFrames
+        function onModelReset() { busTable.currentRow = -1 }
+        function onRowsRemoved(parent, first, last) {
+            if (first === 0) busTable.currentRow = Math.max(-1, busTable.currentRow - last - 1)
+        }
         function onCountChanged() {
             // con la tabella ordinata (clic sull'intestazione) i frame nuovi non sono in fondo
             if (root.autoScroll && !busTable.sorted && busTable.view.count > 0)

@@ -177,9 +177,11 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self._log_view = LevelFilter(self._log, self)
 
         # --- scansione
-        self._devices = ListModel(("slave", "status", "response", "errorsText", "quality", "level"), self)
+        self._devices = ListModel(("slave", "status", "response", "errorsText", "quality", "level", "answer"), self)
         self._scanning = False
         self._scan_stop = False
+        self._scan_start = 1
+        self._scan_other = set()
         self._scan_done = 0
         self._scan_total = 0
         self._scan_found = 0
@@ -1062,6 +1064,8 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         start, end = max(0, low), min(247, high)
         self._scan_stop = False
         self._scanning = True
+        self._scan_start = start
+        self._scan_other.clear()
         self._scan_done, self._scan_total, self._scan_found = 0, end - start + 1, 0
         self._devices.clear()
         self.engine.reset_stats()
@@ -1102,7 +1106,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
                         ignored.append(slave)
                     elif probe["present"]:
                         add(slave, elapsed, probe)
-                    self._ui(self._scan_progress, index, found)
+                    self._ui(self._scan_progress, index, found, slave if slave in ignored else None)
                 # BUGFIX (slave occupato sparito): se il gateway dice "occupato"
                 # (05/06) per gli ID assenti, uno slave vero ma occupato in
                 # quell'istante risponde allo stesso modo e spariva. Quegli ID
@@ -1190,7 +1194,19 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             how = tr(", con l'eccezione {0}").format(describe_exception(probe['code']))
         self.log(tr("Scansione: trovato slave {0} (risposta in {1:.1f} ms{2})").format(slave, elapsed, how))
 
-    def _scan_progress(self, done, found):
+    @Property("QVariantMap", notify=scanChanged)
+    def scanMap(self):
+        found = {r["slave"]: r.get("answer", "data") for r in self._devices.items}
+        states = [found.get(self._scan_start + i,
+                            "other" if self._scan_start + i in self._scan_other else
+                            "silent" if i < self._scan_done else "pending")
+                  for i in range(self._scan_total)]
+        return dict(start=self._scan_start, states=states,
+                    counts={key: states.count(key) for key in ("data", "exception", "silent", "other", "pending")})
+
+    def _scan_progress(self, done, found, ignored=None):
+        if ignored is not None:
+            self._scan_other.add(ignored)
         self._scan_done, self._scan_found = done, found
         self.scanChanged.emit()
 
@@ -2687,6 +2703,42 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             "tone": "exc" if "EXC" in frame["info"] else frame["dir"].lower(),
         } for frame in frames])
         self._bus_frames.trim_front(BUS_MAX_ROWS)
+
+    @Slot(str, result="QVariantMap")
+    def frameDetail(self, text):
+        from core.sniffer_modbus import crc_ok, exception_text
+        try:
+            raw = bytes.fromhex(text)
+        except ValueError:
+            raw = b""
+        fields = []
+
+        def part(label, data, value="", tone=""):
+            fields.append(dict(label=label, hex=data.hex(" ").upper(), value=str(value), tone=tone))
+
+        tcp = len(raw) >= 8 and raw[2:4] == bytes(2) and int.from_bytes(raw[4:6], "big") == len(raw) - 6
+        if tcp:
+            part(tr("Transazione"), raw[:2], int.from_bytes(raw[:2], "big"))
+            part(tr("Protocollo"), raw[2:4], "Modbus")
+            part(tr("Lunghezza"), raw[4:6], f"{len(raw)-6} byte")
+            body = raw[6:]
+        elif crc_ok(raw):
+            body = raw[:-2]
+        else:
+            part(tr("Dati"), raw)
+            return dict(title=tr("Frame incompleto o non riconosciuto"), fields=fields)
+        unit, fc = body[:2]
+        part(tr("Unità"), body[:1], f"Slave {unit}", "accent")
+        part(tr("Funzione"), body[1:2], f"FC{fc & 127:02d}", "warning" if fc & 128 else "")
+        title = f"Modbus {'TCP' if tcp else 'RTU'} · Slave {unit} · FC{fc & 127:02d}"
+        if fc & 128 and len(body) == 3:
+            part(tr("Eccezione"), body[2:], f"{body[2]:02d}", "danger")
+            title += " · " + exception_text(body[2])
+        elif len(body) > 2:
+            part(tr("Dati"), body[2:])
+        if not tcp:
+            part("CRC", raw[-2:], "OK")
+        return dict(title=title, fields=fields)
 
     @Slot(QUrl)
     def exportBusCsv(self, url):

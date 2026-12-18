@@ -192,10 +192,9 @@ def test_decimali_nel_modulo_e_nel_menu_della_riga(win):
     assert until(lambda: len(b.monitorRows.get(0)["valueText"].split(".")[1]) == 1)
     # il grafico: il campione sotto il mouse con le cifre della riga
     tip = [n for n in items(win, lambda n: n.objectName() == "chartTipValue")][0]
-    chart = tip
-    while not chart.property("rowKey"):
-        chart = chart.parentItem()
-    hover(win, chart)
+    # In modalità compatta il lato destro è il valore, il grafico sta al centro.
+    plot = items(win, lambda n: n.objectName() == "chartPlot")[0]
+    hover(win, plot)
     assert until(lambda: tip.isVisible() and tip.property("text").endswith(" V")), tip.property("text")
     assert len(tip.property("text")[:-2].split(".")[1]) == 1, tip.property("text")
     b.stopMonitor()

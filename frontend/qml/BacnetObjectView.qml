@@ -27,6 +27,7 @@ Rectangle {
     readonly property bool hasValue: info.watchable === true
     readonly property bool commandable: detail.priorities !== undefined
     readonly property int priority: Math.max(1, Math.min(16, parseInt(f.priority) || 16))
+    readonly property bool masked: commandable && detail.active > 0 && detail.active < priority
     readonly property var tabs: isTrend ? ["Registro", "Proprietà"]
                                : isSchedule ? [type === "calendar" ? "Calendario" : "Orario", "Proprietà"]
                                : isFile ? ["File", "Proprietà"]
@@ -232,7 +233,39 @@ Rectangle {
                     spacing: 12
 
                     SectionTitle { text: qsTr("Scrivi il valore") }
+                    Rectangle {
+                        objectName: "priorityWarning"
+                        visible: root.masked
+                        Layout.fillWidth: true
+                        implicitHeight: warningText.implicitHeight + 24
+                        radius: 12
+                        color: root.c.warningSoft
+                        Icon { x: 12; y: 12; name: "\ue88e"; size: 20; color: root.c.warning }
+                        Column {
+                            id: warningText
+                            x: 42
+                            y: 12
+                            width: parent.width - 56
+                            spacing: 4
+                            Text {
+                                text: qsTr("La priorità %1 mantiene il controllo").arg(root.detail.active)
+                                color: root.c.warning
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                wrapMode: Text.WordWrap
+                                textFormat: Text.PlainText
+                                text: root.masked ? qsTr("Resta attivo %1. Il comando alla priorità %2 potrà avere effetto quando le priorità superiori saranno libere.")
+                                      .arg(root.stateText(root.detail.priorities[root.detail.active - 1]) + " " + (root.info.units || "")).arg(root.priority) : ""
+                                color: root.c.text
+                                font.pixelSize: 13
+                            }
+                        }
+                    }
                     Text {
+                        visible: !root.masked
                         Layout.fillWidth: true
                         text: !bacnet.running ? qsTr("Avvia BACnet per scrivere.")
                               : root.type.indexOf("-input") > 0 && root.detail.outOfService === false
@@ -381,7 +414,7 @@ Rectangle {
                                 color: active ? root.c.accentSoft : cellArea.containsMouse ? root.c.hover
                                      : v.length ? root.c.surface2 : "transparent"
                                 border.width: chosen ? 2 : 1
-                                border.color: chosen ? root.c.accent : active ? root.c.accent : root.c.border
+                                border.color: chosen ? root.c.info : active ? root.c.accent : root.c.border
                                 // 7.18.4: la priorita' si sceglie anche da tastiera, e il lettore di schermo
                                 // dice a parole se e' quella attiva o quella scelta (prima solo colore e bordo)
                                 activeFocusOnTab: true
@@ -401,8 +434,9 @@ Rectangle {
                                     spacing: 2
                                     Text {
                                         width: parent.width
-                                        text: cell.level + (root.priorityShort[cell.level] ? "  " + root.priorityShort[cell.level] : "")
-                                        color: cell.active ? root.c.accent : root.c.textFaint
+                                        text: cell.active ? qsTr("%1 · Attiva").arg(cell.level) : cell.chosen ? qsTr("%1 · Scelta").arg(cell.level)
+                                              : cell.level + (root.priorityShort[cell.level] ? "  " + root.priorityShort[cell.level] : "")
+                                        color: cell.active ? root.c.accent : cell.chosen ? root.c.info : root.c.textMuted
                                         font.pixelSize: 10
                                         font.weight: Font.Medium
                                         elide: Text.ElideRight

@@ -112,3 +112,72 @@ def test_panoramica_e_livelli_log(window):
     assert ui.until(lambda: labels() == {"Avviso", "Errore", "Info", "OK"})
     window.backend.i18n.setLanguage("en")
     assert ui.until(lambda: labels() == {"Warning", "Error", "Info", "OK"})
+
+
+def test_confronto_registri(window):
+    b = window.backend
+    ui.go(window, 2)
+    demo_read(b, "0-based", "0")
+    b._reader_result(b._last_spec, [0x41AC, 0], 1)
+    snapshot = b.writeSnapshot(0)
+    diff = b.writeComparison(snapshot, "FLOAT32", "23.5", "ABCD")
+    assert (diff["before"], diff["after"], diff["delta"]) == ("21.5", "23.5", "+2.0")
+    assert diff["rows"] == [{"old": "0x41AC", "new": "0x41BC"}, {"old": "0x0000", "new": "0x0000"}]
+    assert b.writeComparison([0], "UINT64", "18446744073709551615", "ABCD")["before"] == "—"
+    assert b.writeComparison([0x4142], "ASCII", "CD", "ABCD")["before"] == "AB"
+    assert b.writeComparison([0], "Raw", "65536", "ABCD")["error"]
+    assert b.writeComparison([65535], "Raw", "-2", "ABCD")["delta"] == "-1"
+
+
+def test_dettaglio_bus(window):
+    from core.sniffer_modbus import add_crc
+    b = window.backend
+    ui.go(window, 5)
+    frame = "00 27 00 00 00 03 05 83 02"
+    result = b.frameDetail(frame)
+    assert "FC03" in result["title"] and "ILLEGAL DATA ADDRESS" in result["title"]
+    assert [f["hex"] for f in result["fields"]] == ["00 27", "00 00", "00 03", "05", "83", "02"]
+    assert "RTU" in b.frameDetail(add_crc(bytes.fromhex("05 83 02")).hex())["title"]
+    assert "RTU" not in b.frameDetail("05 83 02 00 00")["title"]
+    b.busFrames.append(dict(hex=frame, time="11:00:00", src="CLI", dir="RX", bytes=9, info="EXC", tone="exc"))
+    assert not ui.visible(window, "busDetails")
+    from PySide6.QtCore import QObject
+    table = next(obj for obj in window.win.findChildren(QObject) if obj.property("settingsKey") == "Bus/0")
+    table.setProperty("currentRow", 0)
+    assert ui.until(lambda: ui.visible(window, "busDetails"))
+    b.clearBus()
+    assert ui.until(lambda: not ui.visible(window, "busDetails"))
+
+
+def test_mappa_intervallo_parziale(window):
+    b = window.backend
+    ui.go(window, 1)
+    b._scan_start, b._scan_total = 10, 5
+    b._add_device(10, 1)
+    b._add_device(11, 2, {"kind": "exception", "code": 2})
+    b._scan_progress(4, 2, 13)
+    assert ui.until(lambda: ui.visible(window, "scanMap"))
+    assert b.scanMap["states"] == ["data", "exception", "silent", "other", "pending"]
+    b._add_device(13, 1)
+    b._scan_progress(5, 3)
+    assert b.scanMap["counts"]["data"] == 2 and b.scanMap["counts"]["other"] == 0
+
+
+def test_priorita_attiva_e_scelta(window):
+    b = window.backend.bacnet
+    b.setField("demo", "true")
+    b.setField("whoWait", "0.5")
+    b.start()
+    assert ui.until(lambda: b.running and b.demo)
+    b.discover()
+    assert ui.until(lambda: not b.discovering and b.devices.count)
+    ui.go(window, 9)
+    b.revealObject(1001, "analog-value,1")
+    assert ui.until(lambda: b.objectDetail.get("active") == 0 and not b.propertiesLoading)
+    b.write("analog-value,1", "present-value", "23.5", "8")
+    assert ui.until(lambda: b.objectDetail.get("active") == 8 and not b.propertiesLoading)
+    b.setField("priority", "16")
+    assert ui.until(lambda: ui.visible(window, "priorityWarning"))
+    for level in ("8", "5"):
+        b.setField("priority", level)
+        assert not ui.visible(window, "priorityWarning")

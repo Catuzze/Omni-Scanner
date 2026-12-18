@@ -241,6 +241,7 @@ Item {
 
         Canvas {
             id: plot
+            objectName: "chartPlot"
             anchors.left: parent.left; anchors.right: parent.right
             anchors.top: root.compact ? parent.top : head.bottom; anchors.bottom: parent.bottom
             anchors.leftMargin: root.compact ? root.labelWidth + 4 : 12
