@@ -1,5 +1,9 @@
 # Novità / Release notes
 
+## 7.30.1
+
+- La selezione della barra laterale scorre in verticale tra le pagine con la stessa animazione del selettore Modbus, BACnet e Rete. Se le animazioni di Windows sono disattivate, la selezione si sposta subito.
+
 ## 7.30.0
 
 - Tabelle senza griglia, con intestazioni arrotondate e righe alternate. Restano evidenziati gli allarmi e la riga selezionata.
