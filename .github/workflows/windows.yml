@@ -72,6 +72,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "omni.exe --help failed" }
           # omni.exe non deve portarsi dietro Qt
           if (Select-String -Path dist\OmniScanner\omni.exe -Pattern 'Qt6Core' -Quiet) { throw "omni.exe contains Qt" }
+          # lettura vera: server Modbus simulato in sottofondo e lettura con omni.exe (holding[i] = i)
+          $exe = (Resolve-Path dist\OmniScanner\omni.exe).Path
+          $sim = Start-Process $exe -ArgumentList 'sim','modbus','--interface','127.0.0.1','--port','5020','--duration','20' -PassThru -WindowStyle Hidden -RedirectStandardOutput "$env:RUNNER_TEMP\sim-modbus.txt" -RedirectStandardError "$env:RUNNER_TEMP\sim-modbus-err.txt"
+          try {
+            $json = $null
+            for ($i = 0; $i -lt 15; $i++) {
+              Start-Sleep -Seconds 1
+              $json = & $exe modbus read --host 127.0.0.1 --port 5020 --address 3 --format json 2>$null
+              if ($LASTEXITCODE -eq 0) { break }
+            }
+            if ($LASTEXITCODE -ne 0) { throw "omni.exe modbus read failed (exit $LASTEXITCODE)" }
+            $rows = @(($json -join "`n") | ConvertFrom-Json)
+            if ($rows.Count -ne 1 -or $rows[0].address -ne 3 -or $rows[0].value -ne 3) { throw "omni.exe modbus read: unexpected output $($json -join ' ')" }
+            Write-Host "modbus read: address 3 = $($rows[0].value)"
+          } finally {
+            if (!$sim.HasExited) { Stop-Process -Id $sim.Id -Force }
+            Get-Content "$env:RUNNER_TEMP\sim-modbus.txt", "$env:RUNNER_TEMP\sim-modbus-err.txt" -ErrorAction SilentlyContinue
+          }
+          $profiles = & $exe sim bacnet --list-profiles
+          if ($LASTEXITCODE -ne 0 -or !$profiles) { throw "omni.exe sim bacnet --list-profiles failed" }
+          $profiles | Select-Object -First 5
       - run: python tools/portable.py
         if: github.event_name != 'pull_request'
       - name: Start portable app from extracted ZIP
@@ -114,6 +135,245 @@ jobs:
             $proc = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
             if ($proc.ExitCode -ne 0 -or (Test-Path "$dir\OmniScanner.exe")) { throw "Uninstall failed for $lang" }
           }
+      # 7.32: i passi qui sotto girano solo fuori dalle PR (avvio a mano o etichetta), come build.bat.
+      # Non pubblicano niente: la pubblicazione e' solo nel job release.
+      - name: Scarica gli installer della 7.31.0 (per i confronti)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'old-7.31.0'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          gh release download v7.31.0 --repo Catuzze/Omni-Scanner -p '*-Setup.exe' -p '*-Portable.zip' --dir $dir
+          if ($LASTEXITCODE -ne 0 -or !(Get-ChildItem $dir -Filter '*-Setup.exe')) {
+            Write-Host "::warning::Download of the 7.31.0 release failed: comparisons will be skipped"
+            exit 0
+          }
+          Get-ChildItem $dir | Select-Object Name, Length
+          "OLD_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Installer - PATH, reinstallazione, aggiornamento, omni.exe installato
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content VERSION).Trim()
+          $setup = (Get-Item "installer\OmniScanner-$version-Setup.exe").FullName
+          $regKind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+          $noExpand = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
+
+          # PATH dell'utente (HKCU\Environment), letto senza espandere le variabili
+          function Get-UserPath {
+            $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+            try { return $k.GetValue('Path', $null, $noExpand) } finally { $k.Close() }
+          }
+          function Set-UserPath($value) {
+            $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+            try {
+              if ($null -eq $value) { $k.DeleteValue('Path', $false) } else { $k.SetValue('Path', $value, $regKind) }
+            } finally { $k.Close() }
+          }
+          function Get-Entries($path) {
+            if (!$path) { return @() }
+            return @($path -split ';' | Where-Object { $_ -ne '' })
+          }
+          function Count-Entry($dir) {
+            $want = $dir.TrimEnd('\')
+            return @(Get-Entries (Get-UserPath) | Where-Object { $_.TrimEnd('\') -ieq $want }).Count
+          }
+          function Assert($ok, $msg) { if (!$ok) { throw $msg } }
+          function Same-Path($a, $b) { return ((Get-Entries $a) -join ';') -ceq ((Get-Entries $b) -join ';') }
+
+          function Install($exe, $dir, $extra) {
+            $a = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /LANG=english /DIR=""$dir"" $extra"
+            $p = Start-Process $exe -ArgumentList $a -Wait -PassThru
+            Assert ($p.ExitCode -eq 0) "Setup failed (exit $($p.ExitCode)): $extra"
+          }
+          function Uninstall($dir) {
+            $p = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+            Assert ($p.ExitCode -eq 0) "Uninstall failed (exit $($p.ExitCode))"
+            # il disinstallatore puo' finire dopo il ritorno del processo: aspetta i file
+            for ($i = 0; $i -lt 60 -and ((Test-Path "$dir\OmniScanner.exe") -or (Test-Path "$dir\unins000.exe")); $i++) { Start-Sleep -Seconds 1 }
+            Assert (!(Test-Path "$dir\OmniScanner.exe")) "Uninstall left OmniScanner.exe in $dir"
+          }
+          function Dir-Size($dir) { return (Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum }
+
+          # omni.exe dalla cartella installata: --help e una lettura simulata (porta a parte)
+          function Test-Installed($dir, $port) {
+            $exe = "$dir\omni.exe"
+            Assert (Test-Path $exe) "Missing omni.exe in $dir"
+            & $exe --help | Out-Null
+            Assert ($LASTEXITCODE -eq 0) "Installed omni.exe --help failed"
+            $out = & $exe --version
+            Assert ($LASTEXITCODE -eq 0 -and "$out" -match [regex]::Escape($version)) "Installed omni.exe --version: '$out'"
+            $sim = Start-Process $exe -ArgumentList 'sim','modbus','--interface','127.0.0.1','--port',"$port",'--duration','20' -PassThru -WindowStyle Hidden
+            try {
+              $json = $null
+              for ($i = 0; $i -lt 15; $i++) {
+                Start-Sleep -Seconds 1
+                $json = & $exe modbus read --host 127.0.0.1 --port $port --address 3 --format json 2>$null
+                if ($LASTEXITCODE -eq 0) { break }
+              }
+              Assert ($LASTEXITCODE -eq 0) "Installed omni.exe modbus read failed"
+              $rows = @(($json -join "`n") | ConvertFrom-Json)
+              Assert ($rows.Count -eq 1 -and $rows[0].value -eq 3) "Installed omni.exe modbus read: unexpected output"
+            } finally {
+              if (!$sim.HasExited) { Stop-Process -Id $sim.Id -Force }
+            }
+          }
+
+          $orig = Get-UserPath
+          Write-Host "User PATH before the tests: $(@(Get-Entries $orig).Count) entries"
+          $base = Join-Path $env:RUNNER_TEMP 'PathTest'
+          try {
+            # 1) con "addtopath": nel PATH una volta, segno presente; omni si trova dal PATH; reinstallazione; la disinstallazione toglie la voce
+            $d = "$base-con"
+            Install $setup $d '/TASKS="addtopath"'
+            Assert ((Count-Entry $d) -eq 1) "addtopath: the folder is not in the user PATH exactly once"
+            Assert (Test-Path "$d\path-aggiunto.txt") "addtopath: marker file missing"
+            $newSize = Dir-Size $d
+            $savedPath = $env:PATH
+            $env:PATH = [Environment]::ExpandEnvironmentVariables((Get-UserPath)) + ';' + $env:PATH
+            try {
+              $found = (Get-Command omni -ErrorAction Stop).Source
+              Assert ($found -ieq "$d\omni.exe") "omni resolved from PATH to $found"
+            } finally { $env:PATH = $savedPath }
+            Test-Installed $d 5021
+            Install $setup $d '/TASKS="addtopath"'     # reinstallazione sopra la stessa versione
+            Assert ((Count-Entry $d) -eq 1) "reinstall: PATH entry duplicated or lost"
+            Assert (Test-Path "$d\path-aggiunto.txt") "reinstall: marker lost"
+            Uninstall $d
+            Assert ((Count-Entry $d) -eq 0) "uninstall: the folder is still in the user PATH"
+            Assert (Same-Path (Get-UserPath) $orig) "uninstall: user PATH differs from the one before installing"
+            Write-Host "OK: addtopath, reinstall, uninstall"
+
+            # 2) senza "addtopath": PATH intatto prima e dopo
+            $d = "$base-senza"
+            Install $setup $d '/MERGETASKS="!addtopath"'
+            Assert ((Count-Entry $d) -eq 0) "no addtopath: the folder was added to PATH"
+            Assert (!(Test-Path "$d\path-aggiunto.txt")) "no addtopath: marker present"
+            Assert (Same-Path (Get-UserPath) $orig) "no addtopath: PATH changed"
+            Test-Installed $d 5022
+            Uninstall $d
+            Assert (Same-Path (Get-UserPath) $orig) "no addtopath: PATH changed by uninstall"
+            Write-Host "OK: install without addtopath"
+
+            # 3) cartella gia' nel PATH dell'utente (anche con la barra finale): non si aggiunge due volte,
+            #    nessun segno, la disinstallazione NON la toglie
+            foreach ($suffix in '', '\') {
+              $d = "$base-gia"
+              Set-UserPath ($(if ($orig) { $orig.TrimEnd(';') + ';' } else { '' }) + $d + $suffix)
+              Install $setup $d '/TASKS="addtopath"'
+              Assert ((Count-Entry $d) -eq 1) "already in PATH (suffix '$suffix'): entry duplicated or removed"
+              Assert (!(Test-Path "$d\path-aggiunto.txt")) "already in PATH: marker written"
+              Uninstall $d
+              Assert ((Count-Entry $d) -eq 1) "already in PATH (suffix '$suffix'): uninstall removed the user's own entry"
+              Set-UserPath $orig
+            }
+            Write-Host "OK: folder already in PATH stays after uninstall"
+
+            # 4) aggiornamento: 7.31.0 (senza PATH) -> questa versione con "addtopath"
+            if ($env:OLD_DIR -and (Get-ChildItem $env:OLD_DIR -Filter '*-Setup.exe')) {
+              $old = (Get-ChildItem $env:OLD_DIR -Filter '*-Setup.exe' | Select-Object -First 1).FullName
+              $d = "$base-agg"
+              Install $old $d ''
+              Assert (Test-Path "$d\OmniScanner.exe") "7.31.0 install: OmniScanner.exe missing"
+              $oldSize = Dir-Size $d
+              Install $setup $d '/TASKS="addtopath"'
+              Assert ((Count-Entry $d) -eq 1) "upgrade: PATH entry missing or duplicated"
+              Test-Installed $d 5023
+              Uninstall $d
+              Assert (Same-Path (Get-UserPath) $orig) "upgrade: user PATH differs after uninstall"
+              "INSTALLED_OLD_BYTES=$oldSize" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+              Write-Host "OK: upgrade from 7.31.0"
+            } else {
+              Write-Host "::warning::7.31.0 installer not available: upgrade test skipped"
+            }
+            "INSTALLED_NEW_BYTES=$newSize" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          } finally {
+            Set-UserPath $orig
+          }
+      - name: Misure e confronto con la 7.31.0 (riepilogo del job)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true      # le misure non fanno fallire il job
+        timeout-minutes: 15
+        run: |
+          $version = (Get-Content VERSION).Trim()
+          $inv = [Globalization.CultureInfo]::InvariantCulture
+          $summary = @()
+          $summary += "## Dimensioni e misure ($version)", ""
+          function Mib($b) { if ($null -eq $b -or $b -eq '') { return 'n/d' }; return ('{0:N1} MiB' -f ([double]$b / 1MB)) }
+          function Delta($new, $old) {
+            if ($null -eq $new -or $null -eq $old -or $old -eq '' -or [double]$old -eq 0) { return 'n/d' }
+            return ('{0:+0.0;-0.0} MiB ({1:+0.0;-0.0}%)' -f (([double]$new - [double]$old) / 1MB), (100 * ([double]$new - [double]$old) / [double]$old))
+          }
+          $oldSetup = $null; $oldZip = $null
+          if ($env:OLD_DIR) {
+            $oldSetup = Get-ChildItem $env:OLD_DIR -Filter '*-Setup.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+            $oldZip = Get-ChildItem $env:OLD_DIR -Filter '*-Portable.zip' -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          $newSetup = Get-Item "installer\OmniScanner-$version-Setup.exe"
+          $newZip = Get-Item "installer\OmniScanner-$version-Portable.zip"
+          $newOmni = Get-Item dist\OmniScanner\omni.exe
+          $rows = @(
+            @('Installer', $newSetup.Length, $(if ($oldSetup) { $oldSetup.Length })),
+            @('Zip portatile', $newZip.Length, $(if ($oldZip) { $oldZip.Length })),
+            @('Cartella installata', $env:INSTALLED_NEW_BYTES, $env:INSTALLED_OLD_BYTES),
+            @('omni.exe', $newOmni.Length, $null)
+          )
+          $summary += "| Elemento | $version | 7.31.0 | Differenza |", "| --- | ---: | ---: | ---: |"
+          foreach ($r in $rows) { $summary += "| $($r[0]) | $(Mib $r[1]) | $(Mib $r[2]) | $(Delta $r[1] $r[2]) |" }
+          $summary += "", "omni.exe non esiste nella 7.31.0 (n/d). Il confronto e' con gli allegati di Catuzze/Omni-Scanner v7.31.0.", ""
+          if (!$oldSetup) { $summary += "**Confronto con la 7.31.0 non disponibile:** download non riuscito.", "" }
+
+          # tempo di apertura (riga "app a schermo dopo X s" del log) e RAM a riposo (WorkingSet64 10 s dopo)
+          function Measure-Gui($zip, $label) {
+            $res = @()
+            for ($n = 1; $n -le 3; $n++) {
+              $dir = Join-Path $env:RUNNER_TEMP "Misura-$label-$n"
+              Expand-Archive -Path $zip -DestinationPath $dir
+              $proc = Start-Process "$dir\OmniScanner.exe" -WorkingDirectory $dir -PassThru
+              $sec = $null; $ram = $null
+              try {
+                for ($i = 0; $i -lt 90 -and $null -eq $sec; $i++) {
+                  Start-Sleep -Seconds 1
+                  if ($proc.HasExited) { break }
+                  foreach ($log in Get-ChildItem $dir -Recurse -Filter '*.log' -ErrorAction SilentlyContinue) {
+                    $m = $null
+                    try { $m = Select-String -Path $log.FullName -Pattern '(?:app a schermo dopo|app on screen after|finestra pronta dopo|window ready after) ([0-9.]+) s' | Select-Object -Last 1 } catch { }
+                    if ($m) { $sec = [double]::Parse($m.Matches[0].Groups[1].Value, $inv); break }
+                  }
+                }
+                if ($null -ne $sec) {
+                  Start-Sleep -Seconds 10
+                  $proc.Refresh()
+                  if (!$proc.HasExited) { $ram = $proc.WorkingSet64 / 1MB }
+                }
+              } finally {
+                if (!$proc.HasExited) { if (!$proc.CloseMainWindow() -or !$proc.WaitForExit(15000)) { Stop-Process -Id $proc.Id -Force } }
+              }
+              $res += [pscustomobject]@{ Sec = $sec; Ram = $ram }
+            }
+            return $res
+          }
+          function Median($v) {
+            $v = @($v | Where-Object { $null -ne $_ } | Sort-Object)
+            if ($v.Count -eq 0) { return $null }
+            return $v[[int][math]::Floor(($v.Count - 1) / 2)]
+          }
+          function Fmt($v, $unit) { if ($null -eq $v) { return 'n/d' }; return ('{0:N1} {1}' -f $v, $unit) }
+          $new = Measure-Gui $newZip.FullName 'nuova'
+          $oldRes = $null
+          if ($oldZip) { $oldRes = Measure-Gui $oldZip.FullName 'vecchia' }
+          $summary += "| GUI (zip portatile) | $version | 7.31.0 |", "| --- | ---: | ---: |"
+          $summary += "| Apertura, mediana di 3 avvii | $(Fmt (Median $new.Sec) 's') | $(if ($oldRes) { Fmt (Median $oldRes.Sec) 's' } else { 'n/d' }) |"
+          $summary += "| RAM a riposo (WorkingSet64), mediana | $(Fmt (Median $new.Ram) 'MiB') | $(if ($oldRes) { Fmt (Median $oldRes.Ram) 'MiB' } else { 'n/d' }) |"
+          $summary += "| Singoli avvii: apertura (s) | $(($new | ForEach-Object { Fmt $_.Sec '' }) -join ' / ') | $(if ($oldRes) { ($oldRes | ForEach-Object { Fmt $_.Sec '' }) -join ' / ' } else { 'n/d' }) |"
+          $summary += "| Singoli avvii: RAM (MiB) | $(($new | ForEach-Object { Fmt $_.Ram '' }) -join ' / ') | $(if ($oldRes) { ($oldRes | ForEach-Object { Fmt $_.Ram '' }) -join ' / ' } else { 'n/d' }) |"
+          $summary += "", "Condizioni: runner windows-latest di GitHub (macchina virtuale condivisa, sessione senza schermo reale), stesso job e stesso minuto per le due versioni; zip portatile estratto in una cartella nuova, 3 avvii a freddo per versione uno dopo l'altro; apertura = secondi dalla riga di avvio del log dell'app (""app a schermo dopo"", o ""finestra pronta dopo"" senza radar); RAM = working set del processo dell'app 10 s dopo quella riga. Misure indicative: la macchina e' condivisa e i numeri variano da un run all'altro."
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $summary
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
@@ -147,9 +407,10 @@ jobs:
             build/manuali/*.docx
           if-no-files-found: error
   release:
-    # da un'etichetta v*, oppure avviato a mano da main con "publish" (senza un clone locale:
-    # l'etichetta la crea gh release create sul commit della build)
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+    # SOLO dal push di un'etichetta v*, oppure avviato a mano da main con "publish" (senza un clone locale:
+    # l'etichetta la crea gh release create sul commit della build). Mai da un ramo, mai con
+    # publish=false, nemmeno se avviato a mano su un'etichetta.
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
     needs: [windows, manuals]
     runs-on: ubuntu-latest
     permissions:

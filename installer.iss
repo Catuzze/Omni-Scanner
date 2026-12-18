@@ -128,6 +128,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: DopoAggiorn
 
 [UninstallDelete]
 Type: files; Name: "{app}\setup-language.ini"
+Type: files; Name: "{app}\path-aggiunto.txt"
 ; i log (core/logfiles.py, uno al giorno) e quelli accanto all'exe delle
 ; versioni fino alla 6.1.1; le impostazioni (registro utente) restano
 Type: filesandordirs; Name: "{localappdata}\{#AppDataDir}\log"
@@ -194,17 +195,39 @@ begin
   end;
 end;
 
+{ Segno che il PATH l'ha messo questo installer: un file nella cartella del programma.
+  Alla disinstallazione la voce si toglie SOLO se il segno c'e': una cartella che l'utente
+  aveva gia' nel PATH da solo non si tocca. }
+function PathMarker: String;
+begin
+  Result := ExpandConstant('{app}\path-aggiunto.txt');
+end;
+
+function AppInPath: Boolean;
+var
+  Old: String;
+begin
+  Result := RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) and
+            (PathWithout(Old, ExpandConstant('{app}')) <> Old);
+end;
+
+{ Aggiunge la cartella al PATH solo se non c'e' gia'; in quel caso non segna nulla.
+  Reinstallazione sopra una nostra: il segno c'e' gia', la voce resta e resta nostra. }
 procedure AddAppToPath;
 var
   Old, Dir: String;
 begin
+  if FileExists(PathMarker) then
+    Exit;
+  if AppInPath then
+    Exit;   { l'aveva messa l'utente: non e' nostra, nessun segno }
   Dir := ExpandConstant('{app}');
   if not RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) then
     Old := '';
-  Old := PathWithout(Old, Dir);   { mai due volte }
   if Old <> '' then
     Old := Old + ';';
-  RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', Old + Dir);
+  if RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', Old + Dir) then
+    SaveStringToFile(PathMarker, 'Aggiunto al PATH dall''installer / Added to PATH by the installer' + #13#10, False);
 end;
 
 procedure RemoveAppFromPath;
@@ -229,5 +252,10 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
-    RemoveAppFromPath;
+  begin
+    { solo se il PATH l'aveva messo l'installer (c'e' il segno) }
+    if FileExists(PathMarker) then
+      RemoveAppFromPath;
+    DeleteFile(PathMarker);
+  end;
 end;
