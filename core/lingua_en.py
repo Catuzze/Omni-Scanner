@@ -3582,7 +3582,7 @@ EN.update({
 })
 
 EN.update({
-    # 7.33: funzioni BACnet in piu' (controllo, scritture da file, MS/TP, pcap)
+    # 7.32: funzioni BACnet in piu' (controllo, scritture da file, MS/TP, pcap)
     "livello {0}: {1}": "level {0}: {1}",
     "notifica a ogni variazione": "notifies on every change",
     "Oggetto": "Object",
@@ -3651,7 +3651,7 @@ EN.update({
 })
 
 EN.update({
-    # 7.33: funzioni BACnet in piu' (controllo, scritture da file, MS/TP, pcap)
+    # 7.32: funzioni BACnet in piu' (controllo, scritture da file, MS/TP, pcap)
     "MAC MS/TP fuori da 0–127": "MS/TP MAC outside 0–127",
     "Max master fuori da {0}–127 (non può essere minore del MAC)": "Max master outside {0}–127 (it can't be lower than the MAC)",
     "velocità {0} non usata da MS/TP: {1}": "speed {0} is not used by MS/TP: {1}",

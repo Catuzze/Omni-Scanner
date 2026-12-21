@@ -141,7 +141,7 @@ def test_clic_sulla_freccia_apre_la_tendina(ui):
                               if n.isVisible()]), page
         for combo in [n for n in items(ui, lambda n: n.metaObject().className().startswith("ComboBox_")) if n.isVisible()]:
             seen += bool(combo.property("editable"))
-            # 7.33: la barra BACnet si impagina nei primi fotogrammi dopo il cambio di sezione (la
+            # 7.32: la barra BACnet si impagina nei primi fotogrammi dopo il cambio di sezione (la
             # scheda di rete cede spazio al Protocollo): si clicca quando la tendina e' ferma
             _wait_still(combo)
             _click_at(ui, combo, combo.width() - 14, combo.height() / 2)

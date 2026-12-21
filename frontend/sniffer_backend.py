@@ -689,7 +689,7 @@ class SnifferModel(ViewModel):
     # ------------------------------------------------------------------ CSV (nel lavoro)
     def _export(self, url, rows_fn, writer, what, suffix=".csv", kind="CSV"):
         """Il CSV nel lavoro (copia, filtro, testo e file), su un file .part rinominato alla fine:
-        compare solo intero, come il CSV del Monitor. 7.33: anche il pcap (suffix, kind)."""
+        compare solo intero, come il CSV del Monitor. 7.32: anche il pcap (suffix, kind)."""
         path = url.toLocalFile() if isinstance(url, QUrl) else str(url)
         if not path.lower().endswith(suffix):
             path += suffix
@@ -726,7 +726,7 @@ class SnifferModel(ViewModel):
 
     @Slot(QUrl)
     def exportPcap(self, url):
-        """7.33: i frame MS/TP visti in un pcap (tutti, non solo quelli filtrati)."""
+        """7.32: i frame MS/TP visti in un pcap (tutti, non solo quelli filtrati)."""
         sniffer = self._sniffer
         self._export(url, lambda: sn.mstp_frames(sniffer.frames() if sniffer is not None else []),
                      sn.export_frames_pcap, (N_("frame MS/TP"), N_("frame MS/TP")), ".pcap", "pcap")

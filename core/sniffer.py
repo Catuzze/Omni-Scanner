@@ -956,7 +956,7 @@ def mstp_frames(frames):
 
 
 def export_frames_pcap(path, frames):
-    """7.33: i frame MS/TP in un file pcap (link type 165, BACnet MS/TP), da aprire con un analizzatore
+    """7.32: i frame MS/TP in un file pcap (link type 165, BACnet MS/TP), da aprire con un analizzatore
     di pacchetti. I frame Modbus RTU non hanno un tipo pcap standard e restano fuori. Torna i frame scritti."""
     import struct
     rows = mstp_frames(frames)

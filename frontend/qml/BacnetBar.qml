@@ -13,7 +13,7 @@ Rectangle {
     readonly property var f: bacnet.fields
     readonly property bool locked: bacnet.state !== "stopped"
     readonly property bool demoOn: root.f.demo === "true"
-    // 7.33: BACnet MS/TP dalla seriale (la Demo resta una rete virtuale)
+    // 7.32: BACnet MS/TP dalla seriale (la Demo resta una rete virtuale)
     readonly property bool mstpOn: root.f.link === "mstp" && !root.demoOn
     readonly property string protocolText: root.demoOn ? qsTr("BACnet/IP · Demo") : root.mstpOn ? qsTr("BACnet MS/TP") : qsTr("BACnet/IP")
     // 7.6.2: la barra intera solo se ci sta tutta. Prima la soglia era fissa (1080 px), ma
@@ -24,7 +24,7 @@ Rectangle {
     readonly property real statusWidth: Math.max(170, statusPill.fullWidth)
     readonly property real wideWidth: 2 * 20 + 10 * 12 + 110 + 1 + 250 + portField.implicitWidth + 160
         + timeoutField.implicitWidth + switches.implicitWidth + 1 + statusWidth + 132
-    // 7.33: il protocollo si sceglie qui (IP o MS/TP), quindi c'e' sempre; per fargli posto
+    // 7.32: il protocollo si sceglie qui (IP o MS/TP), quindi c'e' sempre; per fargli posto
     // nella barra stretta si stringono scheda e BBMD
     readonly property bool showProtocol: true
     readonly property bool narrow: width < wideWidth - (110 + 1 + 2 * 12)
@@ -124,7 +124,7 @@ Rectangle {
             onEdited: root.set("bbmd", text)
             onAccepted: root.toggle()
         }
-        // 7.33: MS/TP: porta dell'adattatore RS-485, velocita', MAC del PC e max master
+        // 7.32: MS/TP: porta dell'adattatore RS-485, velocita', MAC del PC e max master
         SerialPortCombo {
             objectName: "bacnetMstpPort"
             visible: !root.compact && root.mstpOn

@@ -1077,7 +1077,7 @@ class BacnetEngine:
 
     def start_mstp(self, port, baud=38400, mac=1, max_master=127, max_info_frames=1,
                    timeout_s=MSTP_TIMEOUT_S, line=None):
-        """7.33: BACnet MS/TP attivo dalla seriale: il PC entra nell'anello come master con il MAC
+        """7.32: BACnet MS/TP attivo dalla seriale: il PC entra nell'anello come master con il MAC
         `mac`. line: una linea gia' aperta (le prove usano un bus in memoria)."""
         from . import bacnet_mstp as mstp
         try:

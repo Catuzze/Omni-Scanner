@@ -1,6 +1,6 @@
 # Novità / Release notes
 
-## Prossima versione (non ancora pubblicata)
+## 7.32.0
 
 - **BACnet MS/TP dalla seriale.** Nella barra BACnet scegli MS/TP, la porta dell'adattatore RS-485, la velocità e il MAC del PC: Omni-Scanner entra nell'anello come master e cerca, legge e scrive come su BACnet/IP. Dopo l'avvio il log dice se il token arriva. La porta resta riservata: Modbus RTU, il server RTU e l'ascolto non la aprono finché BACnet è attivo.
 - **Controllo dell'impianto** in BACnet → Strumenti: oggetti fuori servizio, affidabilità diversa da no-fault-detected, allarmi, guasti, forzature locali, priorità occupate e COV increment a 0, per tutti i dispositivi trovati o per un elenco. Filtri, doppio clic per aprire l'oggetto, Rilascia la priorità ed esportazione CSV.
