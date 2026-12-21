@@ -80,6 +80,17 @@ Se un valore visualizzato differisce da quello atteso, controlla l’unità, la 
 Il Monitor COV segue le notifiche di variazione di un oggetto. Verifica che la sottoscrizione sia attiva. Se il valore resta stabile può non arrivare alcuna notifica. Confrontalo con una lettura aggiornata.
 In Allarmi verifica origine, ora e stato. La conferma registra la presa in carico. Controlla separatamente che la causa sia stata risolta e che la condizione sia rientrata.
 > Il simulatore BACnet serve per prove su banco. Al termine chiudi le sottoscrizioni e ferma la simulazione.
+# Messa in servizio BACnet e MS/TP
+In Strumenti, Controllo dell'impianto legge gli oggetti dei dispositivi trovati in Esplora. Mostra gli oggetti fuori servizio, l'affidabilità diversa da no-fault-detected, gli allarmi, i guasti, le forzature locali, le priorità occupate e i COV increment a 0. Il controllo non scrive niente.
+## Prima della consegna
+1. Cerca i dispositivi, poi in Strumenti premi Controlla. Lascia vuoto Dispositivi per controllarli tutti, oppure scrivi per esempio 1001, 2001-2010.
+2. Scegli un problema nei filtri. Con un doppio clic apri l'oggetto in Esplora. Per una priorità lasciata a mano scegli la riga e premi Rilascia la priorità: scrive null solo a quel livello.
+3. Esporta CSV per allegare l'elenco al verbale.
+## Scritture da file
+Scritture da file carica un CSV con una riga per scrittura: dispositivo;oggetto;proprietà;valore;priorità, per esempio 1001;AV 3;present-value;21.5;8. Il file si controlla tutto prima: con un errore non si scrive niente. L'esito di ogni riga va nel log.
+## BACnet MS/TP dalla seriale
+Nella barra BACnet scegli MS/TP, la porta dell'adattatore RS-485, la velocità e un MAC libero non più alto del max master dei dispositivi. Il PC entra nell'anello come master: Cerca dispositivi, letture, scritture, orari e allarmi funzionano come su IP, più lentamente. Dopo pochi secondi il log dice se il token arriva.
+> Ascolto bus non trasmette mai. Con MS/TP attivo invece il PC trasmette sul bus: usalo solo dove puoi aggiungere un master. In Ascolto bus, Esporta pcap salva i frame MS/TP per un analizzatore di pacchetti.
 # Diagnosi e assistenza
 Prima di chiudere una sessione salva mappe ed elenchi e conserva i CSV che ti servono. Annota l’ora del problema e la versione mostrata con F1.
 ## Se qualcosa non funziona

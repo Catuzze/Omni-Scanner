@@ -13,6 +13,9 @@ Rectangle {
     readonly property var f: bacnet.fields
     readonly property bool locked: bacnet.state !== "stopped"
     readonly property bool demoOn: root.f.demo === "true"
+    // 7.32: BACnet MS/TP dalla seriale (la Demo resta una rete virtuale)
+    readonly property bool mstpOn: root.f.link === "mstp" && !root.demoOn
+    readonly property string protocolText: root.demoOn ? qsTr("BACnet/IP · Demo") : root.mstpOn ? qsTr("BACnet MS/TP") : qsTr("BACnet/IP")
     // 7.6.2: la barra intera solo se ci sta tutta. Prima la soglia era fissa (1080 px), ma
     // con "Condividi porta" (7.6) la barra intera voleva ~1260 px e a 1366 e 1440 px "Avvia"
     // usciva dalla finestra. wideWidth somma le larghezze della barra intera (margini 20,
@@ -21,12 +24,19 @@ Rectangle {
     readonly property real statusWidth: Math.max(170, statusPill.fullWidth)
     readonly property real wideWidth: 2 * 20 + 10 * 12 + 110 + 1 + 250 + portField.implicitWidth + 160
         + timeoutField.implicitWidth + switches.implicitWidth + 1 + statusWidth + 132
-    readonly property bool showProtocol: width >= wideWidth
+    // 7.32: il protocollo si sceglie qui (IP o MS/TP), quindi c'e' sempre; per fargli posto
+    // nella barra stretta si stringono scheda e BBMD
+    readonly property bool showProtocol: true
     readonly property bool narrow: width < wideWidth - (110 + 1 + 2 * 12)
+    readonly property bool tight: width < wideWidth - 220
+    // fra la barra intera e quella stretta la scheda di rete cede i px del protocollo
+    readonly property int ifaceWidth: root.tight ? 130 : root.narrow ? 160
+        : Math.max(120, Math.min(250, 250 - Math.ceil(wideWidth - width)))
     // 7.18-beta1 (grafica 3): avviato (o in avvio, in arresto) i campi spenti e gli interruttori
     // lasciano il posto a un riepilogo: indirizzo e porta (o la rete virtuale), BBMD, timeout
     readonly property bool compact: root.locked
     readonly property string summaryText: (bacnet.running && bacnet.endpoint.length ? bacnet.endpoint
+        : root.mstpOn ? root.f.mstpPort + " · " + root.f.mstpBaud + " baud · MAC " + root.f.mstpMac
         : root.demoOn ? qsTr("rete virtuale, ") + bacnet.demoDevices + qsTr(" dispositivi")
         : root.f.interface + ":" + root.f.port + (root.f.bbmd.length ? " via BBMD " + root.f.bbmd : ""))
         + "  ·  " + qsTr("timeout %1 s").arg(root.f.timeout)
@@ -44,25 +54,19 @@ Rectangle {
         anchors.topMargin: 10; anchors.bottomMargin: 10
         spacing: root.narrow ? 8 : 12
 
-        Column {
-            visible: root.showProtocol && !root.compact
-            spacing: 4
-            Text { text: qsTr("Protocollo"); color: root.c.textMuted; font.pixelSize: 11; font.weight: Font.Medium }
-            Rectangle {
-                width: 110; height: 32; radius: 7
-                color: root.c.surface2
-                border.color: root.c.border
-                Text {
-                    anchors.centerIn: parent
-                    text: qsTr("BACnet/IP")
-                    color: root.c.text
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-            }
+        AppCombo {
+            objectName: "bacnetLink"
+            visible: !root.compact
+            label: qsTr("Protocollo")
+            fieldWidth: root.tight ? 100 : 110
+            enabled: !root.locked && !root.demoOn
+            model: ["ip", "mstp"]
+            labels: [qsTr("BACnet/IP"), qsTr("MS/TP")]
+            value: root.demoOn ? "ip" : root.f.link
+            onActivated: function(v) { root.set("link", v) }
         }
 
-        Rectangle { visible: root.showProtocol && !root.compact; width: 1; height: 36; color: root.c.border; Layout.alignment: Qt.AlignBottom }
+        Rectangle { visible: !root.compact; width: 1; height: 36; color: root.c.border; Layout.alignment: Qt.AlignBottom }
 
         // avviato: cosa e come, in due righe come i campi
         Column {
@@ -71,7 +75,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.minimumWidth: 120
             spacing: 4
-            Text { text: root.demoOn ? qsTr("BACnet/IP · Demo") : qsTr("BACnet/IP"); color: root.c.textMuted; font.pixelSize: 11; font.weight: Font.Medium }
+            Text { text: root.protocolText; color: root.c.textMuted; font.pixelSize: 11; font.weight: Font.Medium }
             Text {
                 width: parent.width
                 text: root.summaryText
@@ -84,9 +88,9 @@ Rectangle {
 
         AppCombo {
             id: iface
-            visible: !root.compact
+            visible: !root.compact && !root.mstpOn
             label: qsTr("Scheda di rete")
-            fieldWidth: root.narrow ? 170 : 250
+            fieldWidth: root.ifaceWidth
             mono: true
             enabled: !root.locked && !root.demoOn
             model: bacnet.interfaces.map(function(i) { return i.value })
@@ -99,7 +103,7 @@ Rectangle {
         }
         AppField {
             id: portField
-            visible: !root.compact
+            visible: !root.compact && !root.mstpOn
             label: qsTr("Porta")
             fieldWidth: 74
             mono: true
@@ -110,14 +114,59 @@ Rectangle {
             onAccepted: root.toggle()
         }
         AppField {
-            visible: !root.compact
+            visible: !root.compact && !root.mstpOn
             label: qsTr("BBMD remoto")
-            fieldWidth: root.narrow ? 120 : 160
+            fieldWidth: root.tight ? 100 : root.narrow ? 120 : 160
             mono: true
             placeholder: qsTr("IP[:porta]")
             value: root.f.bbmd
             enabled: !root.locked && !root.demoOn
             onEdited: root.set("bbmd", text)
+            onAccepted: root.toggle()
+        }
+        // 7.32: MS/TP: porta dell'adattatore RS-485, velocita', MAC del PC e max master
+        SerialPortCombo {
+            objectName: "bacnetMstpPort"
+            visible: !root.compact && root.mstpOn
+            fieldWidth: 115
+            value: root.f.mstpPort
+            enabled: !root.locked
+            onEditTextChanged: if (!root.locked && root.mstpOn) root.set("mstpPort", editText.trim())
+        }
+        AppCombo {
+            visible: !root.compact && root.mstpOn
+            label: qsTr("Velocità")
+            fieldWidth: 96
+            mono: true
+            enabled: !root.locked
+            model: ["9600", "19200", "38400", "57600", "76800", "115200"]
+            value: root.f.mstpBaud
+            onActivated: function(v) { root.set("mstpBaud", v) }
+        }
+        AppField {
+            visible: !root.compact && root.mstpOn
+            label: qsTr("MAC del PC")
+            fieldWidth: 64
+            mono: true
+            value: root.f.mstpMac
+            enabled: !root.locked
+            validator: IntValidator { bottom: 0; top: 127 }
+            onEdited: root.set("mstpMac", text)
+            onAccepted: root.toggle()
+            HoverHandler { id: macHover }
+            ToolTip.visible: macHover.hovered
+            ToolTip.delay: 500
+            ToolTip.text: qsTr("Un indirizzo MS/TP libero (0–127), non più alto del max master dei dispositivi: se no il token non arriva al PC.")
+        }
+        AppField {
+            visible: !root.compact && root.mstpOn
+            label: qsTr("Max master")
+            fieldWidth: 64
+            mono: true
+            value: root.f.mstpMaxMaster
+            enabled: !root.locked
+            validator: IntValidator { bottom: 0; top: 127 }
+            onEdited: root.set("mstpMaxMaster", text)
             onAccepted: root.toggle()
         }
         AppField {
@@ -150,7 +199,7 @@ Rectangle {
                 id: shareSwitch
                 text: qsTr("Condividi porta")
                 checked: root.f.sharePort === "true"
-                enabled: !root.locked && !root.demoOn
+                enabled: !root.locked && !root.demoOn && !root.mstpOn
                 onToggled: root.set("sharePort", checked ? "true" : "false")
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
@@ -188,7 +237,8 @@ Rectangle {
             Text {
                 visible: !root.narrow && !root.compact
                 width: root.statusWidth
-                text: bacnet.running ? bacnet.endpointShort : root.demoOn ? qsTr("rete virtuale, ") + bacnet.demoDevices + qsTr(" dispositivi") : root.f.interface + ":" + root.f.port
+                text: bacnet.running ? bacnet.endpointShort : root.demoOn ? qsTr("rete virtuale, ") + bacnet.demoDevices + qsTr(" dispositivi")
+                    : root.mstpOn ? (root.f.mstpPort || "COM?") + " · MAC " + root.f.mstpMac : root.f.interface + ":" + root.f.port
                 color: root.c.textMuted; font.pixelSize: 11; font.family: theme.mono; elide: Text.ElideRight
                 // 7.14: tagliato con i puntini, al passaggio del mouse si legge intero
                 HoverHandler { id: endpointHover; enabled: parent.truncated }

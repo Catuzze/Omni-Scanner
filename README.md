@@ -40,7 +40,7 @@ In **Esplora** puoi passare dal regolatore ai singoli oggetti e consultarne le p
 
 ![Registro storico BACnet in tema chiaro con il grafico della temperatura ambiente di un ufficio simulato](docs/img/bacnet.png)
 
-La sezione BACnet comprende anche orari settimanali, calendari, priorità di scrittura ed esportazione EDE. Le schermate di questa pagina mostrano dati della Demo.
+La sezione BACnet comprende anche orari settimanali, calendari, priorità di scrittura ed esportazione EDE. In **Strumenti**, il **Controllo dell’impianto** elenca prima della consegna gli oggetti fuori servizio, in guasto o in allarme e le priorità lasciate occupate; **Scritture da file** applica molte scritture da un CSV controllato prima. Oltre a BACnet/IP, Omni-Scanner entra anche in un bus **BACnet MS/TP** con un adattatore RS-485. Le schermate di questa pagina mostrano dati della Demo.
 
 ## Rete, traffico e log
 

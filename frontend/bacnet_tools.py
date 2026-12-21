@@ -259,7 +259,7 @@ class ToolsMixin:
             wait = 3.0
 
         def done(rows):
-            virtual = self.engine.mode == "virtual"
+            virtual = "mstp" if self.engine.mode == "mstp" else self.engine.mode == "virtual"
             self._who_has.replace([dict(r, address=self._address_text(r["address"], r["network"], virtual))
                                    for r in rows])
             target = f"\"{name}\"" if name else bn.object_text(oid)
@@ -273,7 +273,9 @@ class ToolsMixin:
     def findRouters(self):
         def done(rows):
             virtual = self.engine.mode == "virtual"
-            self._routers.replace([{"address": (tr("MAC {0} (virtuale)").format(r['address']) if virtual else r["address"]),
+            self._routers.replace([{"address": (tr("MAC {0} (virtuale)").format(r['address']) if virtual
+                                                else tr("MAC {0}").format(r['address']) if self.engine.mode == "mstp"
+                                                else r["address"]),
                                     "networks": ", ".join(str(n) for n in r["networks"])} for r in rows])
             if not rows:
                 return tr("Nessun router BACnet ha risposto (Who-Is-Router-To-Network)")

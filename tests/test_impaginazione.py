@@ -687,3 +687,18 @@ def test_il_posto_dell_assistente_tolto_resta_vuoto(ui):
     assert ui.win.property("page") == 2
     assert ui.win.property("bacnetOffset") == 9 and ui.win.property("networkOffset") == 15
     assert 8 not in [p["page"] for p in plain(ui.win.property("modbusPages"))]
+
+
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_barra_bacnet_mstp_intera(ui, lang):
+    """7.32: con MS/TP la barra mostra porta seriale, velocita', MAC e max master, sempre interi."""
+    ui.backend.i18n.setLanguage(lang)
+    go(ui, "pageBacnetExplore")
+    b = ui.backend.bacnet
+    b.setField("link", "mstp")
+    try:
+        bar = one(ui, "BacnetBar")
+        assert bar.property("mstpOn")
+        assert check_widths(ui, bar) == {}
+    finally:
+        b.setField("link", "ip")

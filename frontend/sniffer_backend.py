@@ -687,17 +687,17 @@ class SnifferModel(ViewModel):
         self._add_to_monitor(int(item["slave"]), TABLE_REGTYPE[item["table"]], int(item["address"]))
 
     # ------------------------------------------------------------------ CSV (nel lavoro)
-    def _export(self, url, rows_fn, writer, what):
+    def _export(self, url, rows_fn, writer, what, suffix=".csv", kind="CSV"):
         """Il CSV nel lavoro (copia, filtro, testo e file), su un file .part rinominato alla fine:
-        compare solo intero, come il CSV del Monitor."""
+        compare solo intero, come il CSV del Monitor. 7.32: anche il pcap (suffix, kind)."""
         path = url.toLocalFile() if isinstance(url, QUrl) else str(url)
-        if not path.lower().endswith(".csv"):
-            path += ".csv"
+        if not path.lower().endswith(suffix):
+            path += suffix
 
         def work():
             rows = rows_fn()
             if not rows:
-                self._ui(self.log, tr("CSV non salvato: nessun dato da salvare"), "warning")
+                self._ui(self.log, tr("{0} non salvato: nessun dato da salvare").format(kind), "warning")
                 return
             partial = path + ".part"
             try:
@@ -708,9 +708,9 @@ class SnifferModel(ViewModel):
                     os.remove(partial)
                 except OSError:
                     pass
-                self._ui(self.log, tr("CSV non salvato: {0} ({1})").format(path, exc), "error")
+                self._ui(self.log, tr("{0} non salvato: {1} ({2})").format(kind, path, exc), "error")
                 return
-            self._ui(self.log, tr("CSV salvato: {0} in {1}").format(plural(count, *what), path), "success")
+            self._ui(self.log, tr("{0} salvato: {1} in {2}").format(kind, plural(count, *what), path), "success")
 
         self._thread(work)
 
@@ -723,6 +723,13 @@ class SnifferModel(ViewModel):
             frames = sniffer.frames() if sniffer is not None else []
             return [f for f in frames if _matches(frame_row(f), needle)] if needle else frames
         self._export(url, rows, sn.export_frames_csv, (N_("frame"), N_("frame")))
+
+    @Slot(QUrl)
+    def exportPcap(self, url):
+        """7.32: i frame MS/TP visti in un pcap (tutti, non solo quelli filtrati)."""
+        sniffer = self._sniffer
+        self._export(url, lambda: sn.mstp_frames(sniffer.frames() if sniffer is not None else []),
+                     sn.export_frames_pcap, (N_("frame MS/TP"), N_("frame MS/TP")), ".pcap", "pcap")
 
     @Slot(QUrl)
     def exportRegisters(self, url):

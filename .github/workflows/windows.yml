@@ -119,7 +119,7 @@ jobs:
           soffice --headless --convert-to pdf *.docx
           for lang in IT EN; do
             file="Omni-Scanner-$lang.pdf"
-            test "$(pdfinfo "$file" | awk '/^Pages:/ {print $2}')" = 8
+            test "$(pdfinfo "$file" | awk '/^Pages:/ {print $2}')" = 9
             pdftotext "$file" "$lang.txt"
             grep -F "$(cat ../../VERSION)" "$lang.txt"
           done

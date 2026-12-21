@@ -204,6 +204,15 @@ Item {
                     visible: root.view === "frames" || root.view === "registers"
                     onClicked: { saveDialog.registers = root.view === "registers"; saveDialog.open() }
                 }
+                AppButton {
+                    text: qsTr("Esporta pcap")
+                    variant: "ghost"
+                    enabled: sn.hasData
+                    visible: root.view === "frames" || root.view === "stations"
+                    ToolTip.visible: hovered; ToolTip.delay: 500
+                    ToolTip.text: qsTr("I frame BACnet MS/TP in un file pcap, da aprire con un analizzatore di pacchetti")
+                    onClicked: pcapDialog.open()
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -345,5 +354,13 @@ Item {
         nameFilters: [qsTr("File CSV (*.csv)")]
         defaultSuffix: "csv"
         onAccepted: registers ? sn.exportRegisters(selectedFile) : sn.exportFrames(selectedFile)
+    }
+    FileDialog {
+        id: pcapDialog
+        title: qsTr("Esporta i frame MS/TP in pcap")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("File pcap (*.pcap)")]
+        defaultSuffix: "pcap"
+        onAccepted: sn.exportPcap(selectedFile)
     }
 }

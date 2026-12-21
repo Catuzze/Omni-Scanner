@@ -80,6 +80,17 @@ If a displayed value differs from your expectations, check the unit, date, time 
 The COV monitor tracks change-of-value notifications from an object. Check that the subscription is active. A stable value may produce no notifications. Compare it with a fresh reading.
 In Alarms review the source, time and state. Acknowledgement records that someone has seen the alarm. Check separately that the cause has been resolved and the condition has cleared.
 > Use the BACnet simulator for bench tests. Close subscriptions and stop the simulation when you finish.
+# BACnet commissioning and MS/TP
+In Tools, Site check reads the objects of the devices found in Explore. It lists objects out of service, reliability other than no-fault-detected, alarms, faults, local overrides, priorities in use and COV increments at 0. The check writes nothing.
+## Before handover
+1. Find the devices, then in Tools select Check. Leave Devices empty to check all of them, or enter for example 1001, 2001-2010.
+2. Pick an issue in the filters. Double-click to open the object in Explore. For a priority left in manual, select the row and choose Relinquish priority: it writes null at that level only.
+3. Export CSV to attach the list to your report.
+## Writes from file
+Writes from file loads a CSV with one write per line: device;object;property;value;priority, for example 1001;AV 3;present-value;21.5;8. The whole file is checked first: with one error nothing is written. Each line's result goes to the log.
+## BACnet MS/TP from the serial port
+In the BACnet bar choose MS/TP, the RS-485 adapter's port, the speed and a free MAC not higher than the devices' max master. The PC joins the ring as a master: Find devices, reads, writes, schedules and alarms work as on IP, only slower. After a few seconds the log says whether the token arrives.
+> Bus listening never transmits. With MS/TP active the PC does transmit on the bus: use it only where you can add a master. In Bus listening, Export pcap saves the MS/TP frames for a packet analyzer.
 # Troubleshooting and support
 Save maps and lists before closing a session and keep any CSV files you need. Note the time of the issue and the version shown under F1.
 ## Common problems

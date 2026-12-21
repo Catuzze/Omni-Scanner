@@ -947,6 +947,32 @@ def export_frames_csv(path, frames):
     return rows
 
 
+PCAP_LINKTYPE_MSTP = 165        # DLT_BACNET_MS_TP: il frame intero, dal preambolo 55 FF
+
+
+def mstp_frames(frames):
+    """I frame MS/TP veri (non quelli ricostruiti), da esportare in pcap."""
+    return [f for f in frames if f["protocol"] == "mstp" and not f["synthetic"] and f["raw"]]
+
+
+def export_frames_pcap(path, frames):
+    """7.32: i frame MS/TP in un file pcap (link type 165, BACnet MS/TP), da aprire con un analizzatore
+    di pacchetti. I frame Modbus RTU non hanno un tipo pcap standard e restano fuori. Torna i frame scritti."""
+    import struct
+    rows = mstp_frames(frames)
+    with open(path, "wb") as stream:
+        stream.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, PCAP_LINKTYPE_MSTP))
+        for frame in rows:
+            raw = bytes(frame["raw"])
+            if not raw.startswith(b"\x55\xFF"):
+                raw = b"\x55\xFF" + raw
+            wall = float(frame["wall"] or 0.0)
+            seconds = int(wall)
+            stream.write(struct.pack("<IIII", seconds, int(round((wall - seconds) * 1e6)) % 1000000, len(raw), len(raw)))
+            stream.write(raw)
+    return len(rows)
+
+
 def export_registers_csv(path, registers):
     """Scrive i registri visti (come da BusSniffer.registers()); torna le righe scritte."""
     with open(path, "w", newline="", encoding="utf-8-sig") as stream:

@@ -29,6 +29,7 @@ from .bacnet_sim_backend import SIM_FIELDS, SimulatorMixin
 from .distech_backend import DistechMixin
 from .bacnet_schedule import ScheduleMixin
 from .bacnet_alarms import AlarmMixin
+from .bacnet_checks_backend import ChecksMixin
 from .bacnet_tools import ToolsMixin
 from .viewmodel import ViewModel  # noqa: E402
 from .models import ListModel
@@ -135,7 +136,7 @@ def _natural(value):
     return tuple(int(s) if i % 2 else s for i, s in enumerate(re.split(r"([0-9]{1,32})", str(value).casefold())))
 
 
-class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, SimulatorMixin, ViewModel):
+class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechMixin, SimulatorMixin, ViewModel):
     ui_error_text = N_("BACnet: errore interno UI: {0}: {1}")
     stateChanged = Signal()
     fieldsChanged = Signal()
@@ -163,6 +164,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         self._settings = QSettings()
         self.engine = bn.BacnetEngine()
         self._demo_sim = None
+        self._mstp_port = ""                 # 7.32: la seriale tenuta da BACnet MS/TP
+        self.serial_busy = lambda port: ""    # chi altro usa la seriale (lo mette il Backend)
         self._state = "stopped"                  # stopped | starting | running | stopping
         self._error = ""
         self._interfaces = self._list_interfaces()
@@ -172,6 +175,9 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             "interface": value("interface", default_if), "port": value("port", "47808"),
             "bbmd": value("bbmd", ""), "timeout": value("timeout", "2"), "demo": value("demo", "false"),
             "sharePort": value("sharePort", "false"),
+            # 7.32: collegamento BACnet/IP o MS/TP dalla seriale
+            "link": value("link", "ip"), "mstpPort": value("mstpPort", ""), "mstpBaud": value("mstpBaud", "38400"),
+            "mstpMac": value("mstpMac", "0"), "mstpMaxMaster": value("mstpMaxMaster", "127"),
             # 7.13.5: i filtri del Who-Is valgono finche' l'app e' aperta (vedi WHO_IS_FILTERS)
             "whoLow": "", "whoHigh": "", "whoAddress": "",
             "whoWait": value("whoWait", "3"), "filter": "", "priority": value("priority", "16"),
@@ -256,6 +262,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         # strumenti
         self._tool_text = {}
         self._tool_busy = set()
+        self._init_checks()
         self._who_has = ListModel(("device", "address", "object", "short", "name"), self)
         self._routers = ListModel(("address", "networks"), self)
         # BBMD (7.5): le tabelle mostrate sono sempre quelle del BBMD in _bbmd["target"]
@@ -531,11 +538,25 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             self._set_state("stopped", tr("Timeout: da 0,2 a 30 secondi"))
             self.log(tr("BACnet non avviato: timeout non valido (da 0,2 a 30 s)"), "error")
             return
+
+        mstp = not demo and f.get("link") == "mstp"
+        if mstp:
+            port = f["mstpPort"].strip()
+            busy = self.serial_busy(port) if port else ""
+            if not port or busy:
+                message = busy or tr("porta seriale non indicata: scegli quella dell'adattatore RS-485, per esempio COM3")
+                self._set_state("stopped", message)
+                self.log(tr("BACnet non avviato: {0}").format(message), "error")
+                return
+            self._mstp_port = port
         self._set_state("starting", "")
 
         def work():
             try:
-                if demo:
+                if mstp:
+                    self.engine.start_mstp(f["mstpPort"].strip(), f["mstpBaud"], f["mstpMac"], f["mstpMaxMaster"],
+                                           timeout_s=max(timeout, bn.MSTP_TIMEOUT_S))
+                elif demo:
                     self._demo_sim = SimulatedDevices()
                     self._demo_sim.start_virtual(DEMO_NETWORK)
                     self.engine.start_virtual(DEMO_NETWORK, loop_thread=self._demo_sim.loop_thread,
@@ -555,12 +576,35 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
 
         self._thread(work)
 
+    def mstp_port_in_use(self, port):
+        """7.32: True se BACnet MS/TP tiene aperta (o sta aprendo) la porta seriale `port`."""
+        held = getattr(self, "_mstp_port", "")
+        return bool(held) and self._state != "stopped" and held.upper() == str(port).strip().upper()
+
+    def _mstp_check(self):
+        """Qualche secondo dopo l'avvio MS/TP: il token gira? Se no, nel log cosa controllare."""
+        status = self.engine.mstp_status()
+        if status is None or self._state != "running":
+            return
+        if status["alive"]:
+            others = ", ".join(str(m) for m in status["masters"]) or tr("nessuno")
+            self.log(tr("BACnet MS/TP: token ricevuto, altri master sull'anello: {0}").format(others), "success")
+        elif status["sole"]:
+            self.log(tr("BACnet MS/TP: nessun altro master risponde: il PC fa girare il token da solo. Controlla "
+                        "cavo, polarità A/B e velocità"), "warning")
+        else:
+            self.log(tr("BACnet MS/TP: il token non arriva al PC. Controlla velocità e polarità A/B, e che il MAC "
+                        "del PC sia libero e non più alto del max master dei dispositivi"), "warning")
+
     def _started(self, ok, message):
         if not ok:
+            self._mstp_port = ""
             self._set_state("stopped", message)
             self.log(tr("BACnet non avviato: {0}").format(message), "error")
             return
         self._set_state("running", "")
+        if self.engine.mode == "mstp":
+            QTimer.singleShot(4000, self._mstp_check)
         if self.engine.mode == "virtual":
             self.log(tr("BACnet avviato in Demo: rete virtuale con {0} simulati, di cui due dietro un router sulla rete "
                         "2001 (nessuna porta di rete aperta)").format(plural(len(DEMO_ALL), 'dispositivo', 'dispositivi')), "success")
@@ -654,6 +698,24 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         if self.engine.bbmd and self._fd_code == 0:
             self.discover(via_bbmd=True)
 
+    @Slot()
+    def sendIAm(self):
+        """Annuncia il client con un I-Am (all'indirizzo delle opzioni del Who-Is, o in broadcast)."""
+        if self._state != "running":
+            return
+        address = self._fields.get("whoAddress", "").strip() or None
+
+        def work():
+            try:
+                self.engine.i_am(address)
+            except (bn.BacnetError, ValueError) as exc:
+                self._ui(self.log, tr("BACnet: I-Am non inviato ({0})").format(getattr(exc, "message", exc)), "error")
+                return
+            self._ui(self.log, tr("BACnet: I-Am inviato {0}").format(
+                tr("all'indirizzo {0}").format(address) if address else tr("in broadcast")), "info")
+
+        self._thread(work)
+
     @Slot(int)
     def discoverDevice(self, instance):
         """7.13.5: "Chiedi di nuovo solo a lui": un Who-Is per quell'istanza, una volta sola. Prima
@@ -670,8 +732,14 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             f.update(whoAddress="", whoLow="", whoHigh="")
         if only is not None:                     # un dispositivo solo, senza toccare le opzioni
             f.update(whoAddress="", whoLow=str(only), whoHigh=str(only))
+        ranges = None
         try:
-            low = int(f["whoLow"]) if f["whoLow"].strip() else None
+            raw_low = f["whoLow"].strip()
+            if not f["whoHigh"].strip() and raw_low and not raw_low.isdigit():
+                # 7.32: un elenco nel campo "Istanze da" ("4, 8-10, 56"): un Who-Is per intervallo
+                ranges = bn.parse_instance_ranges(raw_low)
+                raw_low = ""
+            low = int(raw_low) if raw_low else None
             high = int(f["whoHigh"]) if f["whoHigh"].strip() else None
             for v in (low, high):
                 if v is not None and not 0 <= v <= 4194303:
@@ -696,6 +764,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         where = tr("all'indirizzo {0}").format(address) if address else tr("in broadcast")
         span = (f", istanze {low if low is not None else 0}–{high if high is not None else 4194303}"
                 if low is not None or high is not None else "")
+        if ranges:
+            span = ", istanze " + ", ".join(f"{a}" if a == b else f"{a}–{b}" for a, b in ranges)
         self._discovery_warning = False
         self._discovery_phase = tr("Who-Is {0}{1}: attesa delle risposte per {2:g} s…").format(where, span, wait)
         self.devicesChanged.emit()
@@ -703,7 +773,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
 
         def work():
             try:
-                found = self.engine.who_is(low, high, address, wait)
+                found = (self.engine.who_is_ranges(ranges, address, wait) if ranges
+                         else self.engine.who_is(low, high, address, wait))
             except bn.BacnetError as exc:
                 self._ui(self._discovered, generation, None, exc.message)
                 return
@@ -742,7 +813,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             self.log(tr("BACnet: Who-Is non riuscito ({0})").format(error), "error")
             return
         known = {d["instance"]: d for d in self._devices.items}
-        virtual = self.engine.mode == "virtual"
+        virtual = "mstp" if self.engine.mode == "mstp" else self.engine.mode == "virtual"
         for device in found:
             old = known.get(device["instance"], {})
             address = self._address_text(device["address"], device.get("network"), virtual)
@@ -804,6 +875,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         if network is not None:
             mac = address.split(":", 1)[1] if ":" in address else address
             return tr("rete {0} · MAC {1}").format(network, mac)
+        if virtual == "mstp":
+            return tr("MAC {0}").format(address)
         return tr("MAC {0} (virtuale)").format(address) if virtual else address
 
     @staticmethod
@@ -1305,7 +1378,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             self.log(tr("BACnet: proprietà di {0} non lette ({1})").format(key, error), "error")
         else:
             self._object_detail = self._detail_of(values)
-            self._properties.replace([self._property_row(name, value) for name, value in values])
+            vendor = self._vendor_of(instance)
+            self._properties.replace([self._property_row(name, value, vendor) for name, value in values])
             by_name = dict(values)
             present, flags = by_name.get("present-value"), by_name.get("status-flags")
             present = None if isinstance(present, bn.ErrorType) else present
@@ -1314,13 +1388,20 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
                                 bn.format_value(flags) if flags is not None else None)
         self.propertiesChanged.emit()
 
-    @staticmethod
-    def _property_row(name, value):
+    def _vendor_of(self, instance):
+        """Il vendor ID del dispositivo (dall'I-Am), o None se non e' noto."""
+        for item in self._devices.items:
+            if item.get("instance") == instance:
+                return item.get("vendorId")
+        return None
+
+    def _property_row(self, name, value, vendor_id=None):
         """Una riga della tabella delle proprieta'. Nella colonna il valore con al
-        massimo 40 elementi per elenco; intero in "full" (Copia, Vedi il valore intero)."""
+        massimo 40 elementi per elenco; intero in "full" (Copia, Vedi il valore intero).
+        vendor_id: per dare un nome alle proprieta' proprietarie note."""
         name = str(name)
         kind = "error" if isinstance(value, bn.ErrorType) else "proprietary" if name.isdigit() else ""
-        return {"name": bn.property_label(name), "prop": name, "value": bn.format_value(value, limit=40),
+        return {"name": bn.property_label(name, vendor_id), "prop": name, "value": bn.format_value(value, limit=40),
                 "full": bn.format_full(value), "kind": kind}
 
     @staticmethod
@@ -1596,7 +1677,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
                                            "kind": "error"}])
             else:
                 self._object_detail = self._detail_of(values)
-                self._properties.replace([self._property_row(name, value) for name, value in values])
+                vendor = self._vendor_of(_instance)
+                self._properties.replace([self._property_row(name, value, vendor) for name, value in values])
         self._render_explorer()
         self._render_custom()
         # niente selectionChanged/stateChanged: la vista rileggerebbe il dispositivo
@@ -1656,7 +1738,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
                 label, sub = network.partition(":")[2] or tr("Non specificato"), ""
             elif network == "local":
                 virtual = self.engine.mode == "virtual" or (not self.engine.endpoint and self._fields["demo"] == "true")
-                label = tr("Rete della Demo") if virtual else "BACnet/IP"
+                label = tr("Rete della Demo") if virtual else "BACnet MS/TP" if self.engine.mode == "mstp" else "BACnet/IP"
                 sub = "" if virtual else (self.engine.endpoint or f"{self._fields['interface'].split('/')[0]}:"
                                                                    f"{self._fields['port']}")
             else:
@@ -2574,6 +2656,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
 
     # =================================================================
     def shutdown(self):
+        self._mstp_port = ""
         self._fd_timer.stop()
         self._sim_timer.stop()
         self._traffic_timer.stop()

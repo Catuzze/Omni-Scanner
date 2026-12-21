@@ -59,6 +59,7 @@ from bacpypes3.vendor import get_vendor_info
 from bacpypes3.vlan import VirtualNetwork
 
 from . import bacnet_data as bd
+from . import bacnet_vendor
 from .edizione import NAME
 from .i18n import N_, tr
 
@@ -67,6 +68,8 @@ BACNET_PORT = 47808
 # lontana da quelle dei dispositivi veri.
 CLIENT_INSTANCE = 4194302
 DEFAULT_TIMEOUT_S = 2.0
+# MS/TP: una richiesta aspetta il token, la risposta il giro dopo; a 9600 baud anche secondi
+MSTP_TIMEOUT_S = 6.0
 WHO_IS_WAIT_S = 3.0
 # Oggetti per ReadPropertyMultiple: si dimezza da solo se la risposta non ci sta.
 RPM_CHUNK = 16
@@ -374,12 +377,16 @@ def _raw_part(part):
     return format_value(part)
 
 
-def property_label(name):
+def property_label(name, vendor_id=None):
     """Il nome da mostrare: le proprieta' senza nome sono numeri (512 e oltre
-    sono del costruttore)."""
+    sono del costruttore). Con il vendor ID del dispositivo il nome del costruttore,
+    se e' nell'elenco (core/bacnet_vendor.py): "User designation (3000)"."""
     name = str(name)
     if name.isdigit():
-        return f"proprietaria {name}" if int(name) >= 512 else tr("proprietà {0}").format(name)
+        if int(name) >= 512:
+            known = bacnet_vendor.property_name(vendor_id, name) if vendor_id is not None else ""
+            return f"{known} ({name})" if known else f"proprietaria {name}"
+        return tr("proprietà {0}").format(name)
     return name
 
 
@@ -652,6 +659,27 @@ def parse_interface(text):
     return interface
 
 
+def parse_instance_ranges(text):
+    """Istanze come elenco di intervalli: "4, 8-10, 56" (anche "8..10" e ";") ->
+    [(4, 4), (8, 10), (56, 56)]. ValueError se un pezzo non va; al massimo 32 intervalli."""
+    ranges = []
+    for part in str(text or "").replace(";", ",").split(","):
+        part = part.strip().replace("..", "-")
+        if not part:
+            continue
+        low, dash, high = part.partition("-")
+        low, high = low.strip(), high.strip()
+        if not low.isdigit() or (dash and not high.isdigit()):
+            raise ValueError(tr("istanze \"{0}\": scrivi per esempio 4, 8-10, 56").format(part))
+        low, high = int(low), int(high) if dash else int(low)
+        if not (0 <= low <= 4194303 and 0 <= high <= 4194303):
+            raise ValueError(tr("istanza fuori da 0–4194303"))
+        ranges.append((min(low, high), max(low, high)))
+    if len(ranges) > 32:
+        raise ValueError(tr("al massimo 32 intervalli di istanze"))
+    return ranges
+
+
 def parse_address(text, default_port=BACNET_PORT):
     """'192.168.1.20', '192.168.1.20:47809' o '2001:5' (rete:MAC dietro un router) -> Address."""
     raw = str(text or "").strip()
@@ -676,10 +704,10 @@ def remote_network(address):
     return None
 
 
-def _client_device(instance, timeout_s, name=NAME):
+def _client_device(instance, timeout_s, name=NAME, max_apdu=1476):
     return DeviceObject(
         objectIdentifier=("device", int(instance)), objectName=name, vendorIdentifier=999,
-        vendorName=NAME, modelName=NAME, maxApduLengthAccepted=1476,
+        vendorName=NAME, modelName=NAME, maxApduLengthAccepted=int(max_apdu),
         segmentationSupported="segmented-both",
         apduTimeout=int(max(0.2, float(timeout_s)) * 1000), numberOfApduRetries=1)
 
@@ -925,7 +953,8 @@ class BacnetEngine:
     def __init__(self):
         self._loop = None
         self.app = None
-        self.mode = None                   # None | "ip" | "virtual"
+        self.mode = None                   # None | "ip" | "virtual" | "mstp"
+        self.mstp_node = None
         self.endpoint = ""
         self.bbmd = ""                     # 'IP:porta' del BBMD, se si e' entrati come Foreign Device
         self.shared_port = 0               # porta BACnet condivisa, 0 se in uso esclusivo
@@ -1046,6 +1075,64 @@ class BacnetEngine:
         self.own_mac = bytes([mac])
         self._attach()
 
+    def start_mstp(self, port, baud=38400, mac=1, max_master=127, max_info_frames=1,
+                   timeout_s=MSTP_TIMEOUT_S, line=None):
+        """7.32: BACnet MS/TP attivo dalla seriale: il PC entra nell'anello come master con il MAC
+        `mac`. line: una linea gia' aperta (le prove usano un bus in memoria)."""
+        from . import bacnet_mstp as mstp
+        try:
+            mac, max_master = int(mac), int(max_master)
+            if not 0 <= mac <= 127:
+                raise ValueError(tr("MAC MS/TP fuori da 0–127"))
+            if not mac <= max_master <= 127:
+                raise ValueError(tr("Max master fuori da {0}–127 (non può essere minore del MAC)").format(mac))
+            if int(baud) not in mstp.BAUDS:
+                raise ValueError(tr("velocità {0} non usata da MS/TP: {1}").format(
+                    baud, ", ".join(str(b) for b in mstp.BAUDS)))
+        except (TypeError, ValueError) as exc:
+            raise BacnetError("value", str(exc)) from None
+        self.stop()
+        if line is None:
+            try:
+                line = mstp.SerialLine(str(port).strip(), int(baud))
+            except mstp.MstpError as exc:
+                raise BacnetError("connection", tr("porta {0} non aperta: {1}").format(port, exc.message)) from None
+        node = mstp.MstpNode(line, mac, max_master, max_info_frames)
+        self.timeout_s = float(timeout_s)
+        self._loop = LoopThread()
+        self._own_loop = True
+
+        async def build():
+            app = ClientApplication.from_object_list([_client_device(CLIENT_INSTANCE, self.timeout_s, max_apdu=480)])
+            link = mstp.link_layer(node, asyncio.get_running_loop())
+            app.link_layers[ObjectIdentifier("network-port,1")] = link
+            app.nsap.bind(link, address=Address(mac))
+            return app
+
+        try:
+            self.app = self._loop.call(build(), 10)
+        except BaseException:
+            node.stop()
+            self._loop.stop()
+            self._loop = None
+            raise
+        node.start()
+        self.mstp_node = node
+        self.mode = "mstp"
+        self.endpoint = tr("MS/TP {0} · {1} baud · MAC {2}").format(getattr(line, "name", port), baud, mac)
+        self.own_mac = bytes([mac])
+        self._attach()
+
+    def mstp_status(self):
+        """Lo stato dell'anello MS/TP: token visti, master, frame ed errori (None se non e' MS/TP)."""
+        node = getattr(self, "mstp_node", None)
+        if self.mode != "mstp" or node is None:
+            return None
+        stats = node.stats
+        return {"tokens": stats["tokens"], "sent": stats["sent"], "received": stats["received"],
+                "errors": stats["errors"], "masters": sorted(stats["masters"]), "next": node.ns,
+                "sole": node.sole_master, "alive": node.has_token_recently}
+
     def foreign_registration(self, wait=3.0):
         """Entrati via BBMD: com'e' andata l'iscrizione come Foreign Device. None
         senza BBMD; 0 iscritti; -1 il BBMD non ha risposto (entro wait secondi);
@@ -1114,6 +1201,7 @@ class BacnetEngine:
         self._no_rpm = set()
         self._no_property_list = set()
         self.own_mac = b""
+        self.mstp_node = None
 
     def _need(self):
         if self.app is None:
@@ -1153,6 +1241,44 @@ class BacnetEngine:
                 "network": remote_network(iam.pduSource),
             }
         return [found[i] for i in sorted(found)]
+
+    def who_is_ranges(self, ranges, address=None, wait_s=WHO_IS_WAIT_S):
+        """Un Who-Is per ogni intervallo [(da, a)], tutti insieme, poi un'attesa sola: come
+        who_is, con le risposte unite (per esempio "4, 8-10, 56")."""
+        self._need()
+        target = parse_address(address) if address else None
+        app = self.app
+
+        async def ask():
+            futures = [app.who_is(low, high, target, timeout=wait_s) for low, high in ranges]
+            answers = []
+            for result in await asyncio.gather(*futures, return_exceptions=True):
+                if not isinstance(result, BaseException):
+                    answers += list(result or [])
+            return answers
+
+        answers = self._call(ask(), wait_s + 10)
+        found = {}
+        for iam in answers or []:
+            instance = int(iam.iAmDeviceIdentifier[1])
+            self.devices[instance] = iam.pduSource
+            found[instance] = {
+                "instance": instance, "address": str(iam.pduSource), "vendorId": int(iam.vendorID),
+                "maxApdu": int(iam.maxAPDULengthAccepted), "segmentation": str(iam.segmentationSupported),
+                "network": remote_network(iam.pduSource),
+            }
+        return [found[i] for i in sorted(found)]
+
+    def i_am(self, address=None):
+        """Annuncia il client (I-Am) in broadcast o a un indirizzo: router e BBMD imparano dov'e'."""
+        self._need()
+        target = parse_address(address) if address else None
+        app = self.app
+
+        async def send():
+            app.i_am(target)
+
+        self._call(send())
 
     def add_device(self, instance, address):
         """Un dispositivo noto senza Who-Is (indirizzo scritto a mano)."""
