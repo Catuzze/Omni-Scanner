@@ -409,7 +409,7 @@ Item {
                 spacing: 10
                 AppField {
                     label: qsTr("Istanze da")
-                    fieldWidth: 100
+                    fieldWidth: 150
                     mono: true
                     placeholder: qsTr("tutte")
                     value: root.f.whoLow
@@ -448,6 +448,7 @@ Item {
                 text: qsTr("Senza indirizzo il Who-Is va in broadcast sulla sottorete della scheda scelta; con un indirizzo ")
                       + qsTr("(192.168.1.20 oppure 192.168.1.20:47809) si interroga un dispositivo solo, anche su un'altra ")
                       + qsTr("sottorete. Le istanze limitano chi risponde. Per le altre sottoreti c'è anche il BBMD nella barra in alto.")
+                      + " " + qsTr("In «Istanze da», con «a» vuoto, va anche un elenco: 4, 8-10, 56.")
                 color: root.c.textFaint
                 font.pixelSize: 11
                 wrapMode: Text.WordWrap
@@ -458,6 +459,13 @@ Item {
                     compact: true; variant: "ghost"; text: qsTr("Tutte le istanze")
                     enabled: root.f.whoLow.length > 0 || root.f.whoHigh.length > 0 || root.f.whoAddress.length > 0
                     onClicked: { bacnet.setField("whoLow", ""); bacnet.setField("whoHigh", ""); bacnet.setField("whoAddress", "") }
+                }
+                AppButton {
+                    compact: true; variant: "ghost"; iconName: ""; text: qsTr("Manda I-Am")
+                    ToolTip.visible: hovered; ToolTip.delay: 500
+                    ToolTip.text: qsTr("Annuncia questo PC (I-Am) all'indirizzo scritto sopra o in broadcast: router e BBMD imparano dov'è")
+                    enabled: bacnet.running
+                    onClicked: bacnet.sendIAm()
                 }
                 Item { Layout.fillWidth: true }
                 AppButton {

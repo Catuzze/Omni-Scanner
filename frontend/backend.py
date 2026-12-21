@@ -128,6 +128,8 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self._app_prefixes = None
         # la sezione BACnet (7.0): un view-model suo, lo stesso log
         self.bacnet = BacnetBackend(log=self.log, parent=self)
+        # 7.32: BACnet MS/TP usa la seriale come Modbus RTU, il server RTU e l'ascolto
+        self.bacnet.serial_busy = lambda port: self._serial_port_user(port) or self._serial_port_refusal(port)
         self._network = NetworkBackend(parent=self, settings=self._settings)
         # 7.13: come l'utente ha sistemato pagine e schede (Personalizza)
         self._layout = LayoutPrefs(self._settings, parent=self)
@@ -618,6 +620,9 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         if self._state != "disconnected" and not self._demo and self._link_port.upper() == port:
             return tr("La porta {0} è usata dal collegamento Modbus (RTU): l'ascolto non parte. Scollegati con "
                       "Disconnetti nella barra in alto, poi avvia l'ascolto").format(self._link_port)
+        if self.bacnet.mstp_port_in_use(port):
+            return tr("La porta {0} è usata da BACnet MS/TP: ferma BACnet dalla sua barra in alto, poi avvia "
+                      "l'ascolto").format(port)
         held_port = self._rtu_detect_held[1]
         if held_port and held_port.upper() == port:
             return tr("La porta {0} è usata dalla ricerca dei parametri RTU della barra in alto: aspetta che "
@@ -629,7 +634,11 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         return ""
 
     def _serial_port_refusal(self, port):
-        """7.19: il testo del rifiuto se l'Ascolto bus tiene aperta la porta `port`, o ""."""
+        """7.19: il testo del rifiuto se l'Ascolto bus tiene aperta la porta `port`, o "".
+        7.32: anche BACnet MS/TP."""
+        if self.bacnet.mstp_port_in_use(port):
+            return tr("la porta {0} è usata da BACnet MS/TP: ferma BACnet dalla sua barra in alto prima di usarla "
+                      "qui").format(str(port).strip())
         if self._sniffer.port_in_use(port):
             return tr("la porta {0} è in ascolto nella pagina Ascolto bus: ferma l'ascolto prima di usarla "
                       "qui").format(str(port).strip())
