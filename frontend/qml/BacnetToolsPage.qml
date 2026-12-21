@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 
 // BACnet (7.0-beta2; 7.0-beta4 solo strumenti di rete): Who-Has, router,
 // tabelle del BBMD e ora a tutti i dispositivi. I comandi a un dispositivo
@@ -86,7 +87,7 @@ Item {
         PageHeader {
             Layout.fillWidth: true
             title: qsTr("Strumenti")
-            subtitle: qsTr("Cerca un oggetto o i router, manda l'ora a tutti, leggi le tabelle del BBMD")
+            subtitle: qsTr("Cerca oggetti e router, ora a tutti, BBMD, controllo dell'impianto")
         }
 
         Card {
@@ -519,6 +520,194 @@ Item {
                 }
             }
         }
+
+        // --- controllo dell'impianto (messa in servizio)
+        Card {
+            id: checkCard
+            cardKey: "tools/check"
+            Layout.fillWidth: true
+            padding: 16
+            title: qsTr("Controllo dell'impianto")
+            subtitle: qsTr("Fuori servizio, guasti, allarmi e priorità lasciate occupate")
+            readonly property var info: bacnet.checkInfo
+            property string devices: ""
+            HintText {
+                Layout.fillWidth: true
+                text: qsTr("Legge ogni oggetto con un valore dei dispositivi trovati in Esplora e mostra cosa guardare prima di consegnare: oggetti fuori servizio, affidabilità diversa da no-fault-detected, allarmi e guasti, forzature locali, livelli del priority-array occupati e COV increment a 0. Non scrive niente: solo Rilascia scrive null alla priorità della riga.")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                AppField {
+                    label: qsTr("Dispositivi")
+                    fieldWidth: 220
+                    mono: true
+                    value: checkCard.devices
+                    placeholder: qsTr("tutti quelli trovati")
+                    onEdited: checkCard.devices = text
+                    onAccepted: bacnet.runCheck(checkCard.devices)
+                }
+                AppButton {
+                    Layout.alignment: Qt.AlignBottom
+                    compact: true; variant: "primary"; iconName: ""
+                    text: checkCard.info.busy ? qsTr("Controllo…") : qsTr("Controlla")
+                    working: checkCard.info.busy
+                    enabled: bacnet.running && !checkCard.info.busy
+                    onClicked: bacnet.runCheck(checkCard.devices)
+                }
+                Hint {
+                    Layout.alignment: Qt.AlignBottom
+                    Layout.bottomMargin: 10
+                    text: qsTr("Vuoto: tutti. Oppure per esempio 1001, 2001-2010.")
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: checkCard.info.text + (checkCard.info.at ? " · " + qsTr("alle %1").arg(checkCard.info.at) : "")
+                color: root.tone(checkCard.info.text)
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+            }
+            FilterChips {
+                visible: checkCard.info.total > 0
+                accessibleName: qsTr("Problema")
+                current: checkCard.info.filter
+                options: {
+                    var out = [["", qsTr("Tutti") + " " + checkCard.info.total]]
+                    var cats = checkCard.info.categories || []
+                    for (var i = 0; i < cats.length; i++) {
+                        var n = checkCard.info.counts[cats[i][0]] || 0
+                        if (n > 0) out.push([cats[i][0], cats[i][1] + " " + n])
+                    }
+                    return out
+                }
+                onPicked: function(value) { bacnet.setCheckFilter(value) }
+            }
+            DataTable {
+                id: checkTable
+                Layout.fillWidth: true
+                Layout.preferredHeight: 260
+                model: bacnet.checkRows
+                rowHeight: 30
+                accessibleName: qsTr("Risultati del controllo")
+                emptyIcon: ""
+                emptyTitle: checkCard.info.total === 0 && checkCard.info.at ? qsTr("Niente da guardare") : qsTr("Nessun controllo")
+                emptyText: bacnet.running ? "" : qsTr("Avvia BACnet dalla barra in alto.")
+                readonly property var levelColor: function(v, row) {
+                    return row.level === "danger" ? root.c.danger : row.level === "warning" ? root.c.warning : root.c.textMuted
+                }
+                readonly property var muted: function(v) { return root.c.textMuted }
+                columns: [
+                    { title: qsTr("DISPOSITIVO"), role: "device", width: 100, mono: true },
+                    { title: qsTr("OGGETTO"), role: "short", width: 90, mono: true, strong: true },
+                    { title: qsTr("NOME"), role: "name", flex: 1, min: 120 },
+                    { title: qsTr("PROBLEMA"), role: "problem", width: 150, color: levelColor },
+                    { title: qsTr("DETTAGLIO"), role: "detail", flex: 1, min: 120, color: muted }
+                ]
+                onActivated: function(row) { var r = bacnet.checkRows.get(row); root.reveal(r.device, r.object) }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                AppButton {
+                    compact: true; variant: "secondary"; iconName: ""
+                    text: qsTr("Rilascia la priorità")
+                    readonly property var row: checkTable.currentRow >= 0 && checkTable.currentRow < bacnet.checkRows.count
+                                               ? bacnet.checkRows.get(checkTable.currentRow) : null
+                    enabled: bacnet.running && row !== null && row.category === "priority"
+                    onClicked: {
+                        var r = row, index = checkTable.currentRow
+                        confirm.ask(qsTr("Rilasciare la priorità %1 di %2 %3?").arg(r.priority).arg(r.device).arg(r.short),
+                                    qsTr("Scrive null al livello %1 del present-value: il valore passa al livello successivo occupato o al relinquish-default.").arg(r.priority),
+                                    qsTr("Rilascia"), function() { bacnet.releaseCheckPriority(index) })
+                    }
+                }
+                AppButton {
+                    compact: true; variant: "ghost"; iconName: ""
+                    text: qsTr("Esporta CSV")
+                    enabled: bacnet.checkRows.count > 0
+                    onClicked: checkSave.open()
+                }
+                Hint { text: qsTr("Doppio clic su una riga: apre l'oggetto in Esplora.") }
+            }
+        }
+
+        // --- scritture in serie da file
+        Card {
+            id: writesCard
+            cardKey: "tools/writes"
+            Layout.fillWidth: true
+            padding: 16
+            title: qsTr("Scritture da file")
+            subtitle: qsTr("Tante scritture in una volta da un CSV, dopo averle controllate")
+            readonly property var info: bacnet.writeInfo
+            HintText {
+                Layout.fillWidth: true
+                text: qsTr("Una riga per scrittura: dispositivo;oggetto;proprietà;valore;priorità. Per esempio 1001;AV 3;present-value;21.5;8 oppure 1001;BO 1;;null;8 per rilasciare. Proprietà vuota = present-value, priorità facoltativa, le righe con # sono commenti. Il file si controlla tutto prima: con un errore non si scrive niente.")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                AppButton {
+                    compact: true; variant: "secondary"; iconName: ""
+                    text: qsTr("Apri il file…")
+                    enabled: !writesCard.info.busy
+                    onClicked: writesOpen.open()
+                }
+                AppButton {
+                    compact: true; variant: "primary"; iconName: ""
+                    text: writesCard.info.busy ? qsTr("Scrittura…") : qsTr("Scrivi")
+                    working: writesCard.info.busy
+                    enabled: bacnet.running && writesCard.info.count > 0 && !writesCard.info.busy
+                    onClicked: confirm.ask(qsTr("Scrivere %1 valori nei dispositivi?").arg(writesCard.info.count),
+                                           qsTr("Le scritture partono una alla volta, nell'ordine del file %1. L'esito di ognuna va nel log.").arg(writesCard.info.file),
+                                           qsTr("Scrivi"), function() { bacnet.runWrites() })
+                }
+                AppButton {
+                    compact: true; variant: "ghost"; iconName: ""
+                    text: qsTr("Svuota")
+                    enabled: !writesCard.info.busy && (bacnet.writeRows.count > 0 || writesCard.info.errors.length > 0)
+                    onClicked: bacnet.clearWrites()
+                }
+                Item { Layout.fillWidth: true }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: writesCard.info.text
+                color: writesCard.info.errors.length ? root.c.danger : root.c.textMuted
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: writesCard.info.errors.length > 0
+                text: writesCard.info.errors.join("\n")
+                color: root.c.danger
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+            }
+            DataTable {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 200
+                visible: bacnet.writeRows.count > 0
+                model: bacnet.writeRows
+                rowHeight: 30
+                accessibleName: qsTr("Scritture del file")
+                readonly property var stateColor: function(v, row) {
+                    return row.state === "error" ? root.c.danger : row.state === "ok" ? root.c.success : root.c.textMuted
+                }
+                columns: [
+                    { title: qsTr("RIGA"), role: "line", width: 60, mono: true },
+                    { title: qsTr("SCRITTURA"), role: "label", flex: 2, min: 200, mono: true },
+                    { title: qsTr("ESITO"), role: "detail", flex: 1, min: 120, color: stateColor }
+                ]
+            }
+        }
         Item { Layout.fillHeight: true }
     }
 
@@ -533,4 +722,19 @@ Item {
     }
 
     ConfirmDialog { id: confirm }
+    FileDialog {
+        id: checkSave
+        title: qsTr("Esporta il controllo dell'impianto")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("File CSV (*.csv)")]
+        defaultSuffix: "csv"
+        onAccepted: bacnet.exportCheck(selectedFile)
+    }
+    FileDialog {
+        id: writesOpen
+        title: qsTr("Scritture da file")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("File CSV o di testo (*.csv *.txt)"), qsTr("Tutti i file (*)")]
+        onAccepted: bacnet.loadWrites(selectedFile)
+    }
 }

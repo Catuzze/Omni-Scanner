@@ -1,0 +1,1271 @@
+# Nomi delle proprieta' proprietarie per produttore (vendor ID BACnet).
+# Fonte: Yet Another BACnet Explorer 2.2.1, VendorPropertyMapping.csv, licenza MIT
+# (vedi frontend/assets/licenze/terze-parti.txt).
+vendor,property,name
+7,3000,User designation
+7,3001,Reference to higher object
+7,3002,Interface list
+7,3003,Local list
+7,3004,Hierarchy list
+7,3005,Element type
+7,3006,Object tag
+7,3007,Function name
+7,3008,Low value
+7,3009,High value
+7,3010,Parameter kind
+7,3011,Alarm enable
+7,3013,Locked
+7,3014,Time of acknowledgement
+7,3015,Acknowledgement signature
+7,3016,Message text
+7,3017,Slope
+7,3018,Intercept
+7,3019,Input/Output address
+7,3021,Commissioning state
+7,3022,Name reference
+7,3023,Feedback address
+7,3025,Destination list
+7,3026,Site name
+7,3028,Primary device
+7,3029,Last engineering time for global objects
+7,3030,Last online modification time for global objects
+7,3033,Synchronisation request period
+7,3034,Program modification time
+7,3035,Minimum cycle time
+7,3036,Maximum cycle time
+7,3037,Cycle time statistics
+7,3038,Memory statistics
+7,3039,Communication statistics
+7,3040,Serial line statistics
+7,3041,Diagnostics
+7,3042,Main value
+7,3043,Access class
+7,3044,Maximum size
+7,3045,Minimum size
+7,3046,Enable operating hours count
+7,3047,Limit value for operating hours
+7,3048,Total operating hours
+7,3049,Shadow device-object ID
+7,3050,Shadow device-object name
+7,3052,Maintenance date
+7,3053,Feedback polarity
+7,3054,Feedback slope
+7,3055,Feedback intercept
+7,3056,Exception
+7,3057,Next value
+7,3058,Next time
+7,3059,Parameter list
+7,3060,List of name references
+7,3061,Start date for daylight saving time
+7,3062,Start time for daylight saving time
+7,3063,End date for daylight saving time
+7,3064,End time for daylight saving time
+7,3066,Operating hours message
+7,3067,Maintenance indication
+7,3068,Pres.operating hours
+7,3069,Maximum count of instructions
+7,3070,Reclaim time
+7,3072,Yesterday's value
+7,3073,Next date
+7,3074,Visibility
+7,3075,Server type
+7,3076,Name resolution interval
+7,3077,Shadow for APDU segment timeout
+7,3078,Shadow for APDU timeout
+7,3079,Shadow for maximum APDU length accepted
+7,3080,Shadow for number of APDU retries
+7,3081,Global
+7,3082,Startup statistics
+7,3083,Date and time subtype
+7,3084,Users
+7,3085,User groups
+7,3086,Scope of access
+7,3087,Last modification
+7,3088,Group reference
+7,3089,Maximum number of call repetitions
+7,3090,Termination time setting
+7,3091,Remote access password
+7,3092,Comm. interface list
+7,3093,Connection list
+7,3094,Modem statistics
+7,3095,Modem settings
+7,3096,Modem status
+7,3097,Manual connection request
+7,3098,Network number
+7,3099,Alarm priority limit
+7,3100,Tomorrow
+7,3101,Day after tomorrow
+7,3102,Interval
+7,3103,Last alarm or event message
+7,3104,"Group members, list of commanded group objects"
+7,3105,"Room members, list of commanded rooms"
+7,3106,Favorites menu line
+7,3107,Monitoring time switch-on
+7,3108,Monitoring time switch-off
+7,3109,I/O statistics
+7,3110,Switch-on delay
+7,3111,Switch-off delay
+7,3113,Common alarm reference
+7,3114,Alarm class
+7,3115,Step up
+7,3116,Step down
+7,3117,Present power
+7,3118,Controlled power
+7,3119,IP parameters
+7,3120,Substitution value
+7,3121,Description list
+7,3122,Alarm function
+7,3123,Heartbeat
+7,3124,Output threshold
+7,3125,Error list
+7,3126,Polling time
+7,3127,Event count
+7,3132,Extended notify
+7,3133,Log status
+7,3134,Set value
+7,3135,Integral action time Tn
+7,3136,Neutral zone Nz
+7,3137,Derivative action time Tv
+7,3138,Rise time from 0 to 100%
+7,3139,Fall time from 100 to 0%
+7,3140,Loop state
+7,3141,Setpoint resolution
+7,3142,Setpoint high value
+7,3143,Setpoint low value
+7,3144,Logging enabled
+7,3145,Alarm class text
+7,3146,Safety command enable
+7,3148,File operation
+7,3149,Pulse count
+7,3150,Content change time stamp
+7,3151,File data source
+7,3152,Serialization in process
+7,3153,Available file storage
+7,3154,Device infrmation object reference
+7,3155,Serial number
+7,3200,Conversion factor
+7,3201,Pulse count
+7,3202,Pulse count: Before correction
+7,3203,COV period
+7,3204,Correction time
+7,3205,Correction value
+7,3206,Pulse count: Total
+7,3207,Pulse count: Update time
+7,3210,Transient
+7,3211,Feedback value analog
+7,3212,Resolution for display
+7,3213,Engineering units
+7,3214,Inactive state text
+7,3215,Active state text
+7,3216,Number of present value states
+7,3217,State texts
+7,3218,Device recipients list
+7,3219,Alarm buffer size
+7,3220,Alarm record count
+7,3221,Alarm notification threshold
+7,3222,Backup servers
+7,3224,Device operation mode
+7,3225,Operating hours
+7,3226,Time stamp reset of operating hours
+7,3227,Minimum switch-on time
+7,3228,Minimum switch-off time
+7,3229,COV resubscription interval
+7,3230,Actual value
+7,3231,Reliability state
+7,3232,Status flags
+7,3233,Enable change-of-state count
+7,3234,Technical designation
+7,3236,Event suppression active
+7,3238,Out of service
+7,3239,Enable repeat command
+7,3240,Maximum number of device instance
+7,3241,Minimum number of device instance
+7,3242,Device instance number function selector
+7,3243,Notification function selector
+7,3293,Low limit scaled
+7,3294,High limit scaled
+7,3295,Pulse rate scaled
+7,3296,Set value scaled
+7,3297,Value before correction scaled
+7,3298,Present maximum value scaled
+7,3299,Present value scaled
+7,3300,Input Peer to Peer
+7,4095,Enable web interface
+7,4096,Hide object hierarchies
+7,4097,Event notification inhibit command
+7,4098,Last event notification inhibit prop
+7,4099,Client representation references (ISA)
+7,4100,Timer state (ISA)
+7,4101,Timer running (ISA)
+7,4102,Last state change (ISA)
+7,4103,Initial timeout (ISA)
+7,4104,Default timeout (ISA)
+7,4105,Analog persistency array
+7,4106,Binary persistency array
+7,4107,Integer persistency array
+7,4108,Buffer size
+7,4109,Last value index
+7,4110,Record count
+7,4111,Values
+7,4112,Time stamp values
+7,4296,Grace period active
+7,4297,Grace period length
+7,4298,Grace period remaining
+7,4299,Renewal period
+7,4300,EST server URI
+7,4301,Identity
+7,4302,Key pass phrase
+7,4303,Certificate settings extension
+7,4304,Audience
+7,4305,Feature types
+7,4306,Licensed features
+7,4307,Advanced port extension
+7,4308,Active port reference
+7,4309,Application settings extension
+7,4310,Network settings extension
+7,4311,Substitute value
+7,4312,Enable substitute value
+7,4313,KNXnet IP protocol
+7,4314,Hub function connection status
+7,4315,Failover hub connection status
+7,4316,Primary hub connection status
+7,4317,Max baud rate
+7,4318,Enable large frames
+7,4319,USB port state
+7,4320,Object instance snapshot
+7,4321,Ethernet port labels
+7,4322,Select baud rate
+7,4323,Support baud rate
+7,4324,Inter char timeout prolong
+7,4325,Inter frame wait time prolong
+7,4326,Response timeout prolong
+7,4327,Startup message config
+7,4328,Std app polling messagesg config
+7,4329,Special app polling msg config
+7,4330,Device readout
+7,4331,Broken communication mode
+7,4332,IP settings extension
+7,4333,Ethernet port states
+7,4334,Panel
+7,4335,Plant room
+7,4336,Is primary port
+7,4337,Can be primary port
+7,4338,Database export files
+7,4339,Conversion factor
+7,4340,Last fault only timestamp
+7,4341,Last event timestamp
+7,4342,Filter level
+7,4343,Aggregation flags
+7,4344,Acked transitions
+7,4345,Locale
+7,4346,Down link listener path
+7,4347,Physical address
+7,4348,Com failure suppr count
+7,4349,Startup mode
+7,4350,TLS mode
+7,4351,Estimated array
+7,4352,Estimated parameters
+7,4353,Adaptation time
+7,4354,Startup default
+7,4355,Reference
+7,4356,Configured update mode
+7,4357,Actual update mode
+7,4359,Bacnet polling interval T1
+7,4360,Bacnet polling interval T2
+7,4361,Bacnet polling interval T3
+7,4362,IP extension
+7,4363,Reverse PB logic
+7,4364,Node switch listener port
+7,4365,Hub listener port
+7,4366,Hub connection status
+7,4367,Configured direct connections
+7,4368,Direct connect URIs
+7,4369,Node switch listener path
+7,4370,Max accepted direct connections
+7,4371,Reverse proxy
+7,4372,Hub function URIs
+7,4373,Hub listener path
+7,4374,Number active hub connections
+7,4375,Max accepted hub connections
+7,4376,Hub function enable
+7,4377,Device UUID
+7,4378,SC failover hub URI
+7,4379,Primary hub URI
+7,4380,Initiating heartbeat timeout
+7,4381,Min reconnect timeout
+7,4382,Disconnect timeout
+7,4383,Connect timeout
+7,4384,Max BVLC length accepted
+7,4385,Application controller function
+7,4386,Https mode
+7,4387,Ultrasound sensitivity
+7,4388,PIR sensor 4
+7,4389,PIR sensor 3
+7,4390,PIR sensor 2
+7,4391,PIR sensor 1
+7,4392,DALI-2 Application Control Device Short Address
+7,4393,Name extension path
+7,4395,Event publishing
+7,4396,COV property compatibility
+7,4397,Description path
+7,4398,Naming parent
+7,4399,OpenTherm master message type
+7,4400,OpenTherm product type version
+7,4401,OpenTherm protocol version
+7,4402,OpenTherm manufacturer ID
+7,4403,OpenTherm brand specific version
+7,4404,OpenTherm brand name
+7,4405,OpenTherm data field
+7,4406,OpenTherm slave message type
+7,4407,Measured time
+7,4408,Counter value
+7,4409,Extension by settings for integration of BACnet devices
+7,4410,Total runtime
+7,4411,Old start value
+7,4412,Raw value high
+7,4413,Raw value low
+7,4414,Persistent value
+7,4415,Extension by MS/TP
+7,4416,Translation library
+7,4417,Has function charts
+7,4418,Extension by persistency
+7,4419,Supervised devices
+7,4420,Failed devices
+7,4421,Post loading action
+7,4422,Extension by time master
+7,4423,Time source
+7,4424,NTP server address
+7,4425,Meta data link
+7,4426,Firmware revision (S1)
+7,4427,Connection URLs
+7,4428,Retry attempts
+7,4429,Last connected
+7,4430,Master alive timeout
+7,4431,"Change of value, COV increment"
+7,4432,Present value truncated
+7,4433,Present value scaled
+7,4434,Allow http
+7,4435,Name extension rule
+7,4436,Object naming rule
+7,4437,Name extension
+7,4438,Name
+7,4439,WLAN band
+7,4440,WLAN channel
+7,4441,WLAN 802.11 standard
+7,4442,WLAN mode
+7,4443,WPA2 password
+7,4444,WLAN SSID
+7,4445,WLAN on
+7,4446,IP address mode
+7,4447,Proxy server authentication
+7,4448,Proxy server address
+7,4449,Use proxy server
+7,4450,Enable BACnet tunnel
+7,4451,Registration URL
+7,4452,Engineering data on device
+7,4453,Last action
+7,4454,Lock for edit
+7,4455,HTTP port
+7,4456,HTTPS port
+7,4457,Segmentation window size
+7,4458,BACnet routing mode
+7,4459,Number of states
+7,4460,State text
+7,4461,Inactive text
+7,4462,Active text
+7,4463,Units
+7,4464,Supported Apogee character set
+7,4465,Supported Desigo character set
+7,4466,COV categories
+7,4467,Reserved number of COV
+7,4468,Reserved number of COV clients
+7,4469,Backup value
+7,4470,Mapping kind
+7,4471,Switchover time
+7,4472,Compare method
+7,4473,Active value
+7,4474,Inactive value
+7,4475,Expiration warning
+7,4476,Expiration warning time
+7,4477,Switch-on count per state
+7,4478,Switch-on count per state previous period
+7,4479,Switch-on count per state present period
+7,4480,Time of active time reset
+7,4481,Deviation unit
+7,4482,Maintenance state
+7,4483,Elapsed active time per state previous period
+7,4484,Elapsed active time per state present period
+7,4485,Elapsed active time per state
+7,4486,Elapsed active time per range previous period
+7,4487,Elapsed active time per range present period
+7,4488,Elapsed active time per range
+7,4489,Number of ranges
+7,4490,Elapsed active time
+7,4491,Deviation high value previous period
+7,4492,Deviation low value previous period
+7,4493,Deviation high value present period
+7,4494,Deviation low value present period
+7,4495,Reference high value for deviation
+7,4496,Reference low value for deviation
+7,4497,Average value previous period
+7,4498,Maximum value previous period
+7,4499,Minimum value previous period
+7,4500,Average value present period
+7,4501,Maximum value present period
+7,4502,Minimum value present period
+7,4503,Switch-on count limit present period
+7,4504,Switch-on count limit
+7,4505,Time of switch-on count reset
+7,4506,Switch-on count
+7,4507,Switch-on count previous period
+7,4508,Switch-on count present period
+7,4509,Elapsed active time limit present period
+7,4510,Elapsed active time limit
+7,4511,Elapsed active time previous period
+7,4512,Elapsed active time present period
+7,4513,Aggregation period
+7,4514,Enable aggregation
+7,4515,Prefer IPv6 name resolution
+7,4516,IPv6 enable
+7,4517,IPv6 DNS server
+7,4518,IPv6 multicast address
+7,4519,IPv6 default gateway
+7,4520,Auto addressing enable
+7,4521,IPv6 prefix length
+7,4522,IPv6 address
+7,4523,Modbus slave object reference
+7,4524,Update behavior field bus
+7,4525,TCP close connection
+7,4526,TCP connect timeout
+7,4527,Maximum APDU length
+7,4528,Network port identification
+7,4529,Last overridden object reference
+7,4530,Last out of service object reference
+7,4531,Last commanded object reference
+7,4532,Last unacknowledged object reference
+7,4533,Last alarm object reference
+7,4534,Last extended fault object reference
+7,4535,Last fault object reference
+7,4536,Created by
+7,4537,Modified by
+7,4538,Version info
+7,4539,Acknowledge
+7,4540,Extended fault objects list
+7,4541,Extended fault object count
+7,4542,Certificate reference
+7,4543,Warning limit enable
+7,4544,High warning limit
+7,4545,Low warning limit
+7,4546,Certificate chain
+7,4547,Subject alternative names
+7,4548,Subject common name
+7,4549,Subject
+7,4550,Issuer chain
+7,4551,Issuer
+7,4552,Valid to
+7,4553,Valid from
+7,4554,X509 serial number
+7,4555,Signature algorithm
+7,4556,X509 version
+7,4557,Time master reference
+7,4558,Extension by event configuration
+7,4559,Turnaround time
+7,4560,Token timeout
+7,4561,Reply timeout
+7,4562,MS/TP timing mode
+7,4563,Rail length
+7,4564,Foreign device subscription lifetime
+7,4565,Foreign device BBMD address
+7,4566,BBMD foreign device table
+7,4567,BBMD accept FD registrations
+7,4568,BBMD broadcast distribution table
+7,4569,IP mode
+7,4570,Allowed priority C
+7,4571,Allowed priority B
+7,4572,Allowed priority A
+7,4573,Default priority
+7,4574,Mapping kind
+7,4575,Data access
+7,4576,Register block interface version
+7,4577,Start register address
+7,4578,Register type
+7,4579,Modbus slave interface extension
+7,4580,Extension by data aggregation
+7,4581,Port extension
+7,4582,Serial port number
+7,4583,Domain ID
+7,4584,Node ID
+7,4585,Subnet ID
+7,4586,Time synchronization command
+7,4587,Initial startup
+7,4588,Substitution name 33
+7,4589,Substitution name 32
+7,4590,Substitution name 31
+7,4591,Substitution name 30
+7,4592,Substitution name 29
+7,4593,Substitution name 28
+7,4594,Substitution name 27
+7,4595,Substitution name 26
+7,4596,Substitution name 25
+7,4597,Substitution name 24
+7,4598,Substitution name 23
+7,4599,Substitution name 22
+7,4600,Substitution name 21
+7,4601,Substitution name 20
+7,4602,Substitution name 19
+7,4603,Substitution name 18
+7,4604,Substitution name 17
+7,4605,Substitution name 16
+7,4606,Substitution name 15
+7,4607,Substitution name 14
+7,4608,Substitution name 13
+7,4609,Substitution name 12
+7,4610,Substitution name 11
+7,4611,Present coil current
+7,4612,"Stuck determination, calculated average current"
+7,4613,"Stuck determination, present event count"
+7,4614,"Stuck determination, total event count"
+7,4615,"Stuck determination, present current limit"
+7,4616,"Stuck determination, average current limit"
+7,4617,"Stuck determination, retry threshold"
+7,4618,"Stuck determination, calculation time"
+7,4619,"Motor stuck, stop before retry"
+7,4620,Server communication buffer
+7,4621,Member COV data send time slot
+7,4622,Valve application mode
+7,4623,Design signal value correction for cooling
+7,4624,Design signal value correction for heating
+7,4625,Design signal value for cooling
+7,4626,Design signal value for heating
+7,4627,Signal value for cooling
+7,4628,Signal value for heating
+7,4629,Backup mode activation delay
+7,4630,Member collected data send time slot
+7,4631,Pulse time
+7,4632,"Power failure, power-down mode"
+7,4633,LED active indication
+7,4634,"Power failure, backup mode"
+7,4635,COV repetition time
+7,4636,COV increment signal value
+7,4637,Rail type
+7,4638,COV repetition time 1
+7,4639,COV repetition time 2
+7,4640,COV repetition time 3
+7,4641,Polling timeout
+7,4642,Feature presentation order
+7,4643,Configured device address binding
+7,4644,Heartbeat timer T2
+7,4645,Heartbeat timer T1
+7,4646,Polling timer T3
+7,4647,Polling timer T2
+7,4648,Polling timer T1
+7,4649,Uploaded differential pressure adjustment to nominal air volume flow
+7,4650,Uploaded control action
+7,4651,Uploaded nominal flow
+7,4652,Time constant of room temperature during stop time
+7,4653,Start time if no temperature change
+7,4654,Start time for weekend conditions
+7,4655,Start time for low load conditions
+7,4656,Start time for design conditions
+7,4657,Enable adaptation
+7,4658,Enable domestic hot water screen
+7,4659,Enable display heating functions
+7,4660,Enable fume hood
+7,4661,Enable fireplace
+7,4662,Enable rapid ventilation
+7,4663,Enable weekly schedule
+7,4664,Enable clock setting
+7,4665,Presentation format
+7,4666,Remote device version
+7,4667,Device type family
+7,4668,In use objects list
+7,4669,Annotations for URL favorites
+7,4670,Flow direction
+7,4671,Cooling valve position maximum
+7,4672,Cooling valve position minimum
+7,4673,Closed valve position
+7,4674,Heating valve position minimum
+7,4675,Heating valve position maximum
+7,4676,State flags
+7,4677,Configurable property reference
+7,4678,Home URL
+7,4679,Enable virtual network computing
+7,4680,Screen brightness mode
+7,4681,Screen brightness
+7,4682,Screen orientation
+7,4683,Keep user logged in
+7,4684,URL favorites
+7,4685,Screensaver timeout
+7,4686,Screensaver
+7,4687,Keyboard
+7,4688,Enable secure shell (SSH)
+7,4689,Link status
+7,4690,DNS servers
+7,4691,Domain name
+7,4692,Host name
+7,4693,SNMP read community string
+7,4694,Enable SNMP
+7,4695,UDP port for local group communication
+7,4696,Busload integration time
+7,4697,Message count measurement interval
+7,4698,Line termination
+7,4699,Calibration error
+7,4700,Remaining calibration time
+7,4701,Number of valid calibration points
+7,4702,Measuring period
+7,4703,Hold time
+7,4704,Search attempts
+7,4705,View extension
+7,4706,Command
+7,4707,Include 3rd party devices
+7,4708,Max. device instance number
+7,4709,Min. device instance number
+7,4710,Discovery scope
+7,4711,TCP port
+7,4712,Drive operating hours
+7,4713,PWM frequency
+7,4714,Signal value 3
+7,4715,Process value 3
+7,4716,Feature evaluation results
+7,4717,"Enable pushbutton, mode manual"
+7,4718,Info page 5
+7,4719,Info page 4
+7,4720,Info page 3
+7,4721,Info page 2
+7,4722,Info page 1
+7,4723,Alarm display time
+7,4724,Timeout user operation
+7,4725,Timeout to default page
+7,4726,"Enable fume hood operation, mode high"
+7,4727,"Enable fume hood op., mode medium"
+7,4728,"Enable fume hood operation, mode low"
+7,4729,"Enable fume hood operation, mode auto"
+7,4730,"Enable fume hood operation, mode off"
+7,4731,Enable automatic sash positioning
+7,4732,Enable fume hood integrated light
+7,4733,PIR sensitivity mode
+7,4734,Air volume flow units (SI)
+7,4735,Setpoint display time
+7,4736,Area 1 text display time
+7,4737,Enable key beep
+7,4738,Backlight brightness
+7,4739,Backlight timeout
+7,4740,Assignment URL
+7,4741,Connection status
+7,4742,Connection URL
+7,4743,Activation key
+7,4744,Reconnect delay
+7,4745,Enable connectivity
+7,4746,"Motor stuck, retry interval"
+7,4747,"Motor stuck, retry number"
+7,4748,Motor state
+7,4749,Present speed
+7,4750,Decay mode
+7,4751,Micro step
+7,4752,Stepping mode
+7,4753,Coil frequency base
+7,4754,Coil impedance
+7,4755,Coil maximum current
+7,4756,Stepping angle
+7,4757,Motor direction
+7,4758,PIR high sensitivity duration
+7,4759,Deceleration time
+7,4760,Acceleration time
+7,4761,Motor characteristics in rpm (Y-Axis)
+7,4762,Motor characteristics in % (X-Axis)
+7,4763,Minimum speed
+7,4764,Maximum speed
+7,4765,Air volume flow units
+7,4766,Active valve position
+7,4767,Active air flow
+7,4768,Inactive valve position
+7,4769,Inactive air flow
+7,4773,Inter frame time
+7,4774,Inter character timeout
+7,4775,Stop bits
+7,4776,Parity
+7,4777,Baud rate
+7,4778,Response timeout
+7,4779,Polling timers
+7,4780,Heartbeat timers
+7,4781,Communication mode
+7,4782,Last update time
+7,4783,Output value 2
+7,4784,Output value 1
+7,4785,Number of elements
+7,4786,COV increment field bus
+7,4787,Input value 2
+7,4788,Input value 1
+7,4789,Min repetition time
+7,4790,Heartbeat timer
+7,4791,Mapping table
+7,4792,Number of bits
+7,4793,Polling timer
+7,4794,Bit-Offset
+7,4795,Data type
+7,4796,Licensed
+7,4797,Challenge response
+7,4798,Alarm distribution schedule
+7,4799,"Email address, sender"
+7,4800,"Email address, recipients"
+7,4801,"Email server, password"
+7,4802,"Email server, user name"
+7,4803,"Email server, login required"
+7,4804,"Email server, connection security"
+7,4805,Email server
+7,4806,"SMS Gateway, TAP password"
+7,4807,SMS gateway protocol
+7,4808,"SMS recipients, phone number"
+7,4809,"SMS gateway, phone number"
+7,4810,Enable alarm
+7,4811,Update command
+7,4812,Time to next value
+7,4813,Next value
+7,4814,Pulse integration time
+7,4815,Pressure deviation hold time
+7,4816,Pressure deviation
+7,4817,Disable auto-zero mode
+7,4818,Samples for average sensors calculation
+7,4819,Infinite impulse resp.filter time
+7,4820,"Auto-zero mode, zero value"
+7,4821,"Auto-zero mode, timer"
+7,4822,Auto-zero mode
+7,4823,Feature selection state
+7,4824,Enable LED state indication
+7,4825,Unacknowledged object count
+7,4826,Unacknowledged objects list
+7,4827,Model information
+7,4828,Remote ping interval
+7,4829,Local ping interval
+7,4830,Switch-off delay
+7,4831,Switch-on delay
+7,4832,Device instance number
+7,4833,Device name
+7,4834,Field bus restart
+7,4835,Application architecture style
+7,4836,Fault object count
+7,4837,Commanded object count
+7,4838,Alarm object count
+7,4839,Overridden object count
+7,4840,Out of service object count
+7,4841,Out of service objects list
+7,4842,Overridden objects list
+7,4843,"Room operator unit, manual operation locked"
+7,4844,"Room operator unit, LED indication"
+7,4845,Present application version
+7,4846,Present application description
+7,4847,Present application name
+7,4848,KNXnetIP tunneling individual address
+7,4849,KNX individual address (IA)
+7,4850,Units for differential value
+7,4851,Number of stages
+7,4852,Switch delay
+7,4853,Hysteresis switch-off
+7,4854,Hysteresis switch-on
+7,4855,Controller type
+7,4856,Configuration files (S1)
+7,4857,Group member tag
+7,4858,Time slot for date and time synchronization
+7,4859,Differential pressure adjustment to nominal air volume flow
+7,4860,Enable configuration modification
+7,4861,Substitution name 10
+7,4862,Substitution name 9
+7,4863,Substitution name 8
+7,4864,Substitution name 7
+7,4865,Substitution name 6
+7,4866,Substitution name 5
+7,4867,Substitution name 4
+7,4868,Substitution name 3
+7,4869,Substitution name 2
+7,4870,Substitution name 1
+7,4871,Mains frequency
+7,4872,Suggested feature
+7,4873,Network type
+7,4874,Enable (IP) DHCP
+7,4875,IP default gateway
+7,4876,IP subnet mask
+7,4877,IP address
+7,4878,UDP port
+7,4879,Network number
+7,4880,Link speed auto-negotiation
+7,4881,Link speeds
+7,4882,Link speed
+7,4883,BACnet MAC address
+7,4884,Controller state
+7,4885,Controller mode
+7,4886,Select application
+7,4887,Application type version
+7,4888,Application type description
+7,4889,Application type name
+7,4890,Application template version
+7,4891,Application template description
+7,4892,Application template name
+7,4893,Command process state
+7,4894,Command
+7,4895,Equipment identifier
+7,4896,Rapid ventilation
+7,4897,Number of fan speeds
+7,4898,Programming mode
+7,4899,Enable operation: green leaf
+7,4900,Engineering load context
+7,4901,Enable memorize
+7,4902,Enable operation: room op.mode
+7,4903,Enable operation: temporary comfort
+7,4904,Enable operation: presence button
+7,4905,Enable operation: air quality setpoint
+7,4906,Enable operation: room humidity setpoint
+7,4907,Enable operation: fan speed setpoint
+7,4908,"Room unit, room temp. setpoint display"
+7,4909,Enable operation: room temperature setpoint
+7,4910,"Room unit, display heating/cooling status"
+7,4911,"Room unit, air quality display"
+7,4912,"Room unit, display air quality"
+7,4913,"Room unit, display windows status"
+7,4914,"Room unit, display humidity"
+7,4915,"Room unit, display temperature"
+7,4916,Swap button pair 2 (CD)
+7,4917,Swap button pair 1 (AB)
+7,4918,"Blinds position 4,(Siemens)  open"
+7,4919,"Blinds position 3,(Siemens)  sun altitude high"
+7,4920,"Blinds position 2,(Siemens)  sun altitude low"
+7,4921,"Blinds position 1,(Siemens)  visual protection"
+7,4922,"Blinds position 0,(Siemens)  closed"
+7,4923,Calibration status
+7,4924,Calibration command
+7,4925,Group master context
+7,4926,Group members context
+7,4927,Context reference
+7,4928,Data collection link
+7,4929,Commanded objects list
+7,4930,Object usage
+7,4931,Number of slat steps
+7,4932,Slat rotation maximum time
+7,4933,Move completion time
+7,4934,Move down time
+7,4935,Move up time
+7,4936,End position detection
+7,4937,Acknowledgement credentials
+7,4938,Prewarning level
+7,4939,Prewarning active
+7,4940,Access object list
+7,4941,Object access level
+7,4942,Configuration extension version
+7,4943,Configuration extension
+7,4944,Enable local bus power supply
+7,4945,Calculated bus power
+7,4946,Object naming convention
+7,4947,System of units
+7,4948,Supported system languages
+7,4949,Active system language
+7,4950,FW-Internal: Alarm
+7,4951,Required feature
+7,4952,Excluded feature
+7,4953,Feature names
+7,4954,Feature descriptions
+7,4955,Feature type
+7,4956,Present feature
+7,4957,Damper move counter
+7,4958,Motor operating hours
+7,4959,Enable angle adaptation
+7,4960,Minimum switch on/off time
+7,4961,"Units for altitude, over sea level"
+7,4962,Altitude
+7,4963,Output level 2
+7,4964,Output level 1
+7,4965,Signal value 2
+7,4966,Signal value 1
+7,4967,Supported signal types
+7,4968,Signal type
+7,4969,Boost time
+7,4970,Output position
+7,4971,Configured event enable
+7,4972,Suppress event notification
+7,4973,Time of acknowledgement
+7,4974,Monitoring time deviation to fault
+7,4975,Automatic switch-off time
+7,4976,Automatic switch-off function
+7,4977,Prewarning time
+7,4978,Prewarning function
+7,4979,Calibration
+7,4980,Command reason
+7,4981,Number of channels
+7,4982,Maximum pulse rate
+7,4983,Minimum pulse rate
+7,4984,Pulse period
+7,4985,Pulse function
+7,4986,Switchover delay
+7,4987,Reaction time
+7,4988,Control action
+7,4989,Hysteresis
+7,4990,Function command
+7,4991,End position synchronization
+7,4992,Startup synchronization
+7,4993,Minimum switch-on time
+7,4994,Minimum switch-off time
+7,4995,Fall time from 100 to 0%
+7,4996,Rise time from 0 to 100%
+7,4997,Neutral zone
+7,4998,Process value 2
+7,4999,Process value 1
+7,5000,Extension by subsystem
+7,5001,Error list
+7,5002,DALI device number
+7,5003,Emergency lighting level
+7,5004,Emergency luminaire type
+7,5005,Switch-on delay for mains supply
+7,5006,Short test time
+7,5007,Total lamp operating hours
+7,5008,Emergency lamp operating hours
+7,5009,Tested emergency lamp operating hours
+7,5010,Expected emergency operating hours
+7,5011,Test state
+7,5012,Last test mode
+7,5013,Last test state
+7,5014,Last test result
+7,5015,Last test end
+7,5016,Last test start
+7,5017,Test period
+7,5018,Battery state
+7,5019,Battery charge
+7,5020,Control command result
+7,5021,Program configuration extension
+7,5022,Synchronization request
+7,5023,Configuration data master
+7,5024,Fault objects list
+7,5025,Alarm objects list
+7,5026,Node reference
+7,5027,Diagnostics description
+7,5028,Diagnostics values
+7,5029,Diagnostics
+7,5030,Main value index
+7,5032,Actuator type
+7,5033,"Runtime state data, modification counter"
+7,5034,FW-Internal: Last writing error code
+7,5035,"Resolution, for display"
+7,5036,Present min. value
+7,5037,Present max. value
+7,5038,Reason for system state
+7,5039,Network address
+7,5040,Time zone
+7,5041,FW-Internal: Always re-command
+7,5042,Related object reliability
+7,5043,Substitute priority
+7,5044,Group operation
+7,5045,Related property ID
+7,5046,Substitute value
+7,5047,Collected data sequence number
+7,5048,Data collection interval
+7,5049,Command sequence number
+7,5050,Transmission repeat
+7,5051,Transmission timeout
+7,5052,Present command kind
+7,5053,Reliability
+7,5054,Operation URL
+7,5055,Group data tag
+7,5056,Related object name
+7,5057,Related object reference
+7,5058,Group master reference
+7,5059,Group members
+7,5060,Synchronization interval members
+7,5061,Group command
+7,5062,Group number
+7,5063,Group category
+7,5064,Group category number
+7,5065,Source property identifier
+7,5066,Source object tag
+7,5067,Memorize scene
+7,5068,Ramp rate
+7,5069,Threshold for binary lighting
+7,5070,Binary present value
+7,5071,Burn-in operating hours
+7,5072,Fade time
+7,5073,In progress
+7,5074,Operating hours state
+7,5075,Expected operating hours
+7,5076,Minimum actual value
+7,5077,Maximum actual value
+7,5078,Compression
+7,5079,Checksum
+7,5080,File features
+7,5081,"Configuration data, modification counter"
+7,5082,"Engineering data, modification counter"
+7,5083,Progress value
+7,5084,Control command
+7,5085,Default command kind
+7,5086,Subordinate attributes
+7,5087,Field device type
+7,5088,Cancel command
+7,5089,Last moving direction
+7,5090,Lighting value
+7,5091,Lighting state
+7,5092,I/O address
+7,5093,Present priority
+7,5094,Update count
+7,5095,Device command
+7,5096,Orphan list
+7,5097,Field bus info
+7,5098,Device command result
+7,5099,Field bus command
+7,5100,Serial number
+7,5101,Device info
+7,5102,Building automation profile
+7,5103,Commissioning information
+7,5104,Commissioning state
+7,5105,Correction factor
+7,5106,Correction offset
+7,5107,Tracking value
+7,5108,Proprietary device features
+7,5109,Item list
+7,5110,Configuration data timestamp
+7,5111,Fume hood mode icon type
+7,5112,FW-Internal: Override
+7,5113,Available Flash-memory
+7,5114,Available RAM memory
+7,5115,FW-Internal: Group command
+7,5116,FW-Internal: Group collected data
+7,5117,Event message texts (ISA)
+7,5118,Function sets (ISA)
+7,5119,Version (ISA)
+7,5120,PPCL statements/alarm message number
+7,5121,Object resolved
+7,5122,Feedback setpoint object resolved
+7,5123,SSTO enabled
+7,5124,SSTO parameters
+7,5125,SSTO outputs
+7,5126,Data exchange revision
+7,5127,Totalized value
+7,5128,Time of totalized value reset
+7,5129,Active time scaled
+7,5130,Inactive time scaled
+7,5131,Time of totalized active reset
+7,5132,Time of totalized inactive reset
+7,5133,Totalized list value
+7,5134,Time of totalized list value reset
+7,5135,Totalization rate
+7,5136,Totalized previous reset value
+7,5137,Previous active reset value
+7,5138,Previous inactive reset value
+7,5139,Totalized previous reset list value
+7,5140,Context
+7,5141,Component name
+7,5146,RQMID
+7,5147,Test description
+7,5149,Auto generated
+7,5151,Parent VNO
+7,5152,Panel initial value block
+7,5153,Trigger for initialize
+7,5165,Max line characters
+7,5167,Command priority
+7,5169,User command
+7,5170,User command status
+7,5171,User command results
+7,5172,Feedback reference
+7,5182,Global data change count
+7,5183,Configuration values
+7,5184,Conditional statement resolution
+7,5186,Local point selector
+7,5187,Global point selector
+7,5188,Download initial values
+7,5189,Object instance
+7,5190,ALN name
+7,5194,Sensor sharing
+7,5195,Team family type
+7,5196,P1 team type
+7,5197,P1 device units
+7,5198,P1 night override
+7,5199,P1 instance base
+7,5200,P1 instance range
+7,5201,P1 application
+7,5202,P1 point definition
+7,5203,Point reports
+7,5204,PPCL engineering image
+7,5208,Selected peripheral device type
+7,5211,Clear trace history
+7,5212,P1 device firmware revision
+7,5213,Device inhibit notifications
+7,5215,Aggregation type
+7,5216,Aggregation object identifier list
+7,5218,Thread identifier
+7,5219,Aggregation object strings list
+7,5221,Global diagnostics
+7,5222,Feedback name reference
+7,5224,Object name reference
+7,5226,Change count
+7,5231,IO address 2
+7,5232,IO address 3
+7,5234,Time delay
+7,5235,Property state values
+7,5237,Low diff limit
+7,5239,High diff limit
+7,5240,Deadband
+7,5241,Out of range low limit
+7,5242,Out of range high limit
+7,5243,Property state values count
+7,5244,Update event parameters
+7,5247,Short URL
+7,5249,Source property identifier
+7,5252,Name reference
+7,5255,Device features
+7,5256,Setpoint value
+7,5257,Property identifier
+7,5258,Value reference
+7,5259,Feedback value
+7,5260,Display precision
+7,5263,Execution interval
+7,5264,P1 link speed
+7,5265,Global data server
+7,5266,Clear priority array
+7,5267,Trend view parameters
+7,5268,Viewed trends
+7,5269,Action list references
+7,5270,Parameter references
+7,5271,Write successful
+7,5272,Quit on failure
+7,5273,Delay
+7,5274,Property data type
+7,5275,Property value
+7,5276,Property array index
+7,5278,Object identifier
+7,5279,Device identifier
+7,5280,Display value
+7,5281,Device access
+7,5282,Recipient list values
+7,5283,Locked mode
+7,5284,PPCL program write access
+7,5285,PPCL program read access
+7,5286,Internal TEC object type
+7,5287,P1 override time
+7,5288,Device services
+7,5289,Test banner
+7,5290,Continue test execution
+7,5291,Test parameters
+7,5292,P1 duct area
+7,5293,Licensable feature types
+7,5294,P1 BIM address
+7,5295,Object names
+7,5296,Object identifiers
+7,5297,Selection
+7,5298,Poll rates
+7,5299,Disable RPM
+7,5300,Disable COV
+7,5301,FLN device type
+7,5302,BACnet application number
+7,5303,Slave device
+7,5304,BACnet address
+7,5305,Custom names
+7,5306,Concealed FLN device
+7,5307,Parent FLN
+7,5308,Device system status
+7,5309,Regenerate app profile
+7,5310,List objects count
+7,5311,Selected objects count
+7,5312,Progress status
+7,5313,Progress status message
+7,5314,Disable object COV
+7,5315,Application data 1
+7,5316,Application data 2
+7,5317,Application data 3
+7,5318,Application data 4
+7,5319,Application data 5
+7,5320,Application data 6
+7,5321,Application data 7
+7,5322,Application data 8
+7,5323,Application data 9
+7,5324,Application data 10
+7,5325,Disable subscribe COV services
+7,5326,BACnet network number
+7,5327,Building hierarchy
+7,5328,Object descriptions
+7,5329,Subordinates
+7,5330,Primaries
+7,5331,Exchange status
+7,5332,Last resolved reference
+7,5333,Allowed COM port types
+7,5334,COM port type
+7,5335,Device sentinel state
+7,5336,Global point selector reference
+7,5337,BBS started
+80,8207,MAC-Address
+80,8208,Hardware-Revision
+80,8227,IOunit-Idx
+80,8228,Plugged-In
+80,8230,Serial-Number-Actual
+80,8233,OP-Unit-Id-Actual
+80,8234,OP-Unit-Id-Expected
+80,8235,OP-Unit-Serial-Number-Expected
+80,8236,OP-Unit-Serial-Number-Actual
+80,8237,Model-Name-Expected
+80,8238,Model-Name-Actual
+80,8239,Channel-Values
+80,8240,Channel-Types
+80,8244,Event-Suppress-Reference
+80,8245,Event-Suppress-Active
+80,8246,Event-Suppress-Cascade-Active
+80,8248,Min-Hardware-Value
+80,8249,Max-Hardware-Value
+80,8250,Offset
+80,8251,Slope
+80,8252,Log-Object-List
+80,8255,Firmware-Index
+80,8262,Controller-Deadband
+80,8263,Hardware-Input-Module-Id
+80,8264,Hardware-Input-Channel-Id
+80,8265,Hardware-Output-Module-Id
+80,8266,Hardware-Output-Channel-Id
+80,8269,CM-Protocol-ID-Actual
+80,8270,CM-Protocol-ID-Expected
+80,8271,CM-Protocol-Version
+80,8276,CM-Status
+80,8277,Serial-Number
+80,8278,Production-Date
+80,8281,PC-Limit-Monitoring-Interval
+80,8282,PC-Pulse-Rate
+80,8300,Status-Flag-Sum
+80,8301,Number-Of-Active-Transition
+80,8302,Number-Of-Open-Transition
+80,8303,CM-Statistics
+80,8309,Priority-Array-Reset
+80,8313,MSP-Version
+80,8314,COV-Synchronization-Period
+80,8322,Download-User
+80,8323,Download-Comment
+80,8332,Min-Range-Value
+80,8333,Max-Range-Value
+80,8334,Hardware-Output-Value
+80,8338,On-Delay
+80,8351,Character-Set
+80,8352,DST-Start-Date
+80,8353,DST-End-Date
+80,8354,DST-Start-Offset
+80,8355,DST-End-Offset
+80,8357,Software-Product
+80,8358,Disable-Event-Message-Text
+80,8369,IOUnit-Object-List
+80,8370,Date_of_Compilation
+197,512,Custom_Items
+197,513,Vendor_Object_Name
+197,514,Signal_Id
+197,515,Read_Level
+197,516,Write_Level
+197,517,Decimal_Places
+197,518,Hidden
+197,519,Application_Start_Delay
+197,520,Application_State
+197,521,Adjustment_Offset
+197,522,Filter_Constant
+197,523,Enabling_Delay
+197,524,Output_Deadband
+415,512,Scale_Offset (REAL)
+415,513,Io_Bus_Nr (Unsigned)
+415,514,Io_Module_Nr (Unsigned)
+415,515,Io_Channel_Nr (Unsigned)
+415,516,Persist_Data (Enumerated)
+415,517,Active_Priority (Unsigned)
+415,518,LastConfirmedServiceAccess (Character String)
+415,519,Data_Request_Mode (Enumerated)
+415,520,Data_Polling_Interval (Unsigned)
+415,521,EnrollmentCov_Resubscription_Interval (Unsigned)
+415,522,File_Name (Character String)
+415,523,Process_Id (Unsigned)
+415,524,PLC_SymbolName (Character String)
+415,525,UseUnconfirmedCoV (Boolean)

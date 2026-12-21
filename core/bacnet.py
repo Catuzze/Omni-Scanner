@@ -59,6 +59,7 @@ from bacpypes3.vendor import get_vendor_info
 from bacpypes3.vlan import VirtualNetwork
 
 from . import bacnet_data as bd
+from . import bacnet_vendor
 from .edizione import NAME
 from .i18n import N_, tr
 
@@ -374,12 +375,16 @@ def _raw_part(part):
     return format_value(part)
 
 
-def property_label(name):
+def property_label(name, vendor_id=None):
     """Il nome da mostrare: le proprieta' senza nome sono numeri (512 e oltre
-    sono del costruttore)."""
+    sono del costruttore). Con il vendor ID del dispositivo il nome del costruttore,
+    se e' nell'elenco (core/bacnet_vendor.py): "User designation (3000)"."""
     name = str(name)
     if name.isdigit():
-        return f"proprietaria {name}" if int(name) >= 512 else tr("proprietà {0}").format(name)
+        if int(name) >= 512:
+            known = bacnet_vendor.property_name(vendor_id, name) if vendor_id is not None else ""
+            return f"{known} ({name})" if known else f"proprietaria {name}"
+        return tr("proprietà {0}").format(name)
     return name
 
 

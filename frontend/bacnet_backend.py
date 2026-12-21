@@ -29,6 +29,7 @@ from .bacnet_sim_backend import SIM_FIELDS, SimulatorMixin
 from .distech_backend import DistechMixin
 from .bacnet_schedule import ScheduleMixin
 from .bacnet_alarms import AlarmMixin
+from .bacnet_checks_backend import ChecksMixin
 from .bacnet_tools import ToolsMixin
 from .viewmodel import ViewModel  # noqa: E402
 from .models import ListModel
@@ -135,7 +136,7 @@ def _natural(value):
     return tuple(int(s) if i % 2 else s for i, s in enumerate(re.split(r"([0-9]{1,32})", str(value).casefold())))
 
 
-class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, SimulatorMixin, ViewModel):
+class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechMixin, SimulatorMixin, ViewModel):
     ui_error_text = N_("BACnet: errore interno UI: {0}: {1}")
     stateChanged = Signal()
     fieldsChanged = Signal()
@@ -256,6 +257,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
         # strumenti
         self._tool_text = {}
         self._tool_busy = set()
+        self._init_checks()
         self._who_has = ListModel(("device", "address", "object", "short", "name"), self)
         self._routers = ListModel(("address", "networks"), self)
         # BBMD (7.5): le tabelle mostrate sono sempre quelle del BBMD in _bbmd["target"]
@@ -1305,7 +1307,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
             self.log(tr("BACnet: proprietà di {0} non lette ({1})").format(key, error), "error")
         else:
             self._object_detail = self._detail_of(values)
-            self._properties.replace([self._property_row(name, value) for name, value in values])
+            vendor = self._vendor_of(instance)
+            self._properties.replace([self._property_row(name, value, vendor) for name, value in values])
             by_name = dict(values)
             present, flags = by_name.get("present-value"), by_name.get("status-flags")
             present = None if isinstance(present, bn.ErrorType) else present
@@ -1314,13 +1317,20 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
                                 bn.format_value(flags) if flags is not None else None)
         self.propertiesChanged.emit()
 
-    @staticmethod
-    def _property_row(name, value):
+    def _vendor_of(self, instance):
+        """Il vendor ID del dispositivo (dall'I-Am), o None se non e' noto."""
+        for item in self._devices.items:
+            if item.get("instance") == instance:
+                return item.get("vendorId")
+        return None
+
+    def _property_row(self, name, value, vendor_id=None):
         """Una riga della tabella delle proprieta'. Nella colonna il valore con al
-        massimo 40 elementi per elenco; intero in "full" (Copia, Vedi il valore intero)."""
+        massimo 40 elementi per elenco; intero in "full" (Copia, Vedi il valore intero).
+        vendor_id: per dare un nome alle proprieta' proprietarie note."""
         name = str(name)
         kind = "error" if isinstance(value, bn.ErrorType) else "proprietary" if name.isdigit() else ""
-        return {"name": bn.property_label(name), "prop": name, "value": bn.format_value(value, limit=40),
+        return {"name": bn.property_label(name, vendor_id), "prop": name, "value": bn.format_value(value, limit=40),
                 "full": bn.format_full(value), "kind": kind}
 
     @staticmethod
@@ -1596,7 +1606,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ScheduleMixin, DistechMixin, Simulat
                                            "kind": "error"}])
             else:
                 self._object_detail = self._detail_of(values)
-                self._properties.replace([self._property_row(name, value) for name, value in values])
+                vendor = self._vendor_of(_instance)
+                self._properties.replace([self._property_row(name, value, vendor) for name, value in values])
         self._render_explorer()
         self._render_custom()
         # niente selectionChanged/stateChanged: la vista rileggerebbe il dispositivo

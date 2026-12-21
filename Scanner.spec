@@ -19,7 +19,9 @@ datas = [("LICENSE", "."), ("frontend/qml", "frontend/qml"), ("frontend/assets",
          (f"{_edition_dir}/edizione.ini", _edition_dir), (f"{_edition_dir}/app.ico", _edition_dir),
          (f"{_edition_dir}/logo.png", _edition_dir),
          # produttori delle schede di rete dal MAC (core/oui.py lo cerca in core/ sotto _MEIPASS)
-         ("core/oui.tsv.gz", "core")]
+         ("core/oui.tsv.gz", "core"),
+         # nomi delle proprieta' proprietarie BACnet (core/bacnet_vendor.py)
+         ("core/vendor_properties.csv", "core")]
 # CI generates both PDFs before freezing. Source-only builds can use GitHub.
 for lang in ("IT", "EN"):
     guide = f"build/manuali/Omni-Scanner-{lang}.pdf"
