@@ -28,7 +28,7 @@ OriginPopup {
         userField.text = access.username
         passwordField.text = ""
         portField.text = access.port
-        rememberSwitch.checked = access.set ? access.saved : true
+        rememberSwitch.checked = backend.platform.dpapi && (access.set ? access.saved : true)
         open()
         if (access.set) passwordField.field.forceActiveFocus()
         else userField.field.forceActiveFocus()
@@ -94,9 +94,10 @@ OriginPopup {
         }
         RowLayout {
             spacing: 8
-            AppSwitch { id: rememberSwitch; objectName: "distechRemember" }
+            AppSwitch { id: rememberSwitch; objectName: "distechRemember"; visible: backend.platform.dpapi }
             Text {
                 Layout.fillWidth: true
+                visible: backend.platform.dpapi
                 text: rememberSwitch.checked ? qsTr("Ricorda su questo PC (password cifrata per il tuo utente di Windows)")
                                              : qsTr("Solo fino alla chiusura dell'app")
                 color: root.c.textMuted

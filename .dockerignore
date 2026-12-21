@@ -1,0 +1,11 @@
+# Si esclude tutto e si riammette solo quello che il Dockerfile copia
+*
+!pyproject.toml
+!VERSION
+!LICENSE
+!README.md
+!core/
+!omni_cli/
+!edizioni/*/edizione.ini
+**/__pycache__
+**/*.pyc

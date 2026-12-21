@@ -1,5 +1,18 @@
 # Novità / Release notes
 
+## 7.33.0-beta1
+
+- Nuovo comando `omni` (anche `omni-scanner`) per PowerShell e bash: `scan`, `modbus read/write`, `bacnet whois/objects/read/write`, `sim bacnet`, `sim modbus` e `capture`. Uscita in tabella, JSON o CSV, codici di uscita fissi, scritture con conferma o `--yes`. Su Windows `omni.exe` è nell'installer e nel portatile, con l'opzione per aggiungerlo al PATH.
+- Linux: la riga di comando funziona completa (cattura con libpcap, tabella ARP, porte seriali `/dev/ttyUSB*`, messaggi chiari sui permessi). L'app completa è in beta come AppImage; le funzioni che esistono solo su Windows sono nascoste.
+- Immagine Docker con la riga di comando e i simulatori, e `compose.yaml` per un laboratorio di prova.
+- L'accesso Distech non si salva più fuori da Windows: senza la protezione di Windows la password resterebbe leggibile. Se una versione precedente aveva lasciato un accesso in forma leggibile, l'app lo dice e ti chiede se toglierlo.
+- `omni modbus write` rifiuta i valori fuori dall'intervallo del tipo (per esempio -1 come uint16) prima di collegarsi. Le opzioni non si abbreviano: `--yes` va scritto intero.
+- Il JSON è sempre standard: un valore NaN o infinito diventa `"value": null` con `"status"` `NaN`, `+Inf` o `-Inf`; le letture Modbus hanno sempre `status` (`ok` per i valori normali).
+- Nel laboratorio Docker il simulatore Modbus si raggiunge solo dal tuo PC (`127.0.0.1:5020`); BACnet è un profilo a parte con l'interfaccia scritta da te in `OMNI_BACNET_INTERFACE`.
+- Su Windows, disinstallando, la cartella di `omni` si toglie dal PATH solo se l'aveva aggiunta l'installer.
+
+**English** · New `omni` command for PowerShell and bash (`scan`, `modbus`, `bacnet`, `sim`, `capture`) with table, JSON or CSV output, fixed exit codes and confirmed writes; `omni.exe` ships with the Windows installer and portable package. The command line runs fully on Linux (libpcap capture, ARP table, `/dev/ttyUSB*` serial ports, clear permission messages); the desktop app is a Linux beta AppImage with Windows-only features hidden. A Docker image bundles the command line and simulators. Distech access is no longer stored outside Windows, and readable access left by earlier versions can be removed on request. `omni modbus write` rejects values outside the type range before connecting, and options cannot be abbreviated. JSON output is always standard: NaN and infinities become `"value": null` with `"status"` `NaN`, `+Inf` or `-Inf`; Modbus readings always carry `status`. The Docker lab publishes Modbus on `127.0.0.1:5020` only; BACnet is an optional profile configured with `OMNI_BACNET_INTERFACE`. Uninstalling on Windows removes `omni` from the PATH only if Setup added it.
+
 ## 7.32.0
 
 - **BACnet MS/TP dalla seriale.** Nella barra BACnet scegli MS/TP, la porta dell'adattatore RS-485, la velocità e il MAC del PC: Omni-Scanner entra nell'anello come master e cerca, legge e scrive come su BACnet/IP. Dopo l'avvio il log dice se il token arriva. La porta resta riservata: Modbus RTU, il server RTU e l'ascolto non la aprono finché BACnet è attivo.

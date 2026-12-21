@@ -21,7 +21,7 @@ from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
 from core import bacnet as bn
 from core import bacnet_sim as sim_points
 from core.documenti import save_json
-from core import ip_alias
+from core import ip_alias, piattaforma
 from core.bacnet_plant import BEHAVIOUR
 from core.bacnet_sim import (
     COV_LOAD_MODES, COV_LOAD_POINTS, COV_LOAD_PROFILE, COV_LOAD_RATE, CUSTOM_PROFILE, DEVICE_FAULTS, OBJECT_FAULTS,
@@ -593,6 +593,13 @@ class SimulatorMixin:
             return
         indexes = self._sim_rows_of(row)
         missing = self._sim_missing(indexes)
+        if missing and not piattaforma.supports("ip_alias"):
+            # 7.32: su Linux l'app non cambia gli indirizzi del PC: la voce non parte e dice come fare
+            errors = {ip: tr("{0} non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. "
+                             "Aggiungilo tu (per esempio con «ip addr add») oppure scegli un indirizzo del PC").format(ip)
+                      for ip in missing}
+            self._sim_ips_done(row, indexes, [], errors)
+            return
         adapters = self._adapters()
         items, errors = [], {}
         for ip, rows in missing.items():

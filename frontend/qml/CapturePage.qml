@@ -156,16 +156,18 @@ Item {
                     Icon { name: ""; size: 22; color: root.c.warning }
                     Text {
                         Layout.fillWidth: true
-                        text: qsTr("Per catturare serve Npcap, il driver gratuito per la cattura dei pacchetti, oppure avvia %1 come amministratore. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
+                        text: backend.platform.isLinux
+                              ? qsTr("Per catturare serve libpcap (pacchetto libpcap0.8) e il permesso sulla rete: avvia %1 con sudo, oppure dai il permesso una volta sola con setcap cap_net_raw,cap_net_admin=eip sul programma. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
+                              : qsTr("Per catturare serve Npcap, il driver gratuito per la cattura dei pacchetti, oppure avvia %1 come amministratore. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
                         color: root.c.text
                         wrapMode: Text.WordWrap
                         font.pixelSize: 12
                     }
-                    AppButton { compact: true; variant: "secondary"; iconName: ""; text: qsTr("Scarica Npcap"); onClicked: Qt.openUrlExternally(root.cap.npcapUrl) }
+                    AppButton { compact: true; variant: "secondary"; visible: !backend.platform.isLinux; iconName: ""; text: qsTr("Scarica Npcap"); onClicked: Qt.openUrlExternally(root.cap.npcapUrl) }
                     AppButton { compact: true; variant: "ghost"; iconName: ""; text: qsTr("Controlla di nuovo"); onClicked: root.cap.refreshInterfaces() }
                     AppButton {
                         compact: true; variant: "secondary"; iconName: ""
-                        visible: !root.cap.isAdmin
+                        visible: !root.cap.isAdmin && !backend.platform.isLinux
                         text: qsTr("Riavvia come amministratore")
                         // revisione 7.18.4: prima la domanda sul lavoro non salvato, poi l'avvio della
                         // seconda istanza (prima partiva subito e con Annulla restavano due app)

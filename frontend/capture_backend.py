@@ -241,7 +241,7 @@ class CaptureBackend(QObject):
             # prima le schede con un indirizzo, il loopback in fondo
             rows.sort(key=lambda r: (r["loopback"], not r["ip"]))
         elif capture.is_admin():
-            self._engine, self._engine_text = "raw", tr("socket raw di Windows, solo IPv4")
+            self._engine, self._engine_text = "raw", (tr("socket raw di Windows, solo IPv4") if sys.platform == "win32" else tr("socket raw, solo IPv4"))
             for ip, human in names.items():
                 if not ip.startswith("127."):
                     rows.append({"label": f"{human} · {ip}", "id": ip, "ip": ip, "kind": "raw", "detail": "",

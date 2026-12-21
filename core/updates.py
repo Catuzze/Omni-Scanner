@@ -307,3 +307,46 @@ def launch_installer(path):
         raise UpdateError(tr("installer non leggibile ({0})").format(exc)) from None
     flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
     subprocess.Popen(command, creationflags=flags, close_fds=True)
+
+
+# ------------------------------------------------------------------ Linux e altri sistemi (7.32)
+def check_manual(current=VERSION, repo=RELEASES_REPO, api=API_URL, timeout=8):
+    """Come check(), ma senza chiedere l'installer: serve dove l'app non si aggiorna da sola
+    (Linux). Update con installer_url vuoto e page_url = pagina della release; None se sei aggiornato."""
+    release = latest_release(repo, api, timeout)
+    tag = str(release.get("tag_name", ""))
+    try:
+        newer = version_key(tag) > version_key(current)
+    except ValueError:
+        raise UpdateError(tr("etichetta della release non valida ({0!r})").format(tag)) from None
+    if not newer:
+        return None
+    return Update(version=tag.lstrip("vV"), installer_name="", installer_url="", size=0, sha256=None,
+                  sha256_url=None, page_url=_safe_page(release.get("html_url")), notes=str(release.get("body") or ""))
+
+
+def auto_update_supported():
+    """True dove l'app puo' scaricare e avviare da sola l'installer (solo Windows)."""
+    from . import piattaforma
+    return piattaforma.supports("auto_update")
+
+
+def check_for_this_system(current=VERSION, repo=RELEASES_REPO, api=API_URL, timeout=8):
+    """Il controllo giusto per questo sistema: su Windows check(), altrove check_manual()."""
+    if auto_update_supported():
+        return check(current, repo, api, timeout)
+    return check_manual(current, repo, api, timeout)
+
+
+def update_notice(update):
+    """Cosa dire (e dove mandare) quando c'e' una versione nuova. Dizionario per l'interfaccia:
+    {"version", "auto" (si installa da sola?), "url" (pagina delle release), "message"}.
+    Su Linux niente installazione automatica: solo il testo e il link."""
+    url = (update.page_url if update is not None else "") or RELEASES_PAGE
+    version = update.version if update is not None else ""
+    if auto_update_supported():
+        message = tr("È disponibile la versione {0}").format(version)
+    else:
+        message = tr("È disponibile la versione {0}: su questo sistema l'aggiornamento non si installa da solo, "
+                     "scaricala dalla pagina delle release: {1}").format(version, url)
+    return {"version": version, "auto": auto_update_supported(), "url": url, "message": message}

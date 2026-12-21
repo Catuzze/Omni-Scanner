@@ -1,0 +1,193 @@
+name: Omni-Scanner Linux
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Pubblica l'immagine Docker di VERSION su ghcr.io (solo da main)"
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+env:
+  IMMAGINE: ghcr.io/catuzze/omni-scanner
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Librerie di sistema (Qt offscreen e cattura pacchetti)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpcap0.8
+      - name: Installa il pacchetto e le dipendenze di prova
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-frontend.txt pytest
+          python -m pip install .
+      - name: omni --version e --help
+        run: |
+          omni --version
+          test "$(omni --version)" = "Omni-Scanner $(cat VERSION)"
+          omni --help
+          python -m omni_cli --version
+      - name: Prove
+        run: python -m pytest -q tests/test_cli_*.py tests/test_lingua.py tests/test_network.py tests/test_capture.py tests/test_decoding.py tests/test_linux_core.py tests/test_linux_grafica.py
+        env:
+          QT_QPA_PLATFORM: offscreen
+  # La riga di comando non deve portare Qt: si installa in un ambiente pulito, senza extra "gui"
+  senza-qt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m venv /tmp/pulito
+          /tmp/pulito/bin/pip install .
+          /tmp/pulito/bin/omni --version
+          if /tmp/pulito/bin/pip list 2>/dev/null | grep -i -E 'pyside|shiboken'; then echo "Qt nel pacchetto"; exit 1; fi
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # serve solo alla pubblicazione (passo finale); nelle PR non si fa il login
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Costruisce l'immagine (senza pubblicarla)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: omni-scanner:prova
+      - name: Prova dell'immagine
+        run: |
+          docker run --rm omni-scanner:prova --version
+          test "$(docker run --rm omni-scanner:prova --version)" = "Omni-Scanner $(cat VERSION)"
+          test "$(docker run --rm --entrypoint id omni-scanner:prova -u)" != 0
+      - name: Utente senza privilegi (id -u = 1000)
+        timeout-minutes: 2
+        run: |
+          test "$(docker run --rm --entrypoint id omni-scanner:prova -u)" = 1000
+      - name: Prova Compose (con e senza il profilo bacnet)
+        timeout-minutes: 5
+        run: |
+          # senza profilo: passa, anche senza la variabile
+          env -u OMNI_BACNET_INTERFACE docker compose -f compose.yaml config -q
+          # la porta Modbus e' pubblicata solo su 127.0.0.1
+          docker compose -f compose.yaml config | grep -q 'host_ip: 127.0.0.1'
+          # con il profilo e la variabile: passa
+          OMNI_BACNET_INTERFACE=192.168.1.50/24 docker compose -f compose.yaml --profile bacnet config -q
+          # con il profilo ma senza variabile: il servizio si ferma subito con un messaggio chiaro
+          docker tag omni-scanner:prova omni-scanner:lab
+          set +e
+          env -u OMNI_BACNET_INTERFACE docker compose -f compose.yaml --profile bacnet run --rm --no-deps bacnet > /tmp/bacnet-senza.txt 2>&1
+          codice=$?
+          set -e
+          cat /tmp/bacnet-senza.txt
+          test "$codice" = 2
+          grep -q 'Manca OMNI_BACNET_INTERFACE' /tmp/bacnet-senza.txt
+      - name: Prova Modbus e BACnet fra due contenitori su una rete interna
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          # rete senza uscita: nessun traffico verso fuori, i contenitori si vedono solo fra loro
+          docker network create --internal --subnet 10.77.0.0/24 omni-prova-rete
+          docker run -d --name omni-prova-modbus --network omni-prova-rete --ip 10.77.0.10 \
+            omni-scanner:prova sim modbus --interface 0.0.0.0 --port 5020 --duration 120
+          # (a) lettura dal secondo contenitore: registro 3 = 3, codice 0 (qualche tentativo: il server parte)
+          ok=0
+          for i in $(seq 1 15); do
+            if docker run --rm --network omni-prova-rete omni-scanner:prova \
+                 modbus read --host 10.77.0.10 --port 5020 --address 3 --format json > /tmp/modbus.json 2> /tmp/modbus.err; then
+              ok=1; break
+            fi
+            sleep 2
+          done
+          cat /tmp/modbus.json /tmp/modbus.err
+          test "$ok" = 1
+          python3 -c 'import json; d = json.load(open("/tmp/modbus.json")); assert d[0]["address"] == 3 and d[0]["value"] == 3, d'
+          # (b) BACnet: Who-Is diretto dal secondo contenitore, istanza di partenza 1001
+          docker run -d --name omni-prova-bacnet --network omni-prova-rete --ip 10.77.0.20 \
+            omni-scanner:prova sim bacnet --interface 10.77.0.20/24 --duration 90
+          ok=0
+          for i in $(seq 1 15); do
+            if docker run --rm --network omni-prova-rete --ip 10.77.0.21 omni-scanner:prova \
+                 bacnet whois --interface 10.77.0.21/24 --address 10.77.0.20:47808 --low 1001 --high 1001 --format json > /tmp/whois.json 2> /tmp/whois.err; then
+              ok=1; break
+            fi
+            sleep 2
+          done
+          cat /tmp/whois.json /tmp/whois.err
+          test "$ok" = 1
+          python3 -c 'import json; d = json.load(open("/tmp/whois.json")); assert d[0]["instance"] == 1001 and d[0]["address"].startswith("10.77.0.20"), d'
+          # arresto ordinato: il simulatore esce da solo con SIGTERM (codice 0)
+          docker stop -t 15 omni-prova-modbus omni-prova-bacnet
+      - name: Nessun contenitore residuo
+        if: always()
+        timeout-minutes: 3
+        run: |
+          docker logs omni-prova-modbus 2>&1 | tail -n 20 || true
+          docker logs omni-prova-bacnet 2>&1 | tail -n 20 || true
+          docker rm -f omni-prova-modbus omni-prova-bacnet 2>/dev/null || true
+          docker network rm omni-prova-rete 2>/dev/null || true
+          docker compose -f compose.yaml --profile bacnet down --remove-orphans 2>/dev/null || true
+          residui=$(docker ps -a --filter name=omni-prova -q)
+          test -z "$residui" || { docker ps -a; exit 1; }
+          test -z "$(docker network ls --filter name=omni-prova-rete -q)"
+      # Pubblicazione: stesse condizioni del job "release" di windows.yml (etichetta v*, oppure
+      # avvio a mano da main con "publish"). Mai in una PR.
+      - name: Login a ghcr.io
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Pubblica l'immagine (VERSION e latest)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+        run: |
+          version=$(cat VERSION)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          docker tag omni-scanner:prova "$IMMAGINE:$version"
+          docker push "$IMMAGINE:$version"
+          # una versione di prova ("-beta1") non diventa "latest"
+          if [[ "$version" != *-* ]]; then
+            docker tag omni-scanner:prova "$IMMAGINE:latest"
+            docker push "$IMMAGINE:latest"
+          fi
+  appimage:
+    # beta: finche' l'AppImage non e' stabile un errore qui non blocca il resto
+    continue-on-error: true
+    # PyInstaller include librerie del runner. Ubuntu 24.04 mantiene glibc 2.39
+    # e permette di avviare il pacchetto anche con la 2.41 di Debian 13.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # PySide6 6.8.3 (requirements-frontend.txt) non esiste per il Python di sistema del runner
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dipendenze X11 per la prova del pacchetto
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils libegl1 libgl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
+      - run: bash tools/appimage.sh
+        env:
+          PYTHON: python
+      - name: Avvia la AppImage e verifica la finestra principale
+        timeout-minutes: 2
+        run: xvfb-run -a -s "-screen 0 1440x940x24" bash tools/test-appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Omni-Scanner-AppImage
+          path: dist/Omni-Scanner-*-x86_64.AppImage
+          if-no-files-found: error

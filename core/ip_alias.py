@@ -257,6 +257,12 @@ def parse_dhcp_states(text):
     return {int(index): state for index, state in re.findall(r"^\s*(\d+)=(\w+)\s*$", text, re.M)}
 
 
+def supported():
+    """Il simulatore puo' aggiungere indirizzi alla scheda da solo? Solo su Windows."""
+    from core import piattaforma
+    return piattaforma.supports("ip_alias")
+
+
 def is_admin():
     if sys.platform != "win32":
         return False
@@ -291,7 +297,8 @@ def run_elevated(script_for, write, on_progress=None, first_timeout=POWERSHELL_T
     Tempo: first_timeout per il permesso di Windows e il primo indirizzo, poi finche' va
     avanti (al massimo idle_timeout fermo). IpAliasError se non si puo' o se il permesso e' negato."""
     if sys.platform != "win32":
-        raise IpAliasError(tr("si possono aggiungere indirizzi IP alla scheda solo su Windows"))
+        raise IpAliasError(tr("si possono aggiungere indirizzi IP alla scheda solo su Windows: su Linux aggiungili tu "
+                              "con «sudo ip addr add <indirizzo>/24 dev <scheda>»"))
     folder = tempfile.mkdtemp(prefix="scanner-ip-")
     paths = {key: os.path.join(folder, name) for key, name in
              (("items", "indirizzi.json"), ("result", "esito.json"), ("progress", "avanzamento.txt"),

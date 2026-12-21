@@ -59,11 +59,13 @@ def test_portable_package(tmp_path):
     (tmp_path / "LICENSE").touch()
     exe = folder / "OmniScanner.exe"
     exe.touch()
+    (folder / "omni.exe").touch()   # la riga di comando (Omni.spec)
     (folder / "Data").mkdir()
     (folder / "Data" / "secret.ini").touch()
     assert portable_folder(exe) is None
     with ZipFile(pack(tmp_path)) as package:
         assert "portable.flag" in package.namelist()
+        assert "omni.exe" in package.namelist()
         assert "Data/secret.ini" not in package.namelist()
         package.extract("portable.flag", folder)
     assert portable_folder(exe) == folder / "Data"

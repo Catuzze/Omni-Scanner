@@ -11,7 +11,25 @@ from pathlib import Path
 
 _BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
 
-VERSION = (_BASE / "VERSION").read_text(encoding="utf-8").strip()
+
+
+def _read():
+    """Il file VERSION; installato come pacchetto (pip, pipx, immagine Docker: 7.32) il file non
+    c'e' e il numero viene dai metadati, dove "7.32.0-beta1" e' scritto "7.32.0b1": lo si riporta
+    alla forma del file, cosi' versione mostrata e confronti con le release restano uguali."""
+    try:
+        return (_BASE / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        from importlib.metadata import PackageNotFoundError, version
+        try:
+            text = version("omni-scanner")
+        except PackageNotFoundError:
+            raise RuntimeError("manca il file VERSION e Omni-Scanner non risulta installato") from None
+        return re.sub(r"(\d)(a|b|rc)(\d+)$",
+                      lambda m: f"{m.group(1)}-{ {'a': 'alpha', 'b': 'beta', 'rc': 'rc'}[m.group(2)] }{m.group(3)}", text)
+
+
+VERSION = _read()
 
 
 def version_tuple(text):

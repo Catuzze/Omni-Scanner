@@ -120,6 +120,8 @@ def scan(hosts, scan_ports, timeout, stop, result, event, source=""):
 
 def arp_cache():
     """MAC disponibili nella cache locale; nessuna inferenza attraverso router."""
+    if sys.platform.startswith("linux"):
+        return _arp_linux()
     if sys.platform != "win32":
         return {}
     try:
@@ -129,3 +131,65 @@ def arp_cache():
             rb"(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F]{2}(?:-[0-9a-fA-F]{2}){5})\s", proc.stdout)}
     except (OSError, subprocess.TimeoutExpired):
         return {}
+
+
+ARP_FILE = "/proc/net/arp"
+ARP_COMPLETE = 0x2      # flag ATF_COM: la voce ha un MAC vero
+
+
+def _arp_linux(path=None):
+    """Legge /proc/net/arp; MAC come su Windows (maiuscolo, con i trattini).
+    Salta le voci incomplete e il MAC tutto a zero."""
+    result = {}
+    try:
+        with open(path or ARP_FILE, encoding="ascii", errors="replace") as handle:
+            lines = handle.read().splitlines()[1:]
+    except OSError:
+        return {}
+    for line in lines:
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        ip, flags, mac = parts[0], parts[2], parts[3]
+        try:
+            complete = int(flags, 16) & ARP_COMPLETE
+        except ValueError:
+            continue
+        if not complete or not re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", mac):
+            continue
+        if mac == "00:00:00:00:00:00" or not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", ip):
+            continue
+        result[ip] = mac.replace(":", "-").upper()
+    return result
+
+
+CAP_NET_BIND_SERVICE = 10
+
+
+def _has_capability(bit, status_path="/proc/self/status"):
+    try:
+        with open(status_path, encoding="ascii", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("CapEff:"):
+                    return bool(int(line.split()[1], 16) >> bit & 1)
+    except (OSError, ValueError, IndexError):
+        pass
+    return False
+
+
+def privileged_port_problem(port):
+    """Linux: una porta sotto la 1024 si apre solo da root (o con CAP_NET_BIND_SERVICE).
+    "" se va bene (o su altri sistemi), altrimenti il consiglio per il tecnico."""
+    import os
+    if not sys.platform.startswith("linux"):
+        return ""
+    try:
+        number = int(port)
+    except (TypeError, ValueError):
+        return ""
+    if number >= 1024 or number < 1:
+        return ""
+    if os.geteuid() == 0 or _has_capability(CAP_NET_BIND_SERVICE):
+        return ""
+    return tr("La porta {0} è sotto la 1024 e su Linux serve root: usa la porta 5020 (o un'altra sopra la 1024), "
+              "oppure lancia con sudo").format(number)
