@@ -92,6 +92,36 @@ Rectangle {
 
     component SectionTitle: Text { color: root.c.text; font.pixelSize: 13; font.weight: Font.DemiBold }
 
+    // Al monitor, Rileggi e altro: sotto la testata accanto alle viste, oppure in testata quando
+    // l'oggetto ha una vista sola (7.33: prima restavano soli su una riga vuota)
+    Component {
+        id: objectActions
+        Row {
+            spacing: 6
+            AppButton {
+                compact: true; variant: "ghost"; iconName: ""; text: qsTr("Al monitor")
+                visible: root.hasValue
+                enabled: bacnet.running
+                onClicked: bacnet.watch(root.key)
+                ToolTip.visible: hovered; ToolTip.delay: 500
+                ToolTip.text: qsTr("Segui il valore nel monitor COV, con il grafico")
+            }
+            AppButton {
+                compact: true; variant: "ghost"; iconName: ""; text: qsTr("Rileggi")
+                visible: root.tab === "Valore" || root.tab === "Proprietà" || root.tab === "File"
+                enabled: bacnet.running && !bacnet.propertiesLoading
+                onClicked: bacnet.reloadObject()
+                ToolTip.visible: hovered; ToolTip.delay: 500
+                ToolTip.text: qsTr("Rileggi tutte le proprietà dell'oggetto")
+            }
+            AppButton {
+                id: moreButton
+                compact: true; variant: "ghost"; iconName: ""
+                onClicked: moreMenu.popup(moreButton, 0, moreButton.height + 4)
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
@@ -177,10 +207,17 @@ Rectangle {
                     font.pixelSize: 12
                 }
             }
+            Loader {
+                Layout.alignment: Qt.AlignTop
+                active: root.tabs.length <= 1
+                sourceComponent: objectActions
+            }
         }
 
         RowLayout {
             Layout.fillWidth: true
+            // 7.33: con una sola vista (Proprieta') niente riga a parte: le azioni stanno in testata
+            visible: root.tabs.length > 1
             spacing: 6
             Segmented {
                 visible: root.tabs.length > 1
@@ -192,27 +229,7 @@ Rectangle {
                 }
             }
             Item { Layout.fillWidth: true }
-            AppButton {
-                compact: true; variant: "ghost"; iconName: ""; text: qsTr("Al monitor")
-                visible: root.hasValue
-                enabled: bacnet.running
-                onClicked: bacnet.watch(root.key)
-                ToolTip.visible: hovered; ToolTip.delay: 500
-                ToolTip.text: qsTr("Segui il valore nel monitor COV, con il grafico")
-            }
-            AppButton {
-                compact: true; variant: "ghost"; iconName: ""; text: qsTr("Rileggi")
-                visible: root.tab === "Valore" || root.tab === "Proprietà" || root.tab === "File"
-                enabled: bacnet.running && !bacnet.propertiesLoading
-                onClicked: bacnet.reloadObject()
-                ToolTip.visible: hovered; ToolTip.delay: 500
-                ToolTip.text: qsTr("Rileggi tutte le proprietà dell'oggetto")
-            }
-            AppButton {
-                id: moreButton
-                compact: true; variant: "ghost"; iconName: ""
-                onClicked: moreMenu.popup(moreButton, 0, moreButton.height + 4)
-            }
+            Loader { active: root.tabs.length > 1; sourceComponent: objectActions }
         }
 
         PageStack {

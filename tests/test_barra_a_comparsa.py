@@ -174,7 +174,7 @@ def test_sfondo_segue_barre_e_zoom(win):
         go(win, page)
         assert until(lambda: pane.x() == slot.width() * zoom and slot.width() > 0)
         assert pane.property("radius") == 26 * zoom
-        if page in (2, 9):
+        if page in (2, 9, 15):          # 7.33: anche la sezione Rete ha la sua barra in alto
             assert until(lambda: pane.y() > 0)
         else:
             assert until(lambda: pane.y() == 0)

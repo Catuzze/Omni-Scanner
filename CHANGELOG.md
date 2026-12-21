@@ -1,5 +1,17 @@
 # Novità / Release notes
 
+## Prossima versione / Next release
+
+- **Tabelle più facili da leggere**: i testi a sinistra, i numeri a destra, con il titolo della colonna allineato ai valori.
+- **Strumenti BACnet in quattro viste**: Ricerca e reti, BBMD, Controllo dell'impianto e Scritture da file, invece di una pagina lunga da scorrere.
+- **Barra in alto anche nella sezione Rete**, con le schede di rete del PC e lo stato di scansione e cattura: il titolo delle pagine non salta più passando da una sezione all'altra. Da collegati, il riepilogo della connessione sta in una capsula di vetro.
+- **Panoramica**: la scheda Modbus conta anche gli slave che hanno risposto a Lettura registri e al Monitor, e li elenca fra i dispositivi della sessione. La scheda Rete mostra le schede di rete.
+- **Dettagli in un pannello laterale**: il doppio clic su un host dello Scanner IP e Identifica dispositivo (FC43) aprono i dettagli a destra, con la tabella ancora in vista.
+- Il log chiuso mostra l'ultima riga della sezione aperta; un errore o un avviso di un'altra sezione resta in vista.
+- Un solo pulsante evidenziato per vista, pulsanti alti come i campi accanto, stati vuoti uguali in tutte le tabelle e, in Esplora, le azioni dell'oggetto accanto al nome.
+
+**English** · Tables align text left and numbers right. BACnet Tools is split into four views (Search and networks, BBMD, Site check, Writes from file). The Network section has its own top bar with the PC adapters and scan or capture status, so page titles stay in place; when connected, the connection summary sits in a glass capsule. Overview counts Modbus slaves that answered Read registers or the Monitor. IP Scanner host details and Identify device (FC43) open in a side panel. The collapsed log shows the last line of the open section, while errors and warnings from other sections stay visible. One highlighted button per view, buttons as tall as the fields next to them, consistent empty states, and object actions next to the name in Explore.
+
 ## 7.32.0
 
 - **BACnet MS/TP dalla seriale.** Nella barra BACnet scegli MS/TP, la porta dell'adattatore RS-485, la velocità e il MAC del PC: Omni-Scanner entra nell'anello come master e cerca, legge e scrive come su BACnet/IP. Dopo l'avvio il log dice se il token arriva. La porta resta riservata: Modbus RTU, il server RTU e l'ascolto non la aprono finché BACnet è attivo.

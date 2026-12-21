@@ -69,22 +69,17 @@ Rectangle {
         Rectangle { visible: !root.compact; width: 1; height: 36; color: root.c.border; Layout.alignment: Qt.AlignBottom }
 
         // avviato: cosa e come, in due righe come i campi
-        Column {
+        SummaryCapsule {
             objectName: "bacnetSummary"
             visible: root.compact
             Layout.fillWidth: true
             Layout.minimumWidth: 120
-            spacing: 4
-            Text { text: root.protocolText; color: root.c.textMuted; font.pixelSize: 11; font.weight: Font.Medium }
-            Text {
-                width: parent.width
-                text: root.summaryText
-                color: root.c.text
-                font.pixelSize: 13
-                font.family: theme.mono
-                elide: Text.ElideRight
-            }
+            Layout.maximumWidth: implicitWidth
+            Layout.alignment: Qt.AlignVCenter
+            label: root.protocolText
+            text: root.summaryText
         }
+        Item { visible: root.compact; Layout.fillWidth: true }
 
         AppCombo {
             id: iface

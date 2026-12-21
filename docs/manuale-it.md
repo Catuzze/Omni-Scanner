@@ -20,7 +20,7 @@ Apri Modbus, attiva Demo e premi Connetti. In Lettura registri scegli Leggi. Se 
 Controlla quale sessione è attiva prima di interpretare i dati. Modbus e BACnet hanno stati di connessione indipendenti.
 ![Dispositivi e attività di una sessione Demo.](img/panoramica.png)
 ## Cambiare strumento
-Usa i pulsanti Modbus, BACnet e Rete nella barra laterale. Le azioni rapide si raggiungono anche con Tab e si attivano con Invio o Spazio. Seleziona un dispositivo della sessione per passare ai dettagli.
+Usa i pulsanti Modbus, BACnet e Rete nella barra laterale. Le azioni rapide si raggiungono anche con Tab e si attivano con Invio o Spazio. Seleziona un dispositivo della sessione per passare ai dettagli. La scheda Modbus conta gli slave trovati dalla Scansione e quelli che hanno risposto a Lettura registri o al Monitor.
 ## Strumenti rapidi · Ctrl+Shift+T
 Converti DEC, HEX e BIN, confronta indirizzi Modbus o calcola una scala. Confronto mostra la differenza tra misura e riferimento. In Errori scegli il protocollo e la base del codice. Copia trasferisce un risultato negli appunti.
 ## Capire un avviso
@@ -81,7 +81,7 @@ Il Monitor COV segue le notifiche di variazione di un oggetto. Verifica che la s
 In Allarmi verifica origine, ora e stato. La conferma registra la presa in carico. Controlla separatamente che la causa sia stata risolta e che la condizione sia rientrata.
 > Il simulatore BACnet serve per prove su banco. Al termine chiudi le sottoscrizioni e ferma la simulazione.
 # Messa in servizio BACnet e MS/TP
-In Strumenti, Controllo dell'impianto legge gli oggetti dei dispositivi trovati in Esplora. Mostra gli oggetti fuori servizio, l'affidabilità diversa da no-fault-detected, gli allarmi, i guasti, le forzature locali, le priorità occupate e i COV increment a 0. Il controllo non scrive niente.
+Strumenti ha quattro viste, scelte in alto: Ricerca e reti, BBMD, Controllo dell'impianto e Scritture da file. In Strumenti, Controllo dell'impianto legge gli oggetti dei dispositivi trovati in Esplora. Mostra gli oggetti fuori servizio, l'affidabilità diversa da no-fault-detected, gli allarmi, i guasti, le forzature locali, le priorità occupate e i COV increment a 0. Il controllo non scrive niente.
 ## Prima della consegna
 1. Cerca i dispositivi, poi in Strumenti premi Controlla. Lascia vuoto Dispositivi per controllarli tutti, oppure scrivi per esempio 1001, 2001-2010.
 2. Scegli un problema nei filtri. Con un doppio clic apri l'oggetto in Esplora. Per una priorità lasciata a mano scegli la riga e premi Rilascia la priorità: scrive null solo a quel livello.

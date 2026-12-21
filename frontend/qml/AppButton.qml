@@ -23,7 +23,8 @@ Button {
         : variant === "dangerSoft" ? c.dangerSoft
         : variant === "ghost" ? "transparent" : c.surface2
 
-    implicitHeight: compact ? 30 : 34
+    // 7.33: alti come i campi (32), cosi' in una riga con un campo stanno sulla stessa linea
+    implicitHeight: compact ? 30 : 32
     leftPadding: text.length ? (compact ? 10 : 14) : 8
     rightPadding: text.length ? (compact ? 12 : 16) : 8
     font.pixelSize: 13
