@@ -128,7 +128,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self._app_prefixes = None
         # la sezione BACnet (7.0): un view-model suo, lo stesso log
         self.bacnet = BacnetBackend(log=self.log, parent=self)
-        # 7.32: BACnet MS/TP usa la seriale come Modbus RTU, il server RTU e l'ascolto
+        # 7.33: BACnet MS/TP usa la seriale come Modbus RTU, il server RTU e l'ascolto
         self.bacnet.serial_busy = lambda port: self._serial_port_user(port) or self._serial_port_refusal(port)
         self._network = NetworkBackend(parent=self, settings=self._settings)
         # 7.13: come l'utente ha sistemato pagine e schede (Personalizza)
@@ -635,7 +635,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
 
     def _serial_port_refusal(self, port):
         """7.19: il testo del rifiuto se l'Ascolto bus tiene aperta la porta `port`, o "".
-        7.32: anche BACnet MS/TP."""
+        7.33: anche BACnet MS/TP."""
         if self.bacnet.mstp_port_in_use(port):
             return tr("la porta {0} è usata da BACnet MS/TP: ferma BACnet dalla sua barra in alto prima di usarla "
                       "qui").format(str(port).strip())

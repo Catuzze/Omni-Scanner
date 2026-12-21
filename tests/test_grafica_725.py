@@ -115,6 +115,20 @@ def _click_at(ctx, node, x, y):
         QCoreApplication.sendEvent(ctx.win, QMouseEvent(event, pos, pos, Qt.LeftButton, buttons, Qt.NoModifier))
 
 
+def _wait_still(node):
+    from PySide6.QtCore import QPointF
+    from tests.finestra import spin, until
+    place = lambda: (node.mapToScene(QPointF(0, 0)).x(), node.width())  # noqa: E731
+    last = [None]
+
+    def still():
+        now = place()
+        same, last[0] = now == last[0], now
+        spin(0.05)
+        return same
+    assert until(still, 3)
+
+
 def test_clic_sulla_freccia_apre_la_tendina(ui):
     """7.25.1: dopo la 7.25 la freccia dei campi a tendina modificabili (porta seriale, IP della
     scheda BACnet) non apriva piu' l'elenco: il testo copriva anche la freccia."""
@@ -127,6 +141,9 @@ def test_clic_sulla_freccia_apre_la_tendina(ui):
                               if n.isVisible()]), page
         for combo in [n for n in items(ui, lambda n: n.metaObject().className().startswith("ComboBox_")) if n.isVisible()]:
             seen += bool(combo.property("editable"))
+            # 7.33: la barra BACnet si impagina nei primi fotogrammi dopo il cambio di sezione (la
+            # scheda di rete cede spazio al Protocollo): si clicca quando la tendina e' ferma
+            _wait_still(combo)
             _click_at(ui, combo, combo.width() - 14, combo.height() / 2)
             assert until(lambda: QQmlProperty.read(combo, "popup.visible"), 3), (page, combo.property("currentText"))
             QQmlProperty.write(combo, "popup.visible", False)

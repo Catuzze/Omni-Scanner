@@ -164,7 +164,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
         self._settings = QSettings()
         self.engine = bn.BacnetEngine()
         self._demo_sim = None
-        self._mstp_port = ""                 # 7.32: la seriale tenuta da BACnet MS/TP
+        self._mstp_port = ""                 # 7.33: la seriale tenuta da BACnet MS/TP
         self.serial_busy = lambda port: ""    # chi altro usa la seriale (lo mette il Backend)
         self._state = "stopped"                  # stopped | starting | running | stopping
         self._error = ""
@@ -175,7 +175,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
             "interface": value("interface", default_if), "port": value("port", "47808"),
             "bbmd": value("bbmd", ""), "timeout": value("timeout", "2"), "demo": value("demo", "false"),
             "sharePort": value("sharePort", "false"),
-            # 7.32: collegamento BACnet/IP o MS/TP dalla seriale
+            # 7.33: collegamento BACnet/IP o MS/TP dalla seriale
             "link": value("link", "ip"), "mstpPort": value("mstpPort", ""), "mstpBaud": value("mstpBaud", "38400"),
             "mstpMac": value("mstpMac", "0"), "mstpMaxMaster": value("mstpMaxMaster", "127"),
             # 7.13.5: i filtri del Who-Is valgono finche' l'app e' aperta (vedi WHO_IS_FILTERS)
@@ -577,7 +577,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
         self._thread(work)
 
     def mstp_port_in_use(self, port):
-        """7.32: True se BACnet MS/TP tiene aperta (o sta aprendo) la porta seriale `port`."""
+        """7.33: True se BACnet MS/TP tiene aperta (o sta aprendo) la porta seriale `port`."""
         held = getattr(self, "_mstp_port", "")
         return bool(held) and self._state != "stopped" and held.upper() == str(port).strip().upper()
 
@@ -736,7 +736,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
         try:
             raw_low = f["whoLow"].strip()
             if not f["whoHigh"].strip() and raw_low and not raw_low.isdigit():
-                # 7.32: un elenco nel campo "Istanze da" ("4, 8-10, 56"): un Who-Is per intervallo
+                # 7.33: un elenco nel campo "Istanze da" ("4, 8-10, 56"): un Who-Is per intervallo
                 ranges = bn.parse_instance_ranges(raw_low)
                 raw_low = ""
             low = int(raw_low) if raw_low else None

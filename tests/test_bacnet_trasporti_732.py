@@ -202,3 +202,24 @@ def test_interfaccia_mstp_e_porta_occupata(app, monkeypatch):
         node.stop()
         loop.stop()
     assert not b.mstp_port_in_use("COM7")
+
+
+def test_pcap_dei_frame_mstp(tmp_path):
+    import struct
+    from core import sniffer as sn
+    from core import sniffer_mstp as fr
+    token = fr.build_frame(fr.TOKEN, 5, 1)
+    data = fr.build_frame(fr.DATA_NOT_EXPECTING_REPLY, 255, 5, b"\x01\x20\xff\xff\x00\xff\x10\x08")
+    frames = [sn._new_frame(protocol="mstp", raw=token, wall=1000.25),
+              sn._new_frame(protocol="modbus", raw=b"\x01\x03\x00\x00\x00\x01\x84\x0a", wall=1000.5),
+              sn._new_frame(protocol="mstp", raw=data, wall=1001.0),
+              sn._new_frame(protocol="mstp", raw=b"", wall=1002.0, synthetic=True)]
+    path = tmp_path / "bus.pcap"
+    assert sn.export_frames_pcap(path, frames) == 2
+    raw = path.read_bytes()
+    magic, major, minor, _zone, _sig, snap, link = struct.unpack("<IHHiIII", raw[:24])
+    assert (magic, major, minor, link) == (0xA1B2C3D4, 2, 4, 165)
+    sec, usec, incl, orig = struct.unpack("<IIII", raw[24:40])
+    assert (sec, usec, incl, orig) == (1000, 250000, len(token), len(token)) and raw[40:40 + incl] == token
+    rest = raw[40 + incl:]
+    assert struct.unpack("<IIII", rest[:16])[0] == 1001 and rest[16:] == data

@@ -2806,7 +2806,6 @@ EN = {
     "Scegli una riga (o clic destro). \"Scade fra\" è il tempo al momento della lettura, con i 30 s di tolleranza del BBMD.": "Pick a row (or right-click). \"Expires in\" is the time when the table was read, including the BBMD's 30 s grace period.",
     "Togliere %1 dalla FDT?": "Remove %1 from the FDT?",
     "Il Foreign Device smette di ricevere i broadcast finché non si iscrive di nuovo (di solito lo rifà da solo entro il suo TTL).": "The Foreign Device stops receiving broadcasts until it registers again (it usually does so by itself within its TTL).",
-    "Cerca un oggetto o i router, manda l'ora a tutti, leggi le tabelle del BBMD": 'Find an object or the routers, send the time to all, read the BBMD tables',
     # 7.5: lettura registri, cambio di slave
     "Lettura registri: slave cambiato, tabella svuotata (i valori erano dello slave {0})": "Register reading: slave changed, table cleared (the values were from slave {0})",
     "Slave {0}: errore interno ({1})": "Slave {0}: internal error ({1})",
@@ -3287,7 +3286,6 @@ EN.update({
     "Avvia ascolto": "Start listening",
     "Avvia l'ascolto con i parametri della linea, oppure usa Rileva parametri.": "Start listening with the line parameters, or use Detect parameters.",
     "Byte (hex)": "Bytes (hex)",
-    "CSV non salvato: nessun dato da salvare": "CSV not saved: no data to save",
     "CSV salvato: {0} in {1}": "CSV saved: {0} in {1}",
     "Carico stimato": "Estimated load",
     "Collega un adattatore RS-485 adatto all'ascolto, ai fili A e B e al riferimento comune del bus. Non usare un secondo master. L'app non trasmette; il comportamento elettrico dipende dall'adattatore.": "Connect an RS-485 adapter suitable for listening to the A and B wires and bus common reference. Do not use a second master. The app does not transmit; electrical behaviour depends on the adapter.",
@@ -3584,7 +3582,7 @@ EN.update({
 })
 
 EN.update({
-    # 7.32: funzioni BACnet in piu' (controllo, scritture da file, IPv6, SC, MS/TP)
+    # 7.33: funzioni BACnet in piu' (controllo, scritture da file, MS/TP, pcap)
     "livello {0}: {1}": "level {0}: {1}",
     "notifica a ogni variazione": "notifies on every change",
     "Oggetto": "Object",
@@ -3650,6 +3648,42 @@ EN.update({
     "Esporta il controllo dell'impianto": "Export the site check",
     "File CSV o di testo (*.csv *.txt)": "CSV or text files (*.csv *.txt)",
     "Cerca oggetti e router, ora a tutti, BBMD, controllo dell'impianto": "Find objects and routers, time to all, BBMD, site check",
+})
+
+EN.update({
+    # 7.33: funzioni BACnet in piu' (controllo, scritture da file, MS/TP, pcap)
+    "MAC MS/TP fuori da 0–127": "MS/TP MAC outside 0–127",
+    "Max master fuori da {0}–127 (non può essere minore del MAC)": "Max master outside {0}–127 (it can't be lower than the MAC)",
+    "velocità {0} non usata da MS/TP: {1}": "speed {0} is not used by MS/TP: {1}",
+    "porta {0} non aperta: {1}": "port {0} not opened: {1}",
+    "MS/TP {0} · {1} baud · MAC {2}": "MS/TP {0} · {1} baud · MAC {2}",
+    "istanze \"{0}\": scrivi per esempio 4, 8-10, 56": "instances \"{0}\": enter for example 4, 8-10, 56",
+    "al massimo 32 intervalli di istanze": "at most 32 instance ranges",
+    "La porta {0} è usata da BACnet MS/TP: ferma BACnet dalla sua barra in alto, poi avvia l'ascolto": "Port {0} is used by BACnet MS/TP: stop BACnet from its top bar, then start listening",
+    "la porta {0} è usata da BACnet MS/TP: ferma BACnet dalla sua barra in alto prima di usarla qui": "port {0} is used by BACnet MS/TP: stop BACnet from its top bar before using it here",
+    "porta seriale non indicata: scegli quella dell'adattatore RS-485, per esempio COM3": "no serial port: choose the RS-485 adapter's port, for example COM3",
+    "BACnet MS/TP: token ricevuto, altri master sull'anello: {0}": "BACnet MS/TP: token received, other masters on the ring: {0}",
+    "BACnet MS/TP: nessun altro master risponde: il PC fa girare il token da solo. Controlla cavo, polarità A/B e velocità": "BACnet MS/TP: no other master answers: the PC passes the token to itself. Check cable, A/B polarity and speed",
+    "BACnet MS/TP: il token non arriva al PC. Controlla velocità e polarità A/B, e che il MAC del PC sia libero e non più alto del max master dei dispositivi": "BACnet MS/TP: the token doesn't reach the PC. Check speed and A/B polarity, and that the PC's MAC is free and not higher than the devices' max master",
+    "BACnet: I-Am non inviato ({0})": "BACnet: I-Am not sent ({0})",
+    "BACnet: I-Am inviato {0}": "BACnet: I-Am sent {0}",
+    "MAC {0}": "MAC {0}",
+    "MAC del PC": "PC MAC",
+    "Un indirizzo MS/TP libero (0–127), non più alto del max master dei dispositivi: se no il token non arriva al PC.": "A free MS/TP address (0–127), not higher than the devices' max master: otherwise the token never reaches the PC.",
+    "Max master": "Max master",
+    "BACnet MS/TP": "BACnet MS/TP",
+    "MS/TP": "MS/TP",
+    "In «Istanze da», con «a» vuoto, va anche un elenco: 4, 8-10, 56.": "With «to» empty, «Instances from» also takes a list: 4, 8-10, 56.",
+    "Manda I-Am": "Send I-Am",
+    "Annuncia questo PC (I-Am) all'indirizzo scritto sopra o in broadcast: router e BBMD imparano dov'è": "Announces this PC (I-Am) to the address above or by broadcast: routers and BBMDs learn where it is",
+    "Esporta pcap": "Export pcap",
+    "I frame BACnet MS/TP in un file pcap, da aprire con un analizzatore di pacchetti": "The BACnet MS/TP frames in a pcap file, to open with a packet analyzer",
+    "Esporta i frame MS/TP in pcap": "Export the MS/TP frames to pcap",
+    "File pcap (*.pcap)": "pcap files (*.pcap)",
+    "{0} non salvato: nessun dato da salvare": "{0} not saved: no data to save",
+    "{0} non salvato: {1} ({2})": "{0} not saved: {1} ({2})",
+    "{0} salvato: {1} in {2}": "{0} saved: {1} in {2}",
+    "frame MS/TP": "MS/TP frames",
 })
 
 SAME = {

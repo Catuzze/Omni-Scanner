@@ -24,7 +24,7 @@ Use line diagnostics to compare errors and response times. Match requests and re
 
 ## Review BACnet history
 
-Expand a controller in Explore to inspect objects, units and properties. Compare a temperature trend with the weekly schedule, review calendars and priorities, follow change-of-value notifications and check alarms. Export object lists in EDE format.
+Expand a controller in Explore to inspect objects, units and properties. Compare a temperature trend with the weekly schedule, review calendars and priorities, follow change-of-value notifications and check alarms. Export object lists in EDE format. Before handover, Site check in Tools lists objects out of service, in fault or in alarm and priorities left in use; Writes from file applies many writes from a CSV that is checked first. Besides BACnet/IP, Omni-Scanner can join a BACnet MS/TP bus through an RS-485 adapter.
 
 ![BACnet trend log for the simulated office](docs/img/bacnet-en.png)
 

@@ -1,5 +1,16 @@
 # Novità / Release notes
 
+## Prossima versione (non ancora pubblicata)
+
+- **BACnet MS/TP dalla seriale.** Nella barra BACnet scegli MS/TP, la porta dell'adattatore RS-485, la velocità e il MAC del PC: Omni-Scanner entra nell'anello come master e cerca, legge e scrive come su BACnet/IP. Dopo l'avvio il log dice se il token arriva. La porta resta riservata: Modbus RTU, il server RTU e l'ascolto non la aprono finché BACnet è attivo.
+- **Controllo dell'impianto** in BACnet → Strumenti: oggetti fuori servizio, affidabilità diversa da no-fault-detected, allarmi, guasti, forzature locali, priorità occupate e COV increment a 0, per tutti i dispositivi trovati o per un elenco. Filtri, doppio clic per aprire l'oggetto, Rilascia la priorità ed esportazione CSV.
+- **Scritture da file**: un CSV con dispositivo, oggetto, proprietà, valore e priorità. Il file si controlla tutto prima di scrivere; l'esito di ogni riga va nel log.
+- Le proprietà proprietarie note di Siemens, Sauter, Beckhoff e Bosch compaiono con il loro nome, per esempio «User designation (3000)».
+- Who-Is a un elenco di istanze («4, 8-10, 56») nelle opzioni della ricerca, e **Manda I-Am** per farsi trovare da router e BBMD.
+- Ascolto bus → **Esporta pcap**: i frame BACnet MS/TP in un file per un analizzatore di pacchetti.
+
+**English** · **BACnet MS/TP from the serial port**: choose MS/TP in the BACnet bar with the RS-485 adapter's port, speed and the PC's MAC; Omni-Scanner joins the ring as a master and finds, reads and writes as on BACnet/IP. **Site check** in BACnet → Tools lists objects out of service, reliability issues, alarms, faults, overrides, priorities in use and COV increments at 0, with filters, Relinquish priority and CSV export. **Writes from file** applies a checked CSV of writes. Known proprietary properties of Siemens, Sauter, Beckhoff and Bosch show their names. Who-Is accepts an instance list, and **Send I-Am** announces the PC. Bus listening → **Export pcap** saves MS/TP frames for a packet analyzer.
+
 ## 7.31.0
 
 - Il Monitor affianca a ogni segnale un grafico degli ultimi 60 campioni. La vista «Riga scelta» conserva lo storico completo.
