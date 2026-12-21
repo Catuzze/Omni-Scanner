@@ -118,13 +118,13 @@ EN = {
     'indirizzo IP "{0}" non valido: scrivi per esempio 192.168.1.201': 'invalid IP address "{0}": write for example 192.168.1.201',
     'da {0} non ci stanno {1} indirizzi nella rete {2}': '{1} addresses from {0} do not fit in network {2}',
     "{0} non è nella rete di nessuna scheda del PC: scegli un indirizzo libero della rete dell'impianto": '{0} is not in the network of any adapter of the PC: choose a free address of the plant network',
-    'Controllo di {0} e aggiunta alla scheda di rete: confermare la richiesta di Windows…': 'Checking {0} and adding to the network adapter: confirm the Windows prompt…',
+    'Controllo di {0} e aggiunta alla scheda di rete: conferma la richiesta del sistema…': 'Checking {0} and adding to the network adapter: confirm the system prompt…',
     '{0} risponde già: è di un altro dispositivo della rete, sceglierne uno libero': '{0} already answers: it belongs to another device on the network, choose a free one',
-    "Windows non ha dato l'esito": 'Windows gave no result',
+    "il sistema non ha dato l'esito": 'the system gave no result',
     '{0} non aggiunto: {1}': '{0} not added: {1}',
     'BACnet: aggiunti alla scheda «{0}»: {1} (fino al riavvio del PC)': 'BACnet: added to adapter «{0}»: {1} (until the PC restarts)',
     'BACnet: simulatore: {0}': 'BACnet: simulator: {0}',
-    'Rimozione di {0} dalla scheda di rete: confermare la richiesta di Windows…': 'Removing {0} from the network adapter: confirm the Windows prompt…',
+    'Rimozione di {0} dalla scheda di rete: conferma la richiesta del sistema…': 'Removing {0} from the network adapter: confirm the system prompt…',
     'BACnet: indirizzi IP non tolti: {0}': 'BACnet: IP addresses not removed: {0}',
     'BACnet: tolti dalla scheda di rete: {0}': 'BACnet: removed from the network adapter: {0}',
     'BACnet: {0} non tolto: {1}': 'BACnet: {0} not removed: {1}',
@@ -136,19 +136,19 @@ EN = {
     'dispositivo nuovo': 'new device',
     'dispositivi nuovi': 'new devices',
     'Togliere gli IP aggiunti dalla scheda di rete?': 'Remove the added IPs from the network adapter?',
-    'I dispositivi che li usano si fermano. Windows chiede il permesso di amministratore.': 'The devices using them stop. Windows asks for administrator permission.',
+    'I dispositivi che li usano si fermano. Serve il permesso di amministratore.': 'The devices using them stop. Administrator permission is needed.',
     'Indirizzo IP (del PC o da aggiungere)': 'IP address (of the PC or to add)',
-    '%1 non è ancora un indirizzo del PC: Avvia controlla che sia libero e lo aggiunge alla scheda «%2» (Windows chiede il permesso di amministratore), fino al riavvio del PC.': '%1 is not yet an address of the PC: Start checks that it is free and adds it to adapter «%2» (Windows asks for administrator permission), until the PC restarts.',
+    '%1 non è ancora un indirizzo del PC: Avvia controlla che sia libero e lo aggiunge alla scheda «%2» (serve il permesso di amministratore), fino al riavvio del PC.': '%1 is not yet an address of the PC: Start checks that it is free and adds it to adapter «%2» (administrator permission needed), until the PC restarts.',
     "%1 non è un indirizzo del PC e non è nella rete di nessuna sua scheda: scegli un indirizzo libero della rete dell'impianto.": '%1 is not an address of the PC and is not in the network of any of its adapters: choose a free address of the plant network.',
     'Ogni dispositivo vuole un suo indirizzo IP, sulla stessa porta (di solito 47808). Si può scrivere un indirizzo libero della rete del PC: Avvia lo aggiunge alla scheda. Per leggerli da questo PC avvia BACnet con «Condividi porta».': 'Each device needs its own IP address, on the same port (usually 47808). You can write a free address of the PC network: Start adds it to the adapter. To read them from this PC, start BACnet with «Share port».',
     'Aggiungere %1 alla scheda di rete?': 'Add %1 to the network adapter?',
     'Aggiungere %1 indirizzi alla scheda di rete?': 'Add %1 addresses to the network adapter?',
-    "Il PC non ha ancora questo indirizzo. L'app controlla che nessun altro dispositivo della rete lo usi, lo aggiunge alla scheda (Windows chiede il permesso di amministratore) e avvia il dispositivo. Resta fino al riavvio del PC, o fino a «Togli gli IP aggiunti».": 'The PC does not have this address yet. The app checks that no other device on the network uses it, adds it to the adapter (Windows asks for administrator permission) and starts the device. It stays until the PC restarts, or until «Remove the added IPs».',
-    "Il PC non li ha ancora. L'app controlla che nessun altro dispositivo della rete li usi, li aggiunge alla scheda (Windows chiede il permesso di amministratore una volta sola) e avvia i dispositivi. Restano fino al riavvio del PC, o fino a «Togli gli IP aggiunti».": 'The PC does not have them yet. The app checks that no other device on the network uses them, adds them to the adapter (Windows asks for administrator permission only once) and starts the devices. They stay until the PC restarts, or until «Remove the added IPs».',
+    "Il PC non ha ancora questo indirizzo. L'app controlla che nessun altro dispositivo della rete lo usi, lo aggiunge alla scheda (serve il permesso di amministratore) e avvia il dispositivo. Resta fino al riavvio del PC, o fino a «Togli gli IP aggiunti».": 'The PC does not have this address yet. The app checks that no other device on the network uses it, adds it to the adapter (administrator permission needed) and starts the device. It stays until the PC restarts, or until «Remove the added IPs».',
+    "Il PC non li ha ancora. L'app controlla che nessun altro dispositivo della rete li usi, li aggiunge alla scheda (il permesso di amministratore si dà una volta sola) e avvia i dispositivi. Restano fino al riavvio del PC, o fino a «Togli gli IP aggiunti».": 'The PC does not have them yet. The app checks that no other device on the network uses them, adds them to the adapter (administrator permission is given only once) and starts the devices. They stay until the PC restarts, or until «Remove the added IPs».',
     'Aggiungi e avvia': 'Add and start',
     'Più dispositivi su IP consecutivi…': 'Several devices on consecutive IPs…',
     'Più dispositivi su IP consecutivi': 'Several devices on consecutive IPs',
-    'Un dispositivo per indirizzo, dal primo in su, con lo stesso profilo e istanze diverse. Gli indirizzi che il PC non ha si aggiungono alla scheda con Avvia tutti (Windows chiede il permesso una volta sola).': 'One device per address, from the first one up, with the same profile and different instances. The addresses the PC does not have are added to the adapter with Start all (Windows asks for permission only once).',
+    'Un dispositivo per indirizzo, dal primo in su, con lo stesso profilo e istanze diverse. Gli indirizzi che il PC non ha si aggiungono alla scheda con Avvia tutti (il permesso di amministratore si dà una volta sola).': 'One device per address, from the first one up, with the same profile and different instances. The addresses the PC does not have are added to the adapter with Start all (administrator permission is given only once).',
     'Primo indirizzo IP': 'First IP address',
     'Quanti': 'How many',
     # 7.11: simulatore con piu' dispositivi, router BACnet
@@ -3729,8 +3729,6 @@ EN.update({
     "scegli il collegamento: --host IP (TCP) oppure --serial PORTA (RTU)": "choose the link: --host IP (TCP) or --serial PORT (RTU)",
     "il timeout va da 0.1 a 60 secondi": "the timeout goes from 0.1 to 60 seconds",
     "la porta TCP va da 1 a 65535": "the TCP port goes from 1 to 65535",
-    " - aggiungi il tuo utente al gruppo dialout (sudo usermod -aG dialout $USER) e riaccedi": " - add your user to the dialout group (sudo usermod -aG dialout $USER) and log in again",
-    "nessun permesso sulla porta {0}": "no permission on port {0}",
     "collegamento non riuscito": "link failed",
     "cerca i dispositivi in una rete IP (ping e porte TCP)": "find the devices on an IP network (ping and TCP ports)",
     "Cerca i dispositivi in una rete IP: risposta al ping, porte TCP aperte, MAC e produttore se noti.": "Find the devices on an IP network: ping reply, open TCP ports, MAC and vendor when known.",
@@ -3857,13 +3855,11 @@ EN.update({
     'libpcap non è installata: installa libpcap (sudo apt install libpcap0.8)': 'libpcap is not installed: install libpcap (sudo apt install libpcap0.8)',
     'Filtro di cattura non valido: {0}': 'Invalid capture filter: {0}',
     'Il socket raw si usa solo su Windows: su Linux installa libpcap': 'The raw socket is Windows only: on Linux install libpcap',
-    'Per catturare serve il permesso: lancia con sudo o dai il permesso: sudo setcap cap_net_raw,cap_net_admin=eip {0}': 'Capturing needs permission: run with sudo or grant it: sudo setcap cap_net_raw,cap_net_admin=eip {0}',
     "la cifratura di Windows (DPAPI) non c'è su questo sistema: niente si salva cifrato": 'Windows encryption (DPAPI) is not available on this system: nothing is saved encrypted',
     "EC-gfxProgram si apre solo su Windows: su Linux apri l'indirizzo dei controller dal browser": 'EC-gfxProgram opens only on Windows: on Linux open the controller address in the browser',
     "su questo sistema l'accesso non si ricorda (la password non si salva mai in chiaro): resta in uso fino alla chiusura dell'app": 'on this system the access is not remembered (the password is never saved in clear): it stays in use until the app is closed',
     'si possono aggiungere indirizzi IP alla scheda solo su Windows: su Linux aggiungili tu con «sudo ip addr add <indirizzo>/24 dev <scheda>»': 'adding IP addresses to the adapter is only possible on Windows: on Linux add them yourself with «sudo ip addr add <address>/24 dev <adapter>»',
     "La porta {0} è sotto la 1024 e su Linux serve root: usa la porta 5020 (o un'altra sopra la 1024), oppure lancia con sudo": 'Port {0} is below 1024 and on Linux needs root: use port 5020 (or another above 1024), or run with sudo',
-    'Non hai il permesso di aprire la porta seriale{0}: aggiungi il tuo utente al gruppo dialout (sudo usermod -aG dialout $USER) e rientra': 'You do not have permission to open the serial port{0}: add your user to the dialout group (sudo usermod -aG dialout $USER) and log in again',
     'È disponibile la versione {0}': 'Version {0} is available',
     "È disponibile la versione {0}: su questo sistema l'aggiornamento non si installa da solo, scaricala dalla pagina delle release: {1}": 'Version {0} is available: on this system the update does not install itself, download it from the releases page: {1}',
     'cattura di pacchetti in un file PCAP': 'capture packets to a PCAP file',
@@ -3873,7 +3869,6 @@ EN.update({
     'si ferma dopo questo numero di pacchetti': 'stops after this many packets',
     'si ferma dopo questi secondi': 'stops after this many seconds',
     'filtro di cattura, per esempio "udp port 47808"': 'capture filter, for example "udp port 47808"',
-    'file PCAP in cui salvare (.pcapng per PCAPNG)': 'PCAP file to save to (.pcapng for PCAPNG)',
     "indica la scheda con --interface (l'elenco con --list)": 'give the adapter with --interface (the list with --list)',
     '--count deve essere almeno 1': '--count must be at least 1',
     '--seconds deve essere maggiore di zero': '--seconds must be greater than zero',
@@ -3892,13 +3887,38 @@ EN.update({
     "Apri la pagina delle release": "Open the releases page",
     "Aggiornamento: su Linux la versione nuova non si installa da sola, si apre la pagina della versione {0}":
         "Update: on Linux the new version does not install itself, the page of version {0} is opened",
-    "{0} non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. Aggiungilo tu (per esempio con «ip addr add») oppure scegli un indirizzo del PC":
-        "{0} is not an address of this PC: on Linux the app does not add it to the adapter. Add it yourself (for example with \u00abip addr add\u00bb) or choose an address of this PC",
-    "%1 non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. Scegli un indirizzo del PC o aggiungilo tu.":
-        "%1 is not an address of this PC: on Linux the app does not add it to the adapter. Choose an address of this PC or add it yourself.",
-    "Per catturare serve libpcap (pacchetto libpcap0.8) e il permesso sulla rete: avvia %1 con sudo, oppure dai il permesso una volta sola con setcap cap_net_raw,cap_net_admin=eip sul programma. Intanto si aprono i file PCAP e PCAPNG.":
-        "To capture you need libpcap (package libpcap0.8) and the network permission: run %1 with sudo, or grant the permission once with setcap cap_net_raw,cap_net_admin=eip on the program. Meanwhile PCAP and PCAPNG files can be opened.",
+    "{0} non è un indirizzo di questo PC: qui l'app non lo può aggiungere alla scheda. Aggiungilo tu (per esempio con «ip addr add») oppure scegli un indirizzo del PC":
+        "{0} is not an address of this PC: the app cannot add it to the adapter here. Add it yourself (for example with \u00abip addr add\u00bb) or choose an address of this PC",
+    "%1 non è un indirizzo di questo PC: qui l'app non lo può aggiungere alla scheda. Scegli un indirizzo del PC o aggiungilo tu.":
+        "%1 is not an address of this PC: the app cannot add it to the adapter here. Choose an address of this PC or add it yourself.",
     "socket raw, solo IPv4": "raw socket, IPv4 only",
+})
+
+# ---------------------------------------------------------------- 7.33 Linux completo
+EN.update({
+    "Non hai il permesso di aprire la porta seriale{0}: aggiungi il tuo utente al gruppo {1} (sudo usermod -aG {1} $USER), poi esci dalla sessione e rientra":
+        "You do not have permission to open the serial port{0}: add your user to the {1} group (sudo usermod -aG {1} $USER), then log out and back in",
+    "Per catturare serve la libreria libpcap: installala con il gestore dei pacchetti (su Debian e Ubuntu è libpcap0.8). Intanto si aprono i file PCAP e PCAPNG.":
+        "To capture you need the libpcap library: install it with the package manager (libpcap0.8 on Debian and Ubuntu). Meanwhile PCAP and PCAPNG files can be opened.",
+    "In attesa della password di amministratore…": "Waiting for the administrator password…",
+    "Per catturare serve il permesso di amministratore: lancia lo stesso comando con sudo":
+        "Capturing needs administrator permission: run the same command with sudo",
+    "permesso di amministratore negato": "administrator permission denied",
+    "il sistema non può chiedere la password di amministratore (manca un agente polkit) o il tuo utente non è autorizzato":
+        "the system cannot ask for the administrator password (no polkit agent) or your user is not authorized",
+    "La cattura da amministratore non parte: {0}": "The administrator capture does not start: {0}",
+    "Cattura non avviata: {0}": "Capture not started: {0}",
+    "dati non leggibili": "unreadable data",
+    "codice {0}": "code {0}",
+    "{0} pacchetti inviati": "{0} packets sent",
+    "--out - manda il PCAP a un altro programma: aggiungi | programma, oppure indica un file":
+        "--out - sends the PCAP to another program: add | program, or give a file",
+    "file PCAP in cui salvare (.pcapng per PCAPNG); - lo manda su stdout":
+        "PCAP file to save to (.pcapng for PCAPNG); - sends it to stdout",
+    "per aggiungere indirizzi IP alla scheda servono i comandi pkexec e ip: aggiungili tu con «sudo ip addr add <indirizzo>/24 dev <scheda>»":
+        "adding IP addresses to the adapter needs the pkexec and ip commands: add them yourself with «sudo ip addr add <address>/24 dev <adapter>»",
+    "il permesso di amministratore non è arrivato in tempo": "the administrator permission did not arrive in time",
+    "{0}: niente è cambiato sulla scheda": "{0}: nothing changed on the adapter",
 })
 
 

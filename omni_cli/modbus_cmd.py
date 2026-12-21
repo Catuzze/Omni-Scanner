@@ -1,10 +1,10 @@
 """`omni modbus read` e `omni modbus write`: client Modbus TCP/RTU. Solo core/, niente Qt."""
 import io
-import os
 import sys
 import time
 
 from core import decoding as dec
+from core import seriale
 from core.i18n import tr
 from core.modbus import ModbusEngine, ModbusError
 from omni_cli import output
@@ -70,11 +70,6 @@ def _check_link_args(args):
         raise output.CliError(tr("ID slave {0} non valido (ammessi {1}-{2})").format(args.slave, low, high))
 
 
-def _dialout_hint():
-    return tr(" - aggiungi il tuo utente al gruppo dialout (sudo usermod -aG dialout $USER) e riaccedi") \
-        if sys.platform.startswith("linux") else ""
-
-
 def connect(args):
     """Apre il collegamento o dice perche' no. Ritorna il motore connesso."""
     _check_link_args(args)
@@ -82,16 +77,15 @@ def connect(args):
     if args.host:
         ok = engine.connect_tcp(args.host, args.port, args.timeout)
     else:
-        if os.path.exists(args.serial) and not os.access(args.serial, os.R_OK | os.W_OK):
-            raise output.CliError(
-                tr("nessun permesso sulla porta {0}").format(args.serial) + _dialout_hint(),
-                output.EXIT_PERMISSION)
+        problem = seriale.access_problem(args.serial)
+        if problem:
+            raise output.CliError(problem, output.EXIT_PERMISSION)
         ok = engine.connect_rtu(args.serial, args.baud, args.parity, args.stopbits,
                                 args.bytesize, args.timeout)
     if not ok:
         message = engine.last_error or tr("collegamento non riuscito")
         if "ermission" in message or "ermesso" in message:
-            raise output.CliError(message + _dialout_hint(), output.EXIT_PERMISSION)
+            raise output.CliError(message, output.EXIT_PERMISSION)
         raise output.CliError(message, output.EXIT_DEVICE)
     return engine
 

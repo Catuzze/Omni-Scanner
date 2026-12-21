@@ -31,7 +31,7 @@ from core.modbus import (  # noqa: E402
     record_stats,
 )
 from core.documenti import save_json
-from core import updates  # noqa: E402
+from core import cifratura, updates  # noqa: E402
 from core.edizione import CURRENT as EDITION, EXE, NAME, PORTABLE  # noqa: E402
 from core.logfiles import DailyLog  # noqa: E402
 from core.signals import CsvReplay, make_signal  # noqa: E402
@@ -419,7 +419,9 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         # sostituibili nelle prove: nessuna prova deve andare davvero su GitHub
         self._updates_repo = updates.RELEASES_REPO
         self._updates_api = updates.API_URL
-        self._update_folder = Path(tempfile.gettempdir()) / f"{EXE}-aggiornamento"
+        # su Linux /tmp e' di tutti gli utenti: il file scaricato va nella cartella dell'utente
+        self._update_folder = (Path(tempfile.gettempdir()) / f"{EXE}-aggiornamento" if sys.platform == "win32"
+                               else cifratura.folder(EDITION) / "aggiornamento")
         self._update_delay_ms = 4000        # attesa del controllo all'avvio
         self._open_url = lambda url: QDesktopServices.openUrl(QUrl(url))
         self._quit_app = QGuiApplication.quit
@@ -3090,9 +3092,9 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         if not self.updateConfigured:
             self._set_update("disabled", updates.unavailable_message())
             return
-        if not updates.can_self_update():
+        if not updates.can_self_update() or not update.installer_url:
             self._open_url(update.page_url)
-            if self._platform.autoUpdate:
+            if self._platform.autoUpdate and update.installer_url:
                 self.log(tr("Aggiornamento: l'app non è stata installata con l'installer (avviata dai sorgenti o fuori da "
                             "Windows), si apre la pagina della versione {0}").format(update.version), "warning")
             else:

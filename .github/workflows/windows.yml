@@ -406,12 +406,19 @@ jobs:
             build/manuali/*.pdf
             build/manuali/*.docx
           if-no-files-found: error
+  linux:
+    # 7.33: AppImage e .deb per la release, con i manuali. Nelle PR li prova linux.yml
+    if: github.event_name != 'pull_request'
+    needs: manuals
+    uses: ./.github/workflows/linux-packages.yml
+    with:
+      manuals: true
   release:
     # SOLO dal push di un'etichetta v*, oppure avviato a mano da main con "publish" (senza un clone locale:
     # l'etichetta la crea gh release create sul commit della build). Mai da un ramo, mai con
     # publish=false, nemmeno se avviato a mano su un'etichetta.
     if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
-    needs: [windows, manuals]
+    needs: [windows, linux, manuals]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -425,6 +432,10 @@ jobs:
         with:
           name: Manuals
           path: manuals
+      - uses: actions/download-artifact@v4
+        with:
+          name: Linux
+          path: linux
       - run: |
           version=$(cat VERSION)
           tag="v$version"
@@ -446,8 +457,15 @@ jobs:
           done
           portable="OmniScanner-$version-Portable.zip"
           sha256sum "$portable" > "$portable.sha256"
+          # Linux: l'AppImage si aggiorna da sola cercando questo nome e la sua impronta
+          appimage="Omni-Scanner-$version-x86_64.AppImage"
+          deb="omni-scanner_${version}_amd64.deb"
+          for file in "$appimage" "$deb"; do
+            test -s "../linux/$file"
+            (cd ../linux && sha256sum "$file" > "$file.sha256")
+          done
           flags=()
           if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "${flags[@]}" "$tag" "${target[@]}" --title "Omni-Scanner $version" --notes "GNU GPL v3. Sorgenti corrispondenti in source.zip." "$exe" "$exe.sha256" "$portable" "$portable.sha256" ../source.zip ../manuals/*.pdf ../manuals/*.docx
+          gh release create "${flags[@]}" "$tag" "${target[@]}" --title "Omni-Scanner $version" --notes "GNU GPL v3. Sorgenti corrispondenti in source.zip." "$exe" "$exe.sha256" "$portable" "$portable.sha256" "../linux/$appimage" "../linux/$appimage.sha256" "../linux/$deb" "../linux/$deb.sha256" ../source.zip ../manuals/*.pdf ../manuals/*.docx
         env:
           GH_TOKEN: ${{ github.token }}

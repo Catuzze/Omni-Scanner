@@ -17,6 +17,7 @@ ApplicationWindow {
     color: theme.c.bg
     font.family: theme.sans
     font.pixelSize: 13
+    LinuxPalette { target: win }
 
     property int page: 0
     // 7.18.2 (BS-02): con l'elenco del Monitor o la mappa non salvati la finestra chiede prima di

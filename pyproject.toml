@@ -39,5 +39,5 @@ packages = ["core", "omni_cli", "edizioni"]
 version = {file = "VERSION"}
 
 [tool.setuptools.package-data]
-core = ["oui.tsv.gz"]
+core = ["oui.tsv.gz", "vendor_properties.csv"]
 edizioni = ["*/edizione.ini"]

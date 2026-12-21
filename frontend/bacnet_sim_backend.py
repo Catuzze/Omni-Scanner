@@ -594,8 +594,8 @@ class SimulatorMixin:
         indexes = self._sim_rows_of(row)
         missing = self._sim_missing(indexes)
         if missing and not piattaforma.supports("ip_alias"):
-            # 7.32: su Linux l'app non cambia gli indirizzi del PC: la voce non parte e dice come fare
-            errors = {ip: tr("{0} non è un indirizzo di questo PC: su Linux l'app non lo aggiunge alla scheda. "
+            # senza un modo di chiedere il permesso la voce non parte e dice come fare
+            errors = {ip: tr("{0} non è un indirizzo di questo PC: qui l'app non lo può aggiungere alla scheda. "
                              "Aggiungilo tu (per esempio con «ip addr add») oppure scegli un indirizzo del PC").format(ip)
                       for ip in missing}
             self._sim_ips_done(row, indexes, [], errors)
@@ -610,7 +610,7 @@ class SimulatorMixin:
                                 "rete dell'impianto").format(ip)
             else:
                 items.append((ip, prefix or adapter["prefix"], adapter["index"], adapter["name"]))
-        self._sim_busy = tr("Controllo di {0} e aggiunta alla scheda di rete: confermare la richiesta di Windows…").format(
+        self._sim_busy = tr("Controllo di {0} e aggiunta alla scheda di rete: conferma la richiesta del sistema…").format(
             _ips_text([ip for ip, *_ in items])) if items else ""
         self.simChanged.emit()
         if not items:
@@ -637,7 +637,7 @@ class SimulatorMixin:
             except ip_alias.IpAliasError as exc:
                 results = {ip: (False, str(exc)) for ip, *_ in free}
             for ip, prefix, index, name in free:
-                ok, message = results.get(ip, (False, tr("Windows non ha dato l'esito")))
+                ok, message = results.get(ip, (False, tr("il sistema non ha dato l'esito")))
                 if ok:
                     added.append((ip, prefix, name))
                 else:
@@ -701,7 +701,7 @@ class SimulatorMixin:
         for i, entry in enumerate(self._sim_devices):
             if entry["kind"] != "routed" and entry["interface"].split("/")[0] in ips:
                 self._sim_stop(i, wait=True)
-        self._sim_busy = tr("Rimozione di {0} dalla scheda di rete: confermare la richiesta di Windows…").format(_ips_text(ips))
+        self._sim_busy = tr("Rimozione di {0} dalla scheda di rete: conferma la richiesta del sistema…").format(_ips_text(ips))
         self._sim_changed()
         self._thread(self._sim_remove_worker, ips)
 

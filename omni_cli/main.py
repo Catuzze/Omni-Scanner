@@ -8,7 +8,7 @@ import locale
 import os
 import sys
 
-from core import i18n
+from core import i18n, piattaforma
 from core.i18n import tr
 from omni_cli import output
 
@@ -87,6 +87,7 @@ def build_parser():
 
 
 def main(argv=None):
+    piattaforma.restore_environment()
     argv = list(sys.argv[1:] if argv is None else argv)
     i18n.set_language(_language_from(argv))
     for stream in (sys.stdout, sys.stderr):

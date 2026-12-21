@@ -105,7 +105,7 @@ def _list_profiles(args):
 def _plan(args, profile):
     """I dispositivi da avviare: [(istanza, nome, profilo)]."""
     if profile == DEMO_NAME:
-        return [(instance, tr(name), tr(prof)) for instance, name, prof, _ in sim.DEMO_DEVICES]
+        return [(instance, sim.sim_text(name), prof) for instance, name, prof, _ in sim.DEMO_DEVICES]
     count = args.count
     if not 1 <= count <= MAX_DEVICES:
         raise CliError(tr("--count: da 1 a {0}").format(MAX_DEVICES))

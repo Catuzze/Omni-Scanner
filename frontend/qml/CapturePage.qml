@@ -80,7 +80,8 @@ Item {
             Layout.fillWidth: true
             title: qsTr("Cattura pacchetti")
             subtitle: root.cap.source.length ? root.cap.source : qsTr("Il traffico della rete pacchetto per pacchetto")
-            Pill { anchors.verticalCenter: parent.verticalCenter; visible: root.cap.running; tone: "danger"; pulse: true; text: qsTr("In cattura") }
+            Pill { anchors.verticalCenter: parent.verticalCenter; visible: root.cap.running && !root.cap.waitingPermission; tone: "danger"; pulse: true; text: qsTr("In cattura") }
+            Pill { objectName: "captureWaiting"; anchors.verticalCenter: parent.verticalCenter; visible: root.cap.waitingPermission; tone: "info"; pulse: true; text: qsTr("In attesa della password di amministratore…") }
             Pill { anchors.verticalCenter: parent.verticalCenter; visible: root.cap.loading; tone: "info"; pulse: true; text: qsTr("Apertura del file…") }
             Pill {
                 anchors.verticalCenter: parent.verticalCenter
@@ -157,7 +158,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: backend.platform.isLinux
-                              ? qsTr("Per catturare serve libpcap (pacchetto libpcap0.8) e il permesso sulla rete: avvia %1 con sudo, oppure dai il permesso una volta sola con setcap cap_net_raw,cap_net_admin=eip sul programma. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
+                              ? qsTr("Per catturare serve la libreria libpcap: installala con il gestore dei pacchetti (su Debian e Ubuntu è libpcap0.8). Intanto si aprono i file PCAP e PCAPNG.")
                               : qsTr("Per catturare serve Npcap, il driver gratuito per la cattura dei pacchetti, oppure avvia %1 come amministratore. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
                         color: root.c.text
                         wrapMode: Text.WordWrap

@@ -1,15 +1,24 @@
 # Riga di comando, Linux e container (7.33, beta)
 
-Con il comando `omni` (anche `omni-scanner`) fai le stesse letture dell'app da PowerShell e da bash: scansione IP, Modbus TCP e RTU, BACnet/IP, simulatori e cattura dei pacchetti. Funziona su Windows 10 e 11 e su Linux, anche dentro un container. La grafica su Linux è in beta.
+Con il comando `omni` (anche `omni-scanner`) fai le stesse letture dell'app da PowerShell e da bash: scansione IP, Modbus TCP e RTU, BACnet/IP, simulatori e cattura dei pacchetti. Funziona su Windows 10 e 11 e su Linux, anche dentro un container. Su Linux c'è anche l'app completa, in beta.
 
 ## Installazione
 
 | Sistema | Come |
 | --- | --- |
 | Windows | `omni.exe` sta accanto a `OmniScanner.exe`, nell'installer e nel pacchetto portatile. Nell'installer puoi scegliere **Aggiungi omni al PATH** (non è selezionato di partenza). |
-| Linux, solo riga di comando | `pipx install .` dalla cartella dei sorgenti: niente Qt, pochi MB. |
-| Linux, app completa (beta) | l'AppImage `Omni-Scanner-<versione>-x86_64.AppImage`, oppure `pip install .[gui]` e `python3 main_qt.py`. |
+| Ubuntu 22.04 o successivo, Debian 12 o successivo (beta) | il pacchetto `omni-scanner_<versione>_amd64.deb`: `sudo apt install ./omni-scanner_*_amd64.deb`. Trovi l'app nel menu e `omni` nel terminale. |
+| Altre distribuzioni a 64 bit, con glibc 2.35 o successiva (beta) | il file `Omni-Scanner-<versione>-x86_64.AppImage`: rendilo eseguibile (`chmod +x`) e aprilo, senza installare niente. |
+| Linux, solo riga di comando | `pipx install .` dalla cartella dei sorgenti, con Python 3.13: niente Qt, pochi MB. |
 | Container | `docker build -t omni-scanner .`, poi `docker run --rm omni-scanner --help`. |
+
+L'AppImage contiene anche la riga di comando: `./Omni-Scanner-<versione>-x86_64.AppImage omni scan 192.168.1.0/24`. Se la chiami da un collegamento di nome `omni`, basta il comando:
+
+```bash
+sudo ln -s "$PWD"/Omni-Scanner-*-x86_64.AppImage /usr/local/bin/omni
+```
+
+Se manca FUSE (per esempio in un container) aggiungi `--appimage-extract-and-run` subito dopo il nome del file. Su un server senza schermo usa solo `omni`.
 
 Nomi del comando: con pip o pipx `omni` e `omni-scanner` (sono lo stesso comando); su Windows, nell'installer e nel portatile, solo `omni.exe`; dai sorgenti `python -m omni_cli`.
 
@@ -48,6 +57,12 @@ In bash con `jq`:
 omni bacnet whois --interface 192.168.1.10/24 --format json | jq -r '.[].instance'
 ```
 
+Con `--out -` la cattura va a un altro programma, in formato PCAP:
+
+```bash
+sudo omni capture -i eth0 --out - | gzip > bacnet.pcap.gz
+```
+
 ## Codici di uscita
 
 | Codice | Significato |
@@ -60,10 +75,14 @@ omni bacnet whois --interface 192.168.1.10/24 --format json | jq -r '.[].instanc
 
 ## Linux: permessi
 
-- **Porta seriale**: aggiungi il tuo utente al gruppo `dialout` (`sudo usermod -aG dialout $USER`) e rientra.
-- **Cattura**: serve `libpcap` (`sudo apt install libpcap0.8`) e il permesso: lancia con `sudo` oppure `sudo setcap cap_net_raw,cap_net_admin=eip <eseguibile>`.
+Non avviare l'app con `sudo`: chiede la password di amministratore solo quando serve.
+
+- **Porta seriale**: aggiungi il tuo utente al gruppo `dialout` (`sudo usermod -aG dialout $USER`; su Arch e openSUSE il gruppo può essere un altro, l'app ti dice quale), poi esci dalla sessione e rientra.
+- **Cattura**: nell'app premi Avvia e conferma con la password nella finestra del sistema. Dal terminale usa `sudo omni capture`. libpcap è già nei pacchetti; con pipx installala tu (`sudo apt install libpcap0.8`).
+- **Indirizzi IP del simulatore**: l'app li aggiunge alla scheda con la stessa richiesta della password. Spariscono al riavvio, o quando premi Togli gli IP aggiunti.
+- **Aggiornamenti**: l'AppImage si scarica la versione nuova e si sostituisce da sola. Con il .deb l'app apre la pagina delle release.
 - **Server Modbus**: le porte sotto la 1024 (come la 502) vogliono root; usa la 5020.
-- **Non disponibili su Linux**: indirizzi IP aggiunti dal simulatore alla scheda (aggiungili tu con `ip addr add`), apertura di EC-gfxProgram, accesso Distech ricordato, installazione automatica degli aggiornamenti (l'app ti dice che c'è una versione nuova e apre la pagina delle release).
+- **Non disponibili su Linux**: apertura di EC-gfxProgram e accesso Distech ricordato.
 
 ## Container
 

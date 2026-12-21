@@ -107,8 +107,8 @@ def test_esito_e_motivi():
     assert ip_alias.parse_dhcp_states("12=Enabled\r\n7=Disabled\r\n\r\n") == {12: "Enabled", 7: "Disabled"}
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="altrove che Windows")
-def test_fuori_da_windows_si_dice():
+def test_fuori_da_windows_e_linux_si_dice(monkeypatch):
+    monkeypatch.setattr(ip_alias.sys, "platform", "darwin")
     with pytest.raises(ip_alias.IpAliasError, match="solo su Windows"):
         ip_alias.add_addresses([("192.168.1.201", 24, 12)])
 
@@ -212,7 +212,7 @@ def test_aggiunge_gli_ip_che_mancano_e_avvia(bacnet):
     busy_texts = []
     b.simChanged.connect(lambda: busy_texts.append(b.simBusy))
     b.startSimsAddingIps(-1)
-    assert b.simBusy and "confermare la richiesta di Windows" in b.simBusy
+    assert b.simBusy and "conferma la richiesta del sistema" in b.simBusy
     try:
         assert wait_for(lambda: not b.simBusy and b.simStarting == 0)
         assert "Aggiunta degli IP alla scheda di rete: 2 di 2…" in busy_texts        # l'avanzamento

@@ -1,7 +1,8 @@
 """Cattura dei pacchetti (7.4): da dove arrivano e come si salvano.
 
 Due modi di catturare, scelti da soli:
-- Su Linux libpcap (sudo apt install libpcap0.8), con root o il permesso CAP_NET_RAW.
+- Su Linux libpcap: con root direttamente, altrimenti da un comando a parte che il sistema
+  autorizza con la password (ElevatedSource, 7.33). E' nella AppImage e nel .deb.
 - Npcap, il driver gratuito di cattura, se e' installato: trame Ethernet complete
   (anche ARP, LLDP, Spanning Tree), su qualsiasi scheda, senza amministratore.
   Si usa wpcap.dll con ctypes: niente da installare o distribuire con l'app
@@ -20,7 +21,9 @@ import ctypes.util
 import os
 import socket
 import struct
+import subprocess
 import sys
+import threading
 import time
 
 from core.dissect import LINKTYPE_ETHERNET, LINKTYPE_RAW
@@ -59,9 +62,7 @@ def permission_message():
     """Cosa fare quando manca il permesso di catturare."""
     if sys.platform == "win32":
         return tr("Per catturare senza Npcap avvia l'app come amministratore")
-    exe = os.path.realpath(sys.executable) if sys.executable else "<eseguibile>"
-    return tr("Per catturare serve il permesso: lancia con sudo o dai il permesso: "
-              "sudo setcap cap_net_raw,cap_net_admin=eip {0}").format(exe)
+    return tr("Per catturare serve il permesso di amministratore: lancia lo stesso comando con sudo")
 
 
 def is_admin():
@@ -110,6 +111,9 @@ class _BpfProgram(ctypes.Structure):
 
 
 PCAP_IF_LOOPBACK = 0x1
+# voci di libpcap su Linux che non sono schede di rete ("any" mescola piu' collegamenti in un
+# formato che l'app non legge)
+_NOT_NETWORK = ("any", "bluetooth", "nflog", "nfqueue", "dbus-", "usbmon")
 AF_INET = 2
 
 
@@ -196,7 +200,7 @@ class Npcap:
     def version(self):
         """'Npcap 1.79', dalla stringa 'Npcap version 1.79, based on libpcap version 1.10.4'."""
         text = (self.lib.pcap_lib_version() or b"").decode("ascii", "replace")
-        head = text.split(",", 1)[0].replace(" version", "")
+        head = text.split(",", 1)[0].split(" (", 1)[0].replace(" version", "")
         return head or ("libpcap" if sys.platform != "win32" else "Npcap")
 
     def devices(self):
@@ -220,7 +224,11 @@ class Npcap:
                     if entry.addr and entry.addr.contents.family == AF_INET:
                         ips.append(".".join(str(x) for x in entry.addr.contents.data[2:6]))
                     addr = entry.next
-                out.append({"name": (item.name or b"").decode("utf-8", "replace"),
+                name = (item.name or b"").decode("utf-8", "replace")
+                if sys.platform.startswith("linux") and name.startswith(_NOT_NETWORK):
+                    node = item.next
+                    continue
+                out.append({"name": name,
                             "description": (item.description or b"").decode("utf-8", "replace"),
                             "ips": ips, "loopback": bool(item.flags & PCAP_IF_LOOPBACK)})
                 node = item.next
@@ -301,6 +309,99 @@ class NpcapSource:
             self._handle = None
 
 
+class ElevatedSource:
+    """Cattura su Linux da un utente normale (7.33): `omni capture --out -` gira da amministratore
+    (core/permessi.py: la password la chiede il sistema) e manda qui i pacchetti in formato PCAP.
+    Chiudendo il suo ingresso il comando si ferma, anche se l'app cade."""
+
+    def __init__(self, device, bpf=""):
+        from . import permessi
+        prefix = permessi.prefix()
+        if prefix is None:
+            raise CapturePermissionError(permission_message())
+        command = ["capture", "--interface", device, "--out", "-", "--until-stdin-closes"]
+        if bpf:
+            command += ["--filter", bpf]
+        try:
+            self._proc = subprocess.Popen(prefix + permessi.omni_command(command), stdin=subprocess.PIPE,
+                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+        except OSError as exc:
+            raise CaptureError(tr("La cattura da amministratore non parte: {0}").format(exc)) from None
+        self.linktype = None            # si sa dalla testata, quando il permesso e' arrivato
+        self.on_ready = None
+        self._buffer = b""
+
+    def _next(self):
+        """Il prossimo pacchetto gia' arrivato, o None."""
+        if self.linktype is None:
+            if len(self._buffer) < 24:
+                return None
+            self.linktype = struct.unpack("<I", self._buffer[20:24])[0]
+            self._buffer = self._buffer[24:]
+            if self.on_ready:
+                self.on_ready()
+        if len(self._buffer) < 16:
+            return None
+        sec, usec, size, length = struct.unpack("<IIII", self._buffer[:16])
+        if size > SNAPLEN:
+            raise CaptureError(tr("Cattura interrotta: {0}").format(tr("dati non leggibili")))
+        if len(self._buffer) < 16 + size:
+            return None
+        data, self._buffer = self._buffer[16:16 + size], self._buffer[16 + size:]
+        return sec + usec / 1e6, data, length
+
+    def read(self):
+        item = self._next()
+        if item is not None:
+            return item
+        import select
+        if not select.select([self._proc.stdout], [], [], READ_TIMEOUT_MS / 1000)[0]:
+            return None
+        chunk = os.read(self._proc.stdout.fileno(), 65536)
+        if not chunk:
+            self._failed()
+        self._buffer += chunk
+        return self._next()
+
+    def _failed(self):
+        """Il comando e' finito da solo: perche'."""
+        from . import permessi
+        detail = self._proc.stderr.read().decode("utf-8", "replace").strip()
+        code = self._proc.wait()
+        refused = permessi.refused(code, detail)
+        if refused:
+            raise CapturePermissionError(tr("Cattura non avviata: {0}").format(refused))
+        last = detail.splitlines()[-1] if detail else tr("codice {0}").format(code)
+        raise CaptureError(tr("Cattura interrotta: {0}").format(last))
+
+    def close(self):
+        proc, self._proc = self._proc, None
+        if proc is None:
+            return
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
+            stream.close()
+        try:
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            try:
+                proc.terminate()        # la finestra della password e' ancora aperta
+            except PermissionError:
+                pass                    # gia' root: si ferma da se', il suo ingresso e' chiuso
+            threading.Thread(target=proc.wait, daemon=True).start()
+
+
+def open_source(device, bpf=""):
+    """La scheda in cattura: direttamente se il processo ha il permesso, altrimenti su Linux
+    chiedendolo al sistema solo per la cattura."""
+    try:
+        return NpcapSource(device, bpf)
+    except CapturePermissionError:
+        from . import permessi
+        if not permessi.available() or permessi.is_root():
+            raise
+        return ElevatedSource(device, bpf)
+
+
 # ----------------------------------------------------------------- socket raw
 class RawSource:
     """Cattura IPv4 dal socket raw di Windows: serve l'avvio come amministratore."""
@@ -361,6 +462,16 @@ PCAP_MAGIC_NS = 0xA1B23C4D
 PCAPNG_SHB = 0x0A0D0D0A
 
 
+def pcap_header(linktype):
+    return struct.pack("<IHHiIII", PCAP_MAGIC_US, 2, 4, 0, 0, SNAPLEN, linktype)
+
+
+def pcap_record(ts, data, length):
+    sec = int(ts)
+    usec = min(999999, int(round((ts - sec) * 1e6)))
+    return struct.pack("<IIII", sec, usec, len(data), length) + data
+
+
 def write_capture(path, packets):
     """packets: [(istante, byte, lunghezza vera, linktype)]. PCAP, o PCAPNG con
     piu' tipi di collegamento (o se il nome finisce in .pcapng)."""
@@ -368,12 +479,9 @@ def write_capture(path, packets):
     if len(linktypes) > 1 or str(path).lower().endswith(".pcapng"):
         return _write_pcapng(path, packets, linktypes)
     with open(path, "wb") as out:
-        out.write(struct.pack("<IHHiIII", PCAP_MAGIC_US, 2, 4, 0, 0, SNAPLEN, linktypes[0]))
+        out.write(pcap_header(linktypes[0]))
         for ts, data, length, _link in packets:
-            sec = int(ts)
-            usec = min(999999, int(round((ts - sec) * 1e6)))
-            out.write(struct.pack("<IIII", sec, usec, len(data), length))
-            out.write(data)
+            out.write(pcap_record(ts, data, length))
 
 
 def _block(kind, body):

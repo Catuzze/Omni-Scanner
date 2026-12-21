@@ -1,5 +1,7 @@
 import faulthandler
 import os
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -11,7 +13,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from core import edizione
+from core import edizione, piattaforma
 from core.logfiles import DailyLog
 from core.version import VERSION
 from frontend.theme import Theme
@@ -51,6 +53,30 @@ def _thread_exception(args):
 threading.excepthook = _thread_exception
 
 
+def _linux_alert(text):
+    """Aperta dal menu l'app non ha un terminale: il messaggio esce con la finestra del desktop."""
+    title = tr("{app} - errore").format(app=edizione.NAME)
+    for command in (["zenity", "--error", "--no-markup", "--title", title, "--text", text],
+                    ["kdialog", "--title", title, "--error", text],
+                    ["notify-send", title, text]):
+        if shutil.which(command[0]):
+            subprocess.Popen(command, start_new_session=True)
+            return
+
+
+def _linux_platform():
+    """Prima di creare l'app. X11 (anche dentro Wayland, con XWayland) per primo: li' radar e
+    finestra si possono centrare; Wayland diretto se X11 non c'e'. Le finestre Apri e Salva sono
+    quelle del desktop se il servizio che le apre (il portale) e' installato, se no quelle di Qt."""
+    if not os.environ.get("QT_QPA_PLATFORM"):
+        os.environ["QT_QPA_PLATFORM"] = "xcb;wayland" if os.environ.get("DISPLAY") else "wayland;xcb"
+    if getattr(sys, "frozen", False) and not os.environ.get("QT_QPA_PLATFORMTHEME"):
+        share = Path("/usr/share")
+        if (share / "dbus-1/services/org.freedesktop.portal.Desktop.service").exists() \
+                and any((share / "xdg-desktop-portal/portals").glob("*.portal")):
+            os.environ["QT_QPA_PLATFORMTHEME"] = "xdgdesktopportal"
+
+
 def _alert(text):
     """Messaggio d'errore visibile anche senza console (exe windowed)."""
     _log(text, "error")
@@ -61,6 +87,7 @@ def _alert(text):
                                          tr("{app} - errore").format(app=edizione.NAME), 0x10)
     else:
         print(text, file=sys.stderr)
+        _linux_alert(text)
 
 
 # 7.22: chiudendo l'app Qt smonta l'interfaccia e ogni elemento prova a leggere tema e font che
@@ -245,11 +272,15 @@ def _load_fonts():
 
 
 def main():
+    piattaforma.restore_environment()
     watchdog = _watch_startup()
     qInstallMessageHandler(_qt_message)
     # l'edizione (core/edizione.py) decide nome, impostazioni, icona e colori
     QCoreApplication.setOrganizationName(edizione.ORGANIZATION)
     QCoreApplication.setApplicationName(edizione.NAME)
+    if piattaforma.LINUX:
+        _linux_platform()
+        QGuiApplication.setDesktopFileName(edizione.EXE.lower())     # icona e nome nella barra del desktop
     QQuickStyle.setStyle("Basic")   # stile personalizzabile: la grafica è tutta nostra
     app = QGuiApplication(sys.argv)
     app.setApplicationVersion(VERSION)

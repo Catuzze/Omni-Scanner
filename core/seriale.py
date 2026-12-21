@@ -9,18 +9,29 @@ import sys
 
 from core.i18n import tr
 
-PREFIXES = ("/dev/ttyUSB", "/dev/ttyACM", "/dev/ttyS", "/dev/ttyAMA", "/dev/rfcomm")
+PREFIXES = ("/dev/ttyUSB", "/dev/ttyACM", "/dev/ttyS", "/dev/ttyAMA", "/dev/rfcomm",
+            "/dev/ttyXRUSB", "/dev/ttyAP")       # le ultime due: schede industriali Exar e Advantech
 
 
 def is_linux():
     return sys.platform.startswith("linux")
 
 
+def port_group(port):
+    """Il gruppo che puo' usare la porta: dialout su Debian, Ubuntu e Fedora, uucp su Arch."""
+    try:
+        import grp
+        name = grp.getgrgid(os.stat(port).st_gid).gr_name
+    except (ImportError, KeyError, OSError):
+        return "dialout"
+    return "dialout" if name == "root" else name
+
+
 def permission_message(port=""):
     """Come darti il permesso di usare la porta."""
     where = f" {port}" if port else ""
-    return tr("Non hai il permesso di aprire la porta seriale{0}: aggiungi il tuo utente al gruppo dialout "
-              "(sudo usermod -aG dialout $USER) e rientra").format(where)
+    return tr("Non hai il permesso di aprire la porta seriale{0}: aggiungi il tuo utente al gruppo {1} "
+              "(sudo usermod -aG {1} $USER), poi esci dalla sessione e rientra").format(where, port_group(port))
 
 
 def is_permission_error(exc):

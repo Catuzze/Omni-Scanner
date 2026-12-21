@@ -1,5 +1,13 @@
 """Palette chiara/scura esposta a QML come `theme` (colori in theme.c.*),
 con il marchio dell'edizione in theme.edition (nome, firma, logo...)."""
+import functools
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
 from PySide6.QtGui import QCursor
 from PySide6.QtCore import QPointF, QObject, Property, QSettings, QUrl, Signal, Slot
 
@@ -14,7 +22,6 @@ LIGHT = EDITION.light
 
 def _windows_animations_off():
     """True se in Windows sono spente le animazioni (SPI_GETCLIENTAREAANIMATION)."""
-    import sys
     if sys.platform != "win32":
         return False
     try:
@@ -27,12 +34,35 @@ def _windows_animations_off():
     return False
 
 
+@functools.lru_cache(maxsize=1)
+def _linux_animations_off():
+    """True se nel desktop Linux sono spente le animazioni (GNOME e derivati, KDE Plasma)."""
+    if not sys.platform.startswith("linux"):
+        return False
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper()
+    if "KDE" in desktop:
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kdeglobals"
+        try:
+            text = config.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+        return re.search(r"^AnimationDurationFactor=0(?:\.0*)?\s*$", text, re.M) is not None
+    tool = shutil.which("gsettings") if desktop else None
+    if not tool:
+        return False
+    try:
+        proc = subprocess.run([tool, "get", "org.gnome.desktop.interface", "enable-animations"],
+                              capture_output=True, timeout=1)
+        return proc.stdout.strip() == b"false"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def _windows_transparency_off():
     """True se in Windows sono spenti gli effetti di trasparenza o e' acceso il contrasto elevato.
 
     Windows 10 (1607+) e 11 scrivono la scelta in Personalize -> EnableTransparency; il contrasto
     elevato (SPI_GETHIGHCONTRAST) vale per tutti e due. Con uno dei due il vetro diventa piatto."""
-    import sys
     if sys.platform != "win32":
         return False
     try:
@@ -104,7 +134,7 @@ class Theme(QObject):
     # spente le animazioni (Impostazioni > Accessibilita' > Effetti visivi > Effetti animazione)
     @Property(bool, constant=True)
     def reduceMotion(self):
-        return _windows_animations_off()
+        return _windows_animations_off() or _linux_animations_off()
 
     # 7.29: vetro piatto (niente riflessi e sfumature) se Windows ha spento la trasparenza
     @Property(bool, constant=True)

@@ -1,8 +1,8 @@
 """7.32: la grafica su Linux (beta).
 
-Le funzioni che esistono solo su Windows (EC-gfxProgram, accesso Distech ricordato, IP aggiunti
-dal simulatore, installazione automatica dell'aggiornamento, Npcap) si nascondono su Linux e
-restano com'erano su Windows. La piattaforma si simula con `core.piattaforma` (WINDOWS/LINUX):
+Le funzioni che esistono solo su Windows (EC-gfxProgram, accesso Distech ricordato, Npcap) si
+nascondono su Linux e restano com'erano su Windows; gli IP aggiunti dal simulatore ci sono se si puo'
+chiedere il permesso (pkexec, che conftest.py toglie), l'aggiornamento da soli solo nella AppImage. La piattaforma si simula con `core.piattaforma` (WINDOWS/LINUX):
 `backend.platform` la legge alla creazione del Backend."""
 import sys
 import os
@@ -157,7 +157,7 @@ def test_simulatore_su_linux_non_aggiunge_ip(app, monkeypatch):
         assert b.simMissingIps(row) == ["10.99.88.77"]
         b.startSimsAddingIps(row)
         assert chiamate == [] and not b.simRunning
-        assert "su Linux" in b.simError and "10.99.88.77" in b.simError
+        assert "ip addr add" in b.simError and "10.99.88.77" in b.simError
     finally:
         backend.shutdown()
 

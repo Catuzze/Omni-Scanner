@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import ssl
 import subprocess
 import sys
@@ -29,6 +30,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import piattaforma
 from .edizione import CURRENT, EXE, NAME, PORTABLE, RELEASES_REPO
 from .version import VERSION, version_key
 from .i18n import tr
@@ -38,7 +40,10 @@ MANUAL = CURRENT.manual
 API_URL = "https://api.github.com"
 USER_AGENT = f"{EXE}/{VERSION}"
 INSTALLER_SUFFIX = "-Setup.exe"
-_INSTALLER_NAME = re.compile(re.escape(EXE) + r"-\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?" + re.escape(INSTALLER_SUFFIX))
+APPIMAGE_PREFIX, APPIMAGE_SUFFIX = NAME.replace(" ", "_"), "-x86_64.AppImage"
+_VERSION_TEXT = r"-\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?"
+_INSTALLER_NAME = re.compile(re.escape(EXE) + _VERSION_TEXT + re.escape(INSTALLER_SUFFIX))
+_APPIMAGE_NAME = re.compile(re.escape(APPIMAGE_PREFIX) + _VERSION_TEXT + re.escape(APPIMAGE_SUFFIX))
 
 
 def configured(repo=RELEASES_REPO):
@@ -59,13 +64,17 @@ def unavailable_message():
 
 
 def installer_name(version):
+    """Il file della release che aggiorna questa copia: l'installer, o la AppImage se gira da li'."""
+    if piattaforma.appimage():
+        return f"{APPIMAGE_PREFIX}-{version}{APPIMAGE_SUFFIX}"
     return f"{EXE}-{version}{INSTALLER_SUFFIX}"
 
 
 def _check_installer_name(name, version=None):
     """Solo l'installer di questa edizione: quello di un altro prodotto
     installerebbe un'altra app sopra a questa."""
-    if not _INSTALLER_NAME.fullmatch(name) or (version is not None and name != installer_name(version)):
+    pattern = _APPIMAGE_NAME if piattaforma.appimage() else _INSTALLER_NAME
+    if not pattern.fullmatch(name) or (version is not None and name != installer_name(version)):
         raise UpdateError(tr("installer non valido per {app}").format(app=NAME))
 
 
@@ -290,9 +299,35 @@ def installer_command(path):
 
 
 def can_self_update():
-    """Solo l'app installata su Windows si aggiorna da sola: dai sorgenti si
-    aggiorna con git, su altri sistemi non c'e' l'installer."""
+    """L'app installata su Windows e la AppImage si aggiornano da sole: dai sorgenti si
+    aggiorna con git, il .deb con il gestore dei pacchetti."""
+    if piattaforma.appimage():
+        return True
     return PORTABLE is None and sys.platform == "win32" and bool(getattr(sys, "frozen", False))
+
+
+def _launch_appimage(path, expected):
+    """Mette la AppImage scaricata al posto di quella in uso e la avvia. Quella in uso resta aperta
+    fino alla chiusura dell'app anche se il file non c'e' piu'. Se il nome del file ha il numero di
+    versione prende quello nuovo; un nome scelto da te resta."""
+    current = Path(piattaforma.appimage())
+    target = current.with_name(Path(path).name) if _APPIMAGE_NAME.fullmatch(current.name) else current
+    fresh = target.with_name(target.name + ".part")
+    try:
+        shutil.copyfile(path, fresh)
+        fresh.chmod(current.stat().st_mode | 0o700)
+        if _file_sha256(fresh) != expected:
+            raise UpdateError(tr("l'installer è cambiato dopo il download (impronta SHA-256 diversa): non si avvia"))
+        os.replace(fresh, target)
+    except (OSError, UpdateError):
+        fresh.unlink(missing_ok=True)
+        raise
+    # la copia nuova non deve credersi figlia di questa: ne' le variabili di AppImage ne' quelle del pacchetto
+    env = {k: v for k, v in os.environ.items() if k not in ("APPIMAGE", "APPDIR", "ARGV0", "OWD")}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    subprocess.Popen([str(target)], env=env, start_new_session=True, close_fds=True, stdin=subprocess.DEVNULL)
+    if target != current:
+        current.unlink(missing_ok=True)
 
 
 def launch_installer(path):
@@ -305,6 +340,9 @@ def launch_installer(path):
             raise UpdateError(tr("l'installer è cambiato dopo il download (impronta SHA-256 diversa): non si avvia"))
     except OSError as exc:
         raise UpdateError(tr("installer non leggibile ({0})").format(exc)) from None
+    if piattaforma.appimage():
+        _launch_appimage(path, expected)
+        return
     flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
     subprocess.Popen(command, creationflags=flags, close_fds=True)
 
@@ -326,13 +364,18 @@ def check_manual(current=VERSION, repo=RELEASES_REPO, api=API_URL, timeout=8):
 
 
 def auto_update_supported():
-    """True dove l'app puo' scaricare e avviare da sola l'installer (solo Windows)."""
-    from . import piattaforma
+    """True dove l'app puo' aggiornarsi da sola: su Windows con l'installer, su Linux la AppImage."""
     return piattaforma.supports("auto_update")
 
 
 def check_for_this_system(current=VERSION, repo=RELEASES_REPO, api=API_URL, timeout=8):
-    """Il controllo giusto per questo sistema: su Windows check(), altrove check_manual()."""
+    """Il controllo giusto per questo sistema: check() dove l'app si aggiorna da sola, altrove
+    check_manual(). Una release senza AppImage si segnala lo stesso: si apre la sua pagina."""
+    if piattaforma.appimage():
+        try:
+            return check(current, repo, api, timeout)
+        except UpdateError:
+            return check_manual(current, repo, api, timeout)
     if auto_update_supported():
         return check(current, repo, api, timeout)
     return check_manual(current, repo, api, timeout)

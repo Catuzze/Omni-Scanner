@@ -6,7 +6,7 @@
 
 Con Omni-Scanner puoi verificare quali dispositivi rispondono, interpretare i dati di un contatore, seguire una temperatura nel tempo e capire perché una comunicazione si interrompe. La modalità **Demo** permette di provare l’interfaccia con dispositivi simulati, anche senza collegarsi a un impianto.
 
-**Windows 10 e 11 a 64 bit** · riga di comando anche su Linux, grafica Linux in beta · Italiano e inglese · Open source GPL v3 · Sviluppato da [Catalin Dodu](https://github.com/Catuzze)
+**Windows 10 e 11 a 64 bit** · Linux in beta · Italiano e inglese · Open source GPL v3 · Sviluppato da [Catalin Dodu](https://github.com/Catuzze)
 
 **[Scarica Omni-Scanner per Windows](https://github.com/Catuzze/Omni-Scanner/releases/latest)** · [Guida all’installazione](#installazione) · [Segnala un problema](https://github.com/Catuzze/Omni-Scanner/issues/new)
 
@@ -48,7 +48,7 @@ La sezione **Rete** riunisce gli host rilevati e le attività della sessione. **
 
 ## Riga di comando, Linux e container
 
-Dalla 7.33 il comando `omni` fa scansione IP, letture e scritture Modbus e BACnet, simulatori e cattura da PowerShell e da bash, con uscita in tabella, JSON o CSV. Gira su Windows e Linux e in un'immagine Docker; la grafica su Linux è in beta. Istruzioni in [Riga di comando, Linux e container](docs/riga-di-comando.md).
+Dalla 7.33 il comando `omni` fa scansione IP, letture e scritture Modbus e BACnet, simulatori e cattura da PowerShell e da bash, con uscita in tabella, JSON o CSV. Gira su Windows e Linux e in un'immagine Docker; su Linux c'è anche l'app completa, in beta, come pacchetto .deb e AppImage. Istruzioni in [Riga di comando, Linux e container](docs/riga-di-comando.md).
 
 ## Installazione
 

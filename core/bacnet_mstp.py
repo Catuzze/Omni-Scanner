@@ -56,15 +56,31 @@ class SerialLine:
         except (serial.SerialException, ValueError, OSError) as exc:
             raise MstpError(str(exc)) from None
         self._timeout = T_FRAME_ABORT
+        # T_turnaround (Clause 9.5.3): 40 tempi di bit fra l'ultimo byte ricevuto e la nostra
+        # trasmissione, per lasciare all'altro nodo il tempo di liberare la linea RS-485
+        self._turnaround = 40 / int(baud)
+        self._heard = 0.0
         self.name = port
 
     def read(self, size, timeout):
+        """Torna appena arriva qualcosa. pyserial con read(size) aspetta tutti i byte o tutto il
+        tempo: fino alla 7.32 ogni frame si leggeva a tempo scaduto e il token si perdeva (7.33)."""
         if abs(timeout - self._timeout) > 0.001:
             self._port.timeout = timeout
             self._timeout = timeout
-        return self._port.read(size)
+        first = self._port.read(1)
+        if not first:
+            return first
+        waiting = min(self._port.in_waiting, size - 1)
+        if waiting:
+            first += self._port.read(waiting)
+        self._heard = time.monotonic()
+        return first
 
     def write(self, data):
+        pause = self._heard + self._turnaround - time.monotonic()
+        if pause > 0:
+            time.sleep(pause)
         self._port.write(data)
         self._port.flush()
 

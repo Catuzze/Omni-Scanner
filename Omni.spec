@@ -19,6 +19,7 @@ datas = [
     ("VERSION", "."),                       # omni_cli/main.py legge la versione da qui
     (f"{_edition_dir}/edizione.ini", _edition_dir),
     ("core/oui.tsv.gz", "core"),            # produttori dal MAC (core/oui.py)
+    ("core/vendor_properties.csv", "core"), # nomi delle proprieta' proprietarie (core/bacnet_vendor.py)
 ]
 datas += collect_data_files("pymodbus")
 

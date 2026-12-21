@@ -44,7 +44,7 @@ def test_cap_net_raw_da_proc(tmp_path):
 def test_messaggio_di_permesso_ha_il_comando(monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     text = capture.permission_message()
-    assert "sudo setcap cap_net_raw,cap_net_admin=eip" in text and "sudo" in text
+    assert "sudo" in text and "setcap" not in text      # setcap su python darebbe il permesso a ogni programma
 
 
 def test_libpcap_mancante_messaggio(monkeypatch):
@@ -72,7 +72,7 @@ def test_apertura_senza_permesso_da_errore_di_permesso(monkeypatch):
         lib = FakeLib()
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(capture.Npcap, "get", classmethod(lambda cls: Lib()))
-    with pytest.raises(capture.CapturePermissionError, match="setcap"):
+    with pytest.raises(capture.CapturePermissionError, match="sudo"):
         capture.NpcapSource("eth0")
 
 
@@ -143,7 +143,9 @@ def test_porta_bassa_senza_root(monkeypatch):
 
 # ---------------------------------------------------------------- funzioni solo Windows
 def test_ip_alias_su_linux_messaggio_chiaro(monkeypatch):
+    """Senza pkexec non si puo' chiedere il permesso: l'app da' il comando da usare."""
     monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(ip_alias.socket, "if_indextoname", lambda index: "eth0", raising=False)
     with pytest.raises(ip_alias.IpAliasError, match="sudo ip addr add"):
         ip_alias.add_addresses([("192.168.1.9", 24, 1)])
 
