@@ -20,7 +20,7 @@ Open Modbus, enable Demo and select Connect. Open Read registers and select Read
 Check the active session before interpreting data. Modbus and BACnet have independent connection states.
 ![Devices and recent activity in a Demo session.](img/panoramica-en.png)
 ## Switch tools
-Use the Modbus, BACnet and Network buttons on the sidebar. Tab moves between quick actions. Press Enter or Space to activate one. Select a session device to open its details.
+Use the Modbus, BACnet and Network buttons on the sidebar. Tab moves between quick actions. Press Enter or Space to activate one. Select a session device to open its details. The Modbus card counts the slaves found by Scan and those that answered Read registers or the Monitor.
 ## Quick tools · Ctrl+Shift+T
 Convert DEC, HEX and BIN values, compare Modbus addresses or apply scaling. Compare shows the difference between a measurement and a reference. For errors choose the protocol and number base. Copy sends the result to the clipboard.
 ## Investigate a warning
@@ -81,7 +81,7 @@ The COV monitor tracks change-of-value notifications from an object. Check that 
 In Alarms review the source, time and state. Acknowledgement records that someone has seen the alarm. Check separately that the cause has been resolved and the condition has cleared.
 > Use the BACnet simulator for bench tests. Close subscriptions and stop the simulation when you finish.
 # BACnet commissioning and MS/TP
-In Tools, Site check reads the objects of the devices found in Explore. It lists objects out of service, reliability other than no-fault-detected, alarms, faults, local overrides, priorities in use and COV increments at 0. The check writes nothing.
+Tools has four views, chosen at the top: Search and networks, BBMD, Site check and Writes from file. In Tools, Site check reads the objects of the devices found in Explore. It lists objects out of service, reliability other than no-fault-detected, alarms, faults, local overrides, priorities in use and COV increments at 0. The check writes nothing.
 ## Before handover
 1. Find the devices, then in Tools select Check. Leave Devices empty to check all of them, or enter for example 1001, 2001-2010.
 2. Pick an issue in the filters. Double-click to open the object in Explore. For a priority left in manual, select the row and choose Relinquish priority: it writes null at that level only.

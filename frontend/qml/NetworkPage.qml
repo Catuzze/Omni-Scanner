@@ -175,17 +175,21 @@ Item {
                 onActivated: function(row) {
                     var item = table.model.get(row)
                     if (root.activityView) {
-                        details.text = Object.keys(item).map(function(k) { return k + ": " + item[k] }).join("\n")
+                        detailDialog.title = qsTr("Dettaglio")
+                        detailDialog.subtitle = ""
+                        detailDialog.rows = Object.keys(item).map(function(k) { return { label: k, value: item[k] } })
                     } else {
-                        details.text = [
-                            "IP: " + item.ip,
-                            qsTr("Nome") + ": " + (item.name || "—"),
-                            "MAC: " + (item.mac || "—"),
-                            qsTr("Produttore") + ": " + (item.vendor || "—"),
-                            "RTT: " + item.rtt,
-                            qsTr("Porte TCP") + ": " + (item.ports || "—"),
-                            qsTr("Trovato con") + ": " + item.evidence
-                        ].concat(item.note ? [item.note] : []).join("\n")
+                        detailDialog.title = item.name || item.ip
+                        detailDialog.subtitle = item.name ? item.ip : ""
+                        detailDialog.rows = [
+                            { label: "IP", value: item.ip, mono: true },
+                            { label: qsTr("Nome"), value: item.name },
+                            { label: "MAC", value: item.mac, mono: true },
+                            { label: qsTr("Produttore"), value: item.vendor },
+                            { label: "RTT", value: item.rtt, mono: true },
+                            { label: qsTr("Porte TCP"), value: item.ports, mono: true },
+                            { label: qsTr("Trovato con"), value: item.evidence }
+                        ].concat(item.note ? [{ label: "", value: item.note }] : [])
                     }
                     detailDialog.open()
                 }
@@ -239,60 +243,10 @@ Item {
         nameFilters: ["CSV (*.csv)"]; defaultSuffix: "csv"
         onAccepted: root.net.exportCsv(selectedFile, root.activityView)
     }
-    // dettaglio di una riga (doppio clic): con i colori del tema (il Dialog di base aveva intestazione e
-    // pulsante bianchi anche nel tema scuro); i testi lunghi scorrono dentro
-    OriginPopup {
+    // dettaglio di una riga (doppio clic): 7.33 un pannello laterale (DetailSheet.qml) al posto del
+    // dialogo centrato, con un'etichetta e un valore per voce
+    DetailSheet {
         id: detailDialog
         objectName: "networkDetail"
-        focus: true
-        anchors.centerIn: Overlay.overlay
-        modal: true
-        width: Math.min(650, (Overlay.overlay ? Overlay.overlay.width : 800) - 80)
-        height: Math.min(details.implicitHeight + 130, (Overlay.overlay ? Overlay.overlay.height : 700) - 60)
-        padding: 20
-        background: GlassPanel { radius: 14; border.color: root.c.border }
-        Overlay.modal: Rectangle { color: "#80000000" }
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 12
-            RowLayout {
-                Layout.fillWidth: true
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Dettaglio")
-                    color: root.c.text; font.pixelSize: 16; font.weight: Font.Bold
-                    elide: Text.ElideRight
-                }
-                AppButton { variant: "ghost"; compact: true; iconName: ""; accessibleName: qsTr("Chiudi"); onClicked: detailDialog.close() }
-            }
-            Flickable {
-                id: detailFlick
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                contentWidth: width
-                contentHeight: details.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: AppScrollBar {}
-                TextEdit {
-                    id: details
-                    width: detailFlick.width
-                    readOnly: true
-                    selectByMouse: true
-                    textFormat: TextEdit.PlainText          // nomi e dati che arrivano dalla rete
-                    wrapMode: TextEdit.Wrap
-                    color: root.c.text
-                    selectionColor: root.c.accent
-                    selectedTextColor: root.c.onAccent
-                    font.pixelSize: 13
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Item { Layout.fillWidth: true }
-                AppButton { variant: "ghost"; text: qsTr("Copia"); onClicked: backend.copyText(details.text) }
-                AppButton { variant: "primary"; text: qsTr("Chiudi"); onClicked: detailDialog.close() }
-            }
-        }
     }
 }

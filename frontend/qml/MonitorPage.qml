@@ -585,9 +585,8 @@ Item {
                     model: backend.monitorRows
                     emptyIcon: ""
                     emptyTitle: qsTr("Nessuna riga")
-                    emptyText: qsTr("Apri Aggiungi riga e scegli slave, tabella e indirizzo. \"1-10, 12\" nel campo Slave ")
-                             + qsTr("aggiunge lo stesso valore a ogni slave; Dalla mappa aggiunge tutte le voci della ")
-                             + qsTr("mappa di decodifica. I valori vicini dello stesso slave vengono letti insieme.")
+                    // 7.33: due righe al massimo (prima cinque); i dettagli sono nel modulo e nel manuale
+                    emptyText: qsTr("Premi Aggiungi riga e scegli slave, tabella e indirizzo, oppure aggiungi le voci di una mappa con Dalla mappa.")
                     readonly property bool stale: backend.monitorStaleText.length > 0
                     readonly property var valueColor: function(v, row) {
                         // fermo: tutto in grigio, anche una soglia superata (e' storica, non di adesso)

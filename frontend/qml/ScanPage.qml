@@ -164,7 +164,7 @@ Item {
             actions: [
                 AppButton { compact: true; iconName: "\ue90d"; text: qsTr("Identifica"); enabled: root.selectedSlave >= 0 && backend.connected
                             onClicked: backend.identifyDevice(root.selectedSlave) },
-                AppButton { compact: true; variant: "primary"; iconName: "\ue265"; text: qsTr("Apri in lettura"); enabled: root.selectedSlave >= 0
+                AppButton { compact: true; variant: "secondary"; iconName: "\ue265"; text: qsTr("Apri in lettura"); enabled: root.selectedSlave >= 0
                             onClicked: root.openReader(root.selectedSlave) }
             ]
             DataTable {
@@ -208,35 +208,16 @@ Item {
         Action { text: qsTr("Prova la linea su questi slave (Diagnosi)"); onTriggered: { backend.scanToDiagnosis(); root.openDiagnosis() } }
     }
 
-    OriginPopup {
+    // 7.33: l'identificazione (FC43) nel pannello laterale dei dettagli, come lo Scanner IP; i
+    // valori arrivano dal dispositivo: DetailSheet li mostra come testo semplice
+    DetailSheet {
         id: infoDialog
-        focus: true          // 7.18.4: senza, Esc non chiudeva il dialogo
+        objectName: "slaveIdentity"
+        title: qsTr("Slave ") + slave
+        subtitle: qsTr("Identifica dispositivo (FC43)")
         property int slave: 0
         property var info: ({})
-        anchors.centerIn: Overlay.overlay
-        modal: true
-        width: 440
-        padding: 22
-        background: GlassPanel { radius: 14; border.color: root.c.border }
-        Overlay.modal: Rectangle { color: "#80000000" }
-        ColumnLayout {
-            width: parent.width
-            spacing: 14
-            RowLayout {
-                spacing: 10
-                Icon { name: "\ue90d"; size: 22; color: root.c.accent }
-                Text { text: qsTr("Slave ") + infoDialog.slave; color: root.c.text; font.pixelSize: 16; font.weight: Font.Bold; Layout.fillWidth: true }
-                AppButton { variant: "ghost"; compact: true; iconName: "\ue5cd"; accessibleName: qsTr("Chiudi"); onClicked: infoDialog.close() }
-            }
-            Repeater {
-                model: Object.keys(infoDialog.info)
-                delegate: RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: qsTr(modelData); color: root.c.textMuted; font.pixelSize: 12; Layout.preferredWidth: 130 }
-                    Text { text: infoDialog.info[modelData]; color: root.c.text; font.pixelSize: 13; font.family: theme.mono; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
-                }
-            }
-        }
+        rows: Object.keys(info).map(function(k) { return { label: qsTr(k), value: info[k], mono: true } })
     }
     Connections {
         target: backend

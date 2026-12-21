@@ -214,7 +214,7 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
-                    AppButton { compact: true; variant: "primary"; iconName: ""; text: qsTr("Applica"); onClicked: root.applyFilter(filterField.text) }
+                    AppButton { compact: true; variant: "secondary"; iconName: ""; text: qsTr("Applica"); onClicked: root.applyFilter(filterField.text) }
                     AppButton {
                         compact: true; variant: "ghost"; iconName: ""
                         text: qsTr("Togli")

@@ -1027,6 +1027,7 @@ class MonitorMixin:
             # 7.18.1: a video con i decimali della riga, nel log e in Copia valore tutte le
             # cifre (con 0 decimali 230.4 si vede 230 ma supera il massimo 230: il log lo spiega)
             full = text if conf["type"] == "BITFIELD" else dec.full_number_text(value, conf)
+        self._note_answer(conf.get("slave"))
         number = float(value)  # solo per il grafico
         if not math.isfinite(number):
             self._apply_monitor_invalid(key, row, conf, chunk, raw_text, text, full, number)

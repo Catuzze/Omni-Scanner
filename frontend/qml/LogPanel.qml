@@ -11,6 +11,17 @@ Rectangle {
     // 7.0: le righe di un protocollo solo (quelle dell'app, come avvio e aggiornamenti, restano)
     readonly property var sources: [["", qsTr("Tutto")], ["modbus", qsTr("Modbus")], ["bacnet", qsTr("BACnet")]]
     readonly property var sourceNames: ({ "modbus": "Modbus", "bacnet": "BACnet", "app": "" })
+    // 7.33: chiuso, mostra l'ultima riga della sezione aperta (section: "modbus", "bacnet", "" per
+    // Panoramica e Rete). Un errore o un avviso di un'altra sezione resta in vista finche' non ne
+    // arriva un'altra riga: non si perde. Prima (7.18.2, P9) sempre l'ultima riga, di qualsiasi sezione.
+    property string section: ""
+    readonly property var line: {
+        var global = { text: backend.status, level: backend.statusLevel, source: backend.statusSource }
+        var own = backend.statusBySection[root.section]
+        if (!own || global.source === root.section) return global
+        if (global.level === "error" || global.level === "warning") return global
+        return own
+    }
     function levelColor(l) { return l === "error" ? c.danger : l === "warning" ? c.warning : l === "success" ? c.success : c.textFaint }
 
     // 7.13.1: aperto, si alza trascinando il bordo in alto (doppio clic: l'altezza di partenza)
@@ -97,14 +108,14 @@ Rectangle {
             // suo livello; un clic apre il log gia' filtrato su quella sezione
             Rectangle {
                 objectName: "logStatusSource"
-                visible: !root.expanded && (backend.statusSource === "modbus" || backend.statusSource === "bacnet")
+                visible: !root.expanded && (root.line.source === "modbus" || root.line.source === "bacnet")
                 Layout.preferredHeight: 18
                 Layout.preferredWidth: statusSourceText.implicitWidth + 16
                 radius: 9
                 color: root.c.surface2
                 border.color: root.c.border
                 // RI-05: anche da tastiera (Tab, poi Invio o Spazio)
-                function openFiltered() { backend.logModel.level = ""; backend.logModel.source = backend.statusSource; root.expanded = true }
+                function openFiltered() { backend.logModel.level = ""; backend.logModel.source = root.line.source; root.expanded = true }
                 activeFocusOnTab: visible
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Apri il log di %1").arg(statusSourceText.text)
@@ -117,9 +128,9 @@ Rectangle {
                     anchors.centerIn: parent
                     spacing: 4
                     Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter
-                                color: root.levelColor(backend.statusLevel) }
-                    Text { id: statusSourceText; text: root.sourceNames[backend.statusSource] || ""
-                           color: backend.statusSource === "bacnet" ? root.c.info : root.c.textMuted
+                                color: root.levelColor(root.line.level) }
+                    Text { id: statusSourceText; text: root.sourceNames[root.line.source] || ""
+                           color: root.line.source === "bacnet" ? root.c.info : root.c.textMuted
                            font.pixelSize: 11; font.weight: Font.Medium }
                 }
                 MouseArea {
@@ -131,8 +142,10 @@ Rectangle {
             // Ultimo messaggio quando il pannello è chiuso
             Text {
                 Layout.fillWidth: true
+                objectName: "logStatusLine"
                 visible: !root.expanded
-                text: backend.status
+                text: root.line.text
+                textFormat: Text.PlainText
                 color: root.c.textMuted
                 font.family: theme.mono
                 font.pixelSize: 12

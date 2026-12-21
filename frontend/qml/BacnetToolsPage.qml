@@ -25,6 +25,13 @@ Item {
     readonly property int neededHeight: page.implicitHeight + 24
     property var toast: null
     signal reveal(int instance, string key)     // mostra l'oggetto in Esplora
+    // 7.33: gli strumenti divisi in quattro viste (prima una pagina lunga che scorreva): la scelta
+    // la tiene Main.qml (win.bacnetToolsTab), cosi' la palette dei comandi apre quella giusta
+    // anche prima che la pagina sia caricata
+    readonly property var tabs: ["search", "bbmd", "check", "writes"]
+    property string tab: "search"
+    signal tabPicked(string name)
+    onTabChanged: toolsTabs.current = tab
 
     function isBusy(name) { return busy.indexOf(name) >= 0 }
     function tone(t) { return (t || "").indexOf(qsTr("Non riuscito")) === 0 ? root.c.danger : root.c.textMuted }
@@ -90,8 +97,18 @@ Item {
             subtitle: qsTr("Cerca oggetti e router, ora a tutti, BBMD, controllo dell'impianto")
         }
 
+        Segmented {
+            id: toolsTabs
+            objectName: "toolsTabs"
+            options: root.tabs
+            labels: [qsTr("Ricerca e reti"), qsTr("BBMD"), qsTr("Controllo dell'impianto"), qsTr("Scritture da file")]
+            current: root.tab
+            onPicked: function(value) { root.tabPicked(value) }
+        }
+
         Card {
             cardKey: "tools/bbmdlink"
+            shown: root.tab === "bbmd"
             Layout.fillWidth: true
             padding: 16
             // 7.18.2 (P8): senza un BBMD scritto parte compressa, una riga sola: Who-Has e router
@@ -123,8 +140,7 @@ Item {
                 }
                 AppButton {
                     Layout.alignment: Qt.AlignBottom
-                    compact: true
-                    variant: "primary"
+                    variant: bacnet.running ? "dangerSoft" : "primary"
                     text: bacnet.running ? qsTr("Ferma") : qsTr("Avvia via BBMD")
                     enabled: bacnet.running || (bacnet.state === "stopped" && root.f.bbmd.trim().length > 0)
                     onClicked: {
@@ -170,6 +186,7 @@ Item {
         // secondo la larghezza, i sottotitoli a destra andavano a capo e le due colonne finivano
         // a altezze diverse. Ora le tabelle di Who-Has e dei router si allungano fino in fondo.
         GridLayout {
+            visible: root.tab === "search"
             Layout.fillWidth: true
             Layout.fillHeight: false       // lo spazio in piu' della pagina resta sotto, come prima
             columns: root.wide ? 2 : 1
@@ -204,7 +221,7 @@ Item {
                         Item { Layout.fillWidth: true }
                         AppButton {
                             Layout.alignment: Qt.AlignBottom
-                            compact: true; variant: "primary"; iconName: ""; text: root.isBusy("whohas") ? qsTr("Ricerca…") : qsTr("Cerca")
+                            variant: "primary"; iconName: ""; text: root.isBusy("whohas") ? qsTr("Ricerca…") : qsTr("Cerca")
                             working: root.isBusy("whohas")
                             enabled: bacnet.running && !root.isBusy("whohas")
                             onClicked: bacnet.whoHas()
@@ -305,6 +322,7 @@ Item {
         // --- BBMD: una scheda sua, larga, con le due tabelle affiancate
         Card {
             cardKey: "tools/bbmd"
+            shown: root.tab === "bbmd"
             id: bbmdCard
             Layout.fillWidth: true
             padding: 16
@@ -329,7 +347,7 @@ Item {
                 }
                 AppButton {
                     Layout.alignment: Qt.AlignBottom
-                    compact: true; variant: "primary"; iconName: ""
+                    variant: "secondary"; iconName: ""
                     text: root.bb.busy === "read" ? qsTr("Lettura…") : qsTr("Leggi le tabelle")
                     enabled: !root.bbBusy
                     onClicked: bacnet.readBbmd()
@@ -525,6 +543,7 @@ Item {
         Card {
             id: checkCard
             cardKey: "tools/check"
+            shown: root.tab === "check"
             Layout.fillWidth: true
             padding: 16
             title: qsTr("Controllo dell'impianto")
@@ -638,6 +657,7 @@ Item {
         Card {
             id: writesCard
             cardKey: "tools/writes"
+            shown: root.tab === "writes"
             Layout.fillWidth: true
             padding: 16
             title: qsTr("Scritture da file")

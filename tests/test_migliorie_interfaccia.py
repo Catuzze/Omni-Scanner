@@ -88,6 +88,7 @@ def test_bbmd_compresso_se_non_usato(ui, tmp_path):
     from tests.finestra import click, go, named, own_errors, shot, until, visible
     b = ui.backend.bacnet
     b.setField("bbmd", "")
+    ui.win.setProperty("bacnetToolsTab", "bbmd")      # 7.33: il BBMD ha la sua vista in Strumenti
     go(ui, ui.win.property("pageBacnetTools"))
     summary = named(ui, "cardSummary_tools/bbmdlink")
     assert "non usato" in summary.property("text")
@@ -105,6 +106,7 @@ def test_bbmd_compresso_se_non_usato(ui, tmp_path):
 def test_bbmd_aperto_se_usato(ui):
     from tests.finestra import go, own_errors, until, visible
     ui.backend.bacnet.setField("bbmd", "192.168.75.30:47808")
+    ui.win.setProperty("bacnetToolsTab", "bbmd")
     go(ui, ui.win.property("pageBacnetTools"))
     assert until(lambda: visible(ui, "cardFold_tools/bbmdlink"))
     assert not visible(ui, "cardSummary_tools/bbmdlink")

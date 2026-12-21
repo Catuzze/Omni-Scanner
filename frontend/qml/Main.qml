@@ -73,6 +73,9 @@ ApplicationWindow {
     readonly property int pageBacnetCov: bacnetOffset + 1
     readonly property int pageBacnetAlarms: bacnetOffset + 2
     readonly property int pageBacnetTools: bacnetOffset + 3
+    // 7.33: la vista scelta in Strumenti BACnet (Ricerca e reti, BBMD, Controllo, Scritture)
+    property string bacnetToolsTab: "search"
+    function openBacnetTools(tab) { bacnetToolsTab = tab; go(pageBacnetTools) }
     readonly property int pageBacnetTraffic: bacnetOffset + 4
     readonly property int pageBacnetSim: bacnetOffset + 5
     // apre un dispositivo o un oggetto in Esplora (dalle altre pagine)
@@ -556,7 +559,8 @@ ApplicationWindow {
         Rectangle {
             objectName: "workspaceBackground"
             x: sideSlot.width * win.zoom
-            y: (connBar.visible ? connBar.height : bacnetBar.visible ? bacnetBar.height : 0) * win.zoom
+            y: (connBar.visible ? connBar.height : bacnetBar.visible ? bacnetBar.height
+                : networkBar.visible ? networkBar.height : 0) * win.zoom
             width: parent.width - x + radius
             height: parent.height - y + radius
             radius: 26 * win.zoom
@@ -631,6 +635,7 @@ ApplicationWindow {
 
             ConnectionBar { id: connBar; Layout.fillWidth: true; visible: win.page !== 0 && win.section === "modbus" }
             BacnetBar { id: bacnetBar; Layout.fillWidth: true; visible: win.page !== 0 && win.section === "bacnet" }
+            NetworkBar { id: networkBar; Layout.fillWidth: true; visible: win.page !== 0 && win.section === "network" }
 
             ErrorStrip {
                 objectName: "bacnetErrorBar"
@@ -764,8 +769,8 @@ ApplicationWindow {
                         pageCapture: win.pageCapture
                         pageActivity: win.pageActivity
                         onOpenSection: function(s) { win.switchSection(s) }
-                        onOpenBbmd: win.go(win.pageBacnetTools)
-                        onOpenTool: function(i) { win.go(i) }
+                        onOpenBbmd: win.openBacnetTools("bbmd")
+                        onOpenTool: function(i) { if (i === win.pageBacnetTools) win.openBacnetTools("bbmd"); else win.go(i) }
                         onOpenDevice: function(s, key) {
                             if (s === "modbus") { backend.openInReader(Number(key)); win.go(2) }
                             else if (s === "bacnet") { win.showInExplorer(Number(key), "") }
@@ -914,6 +919,8 @@ ApplicationWindow {
                                 BacnetToolsPage {
                                     objectName: "bacnetTools"
                                     toast: win.toastAt(12)
+                                    tab: win.bacnetToolsTab
+                                    onTabPicked: function(name) { win.bacnetToolsTab = name }
                                     onReveal: function(instance, key) { win.showInExplorer(instance, key) }
                                 }
                             }
@@ -992,6 +999,7 @@ ApplicationWindow {
             LogPanel {
                 id: logPanel
                 Layout.fillWidth: true
+                section: win.page === 0 || win.section === "network" ? "" : win.section
                 Layout.leftMargin: 24; Layout.rightMargin: 24; Layout.bottomMargin: 16
             }
         }
@@ -1147,11 +1155,11 @@ ApplicationWindow {
             { title: bacnet.trafficOn ? qsTr("Ferma la cattura del traffico BACnet") : qsTr("Avvia la cattura del traffico BACnet"),
               group: qsTr("BACnet"), icon: "\ue915", action: function() { win.go(win.pageBacnetTraffic); bacnet.toggleTraffic() } },
             { title: qsTr("Cerca un oggetto BACnet (Who-Has)"), group: qsTr("BACnet"), icon: "\ue8b6",
-              action: function() { win.go(win.pageBacnetTools) } },
+              action: function() { win.openBacnetTools("search") } },
             { title: qsTr("Sincronizza l'ora dei dispositivi BACnet (broadcast)"), group: qsTr("BACnet"), icon: "\ue627",
-              action: function() { win.go(win.pageBacnetTools); bacnet.timeSync("", false, true) } },
+              action: function() { win.openBacnetTools("search"); bacnet.timeSync("", false, true) } },
             { title: qsTr("Cerca i router BACnet"), group: qsTr("BACnet"), icon: "\ue328",
-              action: function() { win.go(win.pageBacnetTools); bacnet.findRouters() } }
+              action: function() { win.openBacnetTools("search"); bacnet.findRouters() } }
         ]
         readonly property var networkCommands: [
             { title: qsTr("Scanner IP"), group: qsTr("Rete"), icon: "\ue8b6", hint: "Ctrl+3",

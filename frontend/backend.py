@@ -224,6 +224,9 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         # connessione aperta o chiusa (la riconnessione automatica no: stesso destinatario), e una
         # scrittura nata da una riga letta va solo se la riga e' della connessione di adesso
         self._session = 0
+        # 7.33: gli slave che hanno risposto a Lettura o Monitor in questa connessione, per la
+        # Panoramica (prima contava solo la Scansione: collegato con slave che rispondono, "0")
+        self._answered = {}
         self._last_origin = {}
         self._last_read_at = ""
         self._last_read_ms = 0.0
@@ -490,7 +493,14 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             self.errorCountChanged.emit()
         if level in ("error", "warning", "success") or self._status_is_ready():
             self._status_source, self._status_level = source, level      # 7.18.2 (P9)
-            self._set_status(message)
+            # 7.33: anche l'ultima riga di ogni sezione, per il log chiuso della sezione aperta
+            if source in ("modbus", "bacnet"):
+                self._status_by = dict(getattr(self, "_status_by", {}))
+                self._status_by[source] = {"text": message, "level": level, "source": source}
+            if message != self._status:
+                self._set_status(message)
+            else:
+                self.statusChanged.emit()       # stesso testo, ma sezione o livello nuovi
 
     def _demo_endpoint(self):
         slaves = ", ".join(str(sid) for sid in sorted(self._demo_engine.SLAVES))
@@ -523,6 +533,11 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         """7.18.2 (P9): da dove viene la riga del log chiuso (modbus, bacnet, app): la riga in
         fondo dice anche di che sezione e', anche guardando un'altra sezione."""
         return getattr(self, "_status_source", "")
+
+    @Property("QVariantMap", notify=statusChanged)
+    def statusBySection(self):
+        """7.33: {sezione: {text, level, source}} con l'ultima riga di Modbus e di BACnet."""
+        return getattr(self, "_status_by", {})
 
     @Property(str, notify=statusChanged)
     def statusLevel(self):
@@ -573,14 +588,43 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
     def logModel(self):
         return self._log_view
 
+    def _note_answer(self, slave, elapsed=None):
+        """Uno slave ha risposto (Lettura o Monitor): la Panoramica lo conta e lo elenca."""
+        try:
+            slave = int(slave)
+        except (TypeError, ValueError):
+            return
+        known = slave in self._answered
+        if elapsed is not None or not known:
+            self._answered[slave] = elapsed if elapsed is not None else self._answered.get(slave)
+        if not known:
+            self.overviewChanged.emit()
+
+    @Property(int, notify=overviewChanged)
+    def modbusAnswering(self):
+        """Slave diversi trovati dalla Scansione o che hanno risposto in questa connessione."""
+        return len({int(item["slave"]) for item in self._devices.items} | set(self._answered))
+
     @Property("QVariantList", notify=overviewChanged)
     def overviewDevices(self):
         rows = []
+        scanned = set()
         for item in self._devices.items[:3]:
+            scanned.add(int(item["slave"]))
             rows.append({"section": "modbus", "key": str(item["slave"]),
                          "name": tr("Slave {0}").format(item["slave"]),
                          "detail": item.get("response", "") or item.get("status", ""),
                          "tone": item.get("level", "neutral")})
+        for slave in sorted(self._answered):
+            if len(rows) >= 3:
+                break
+            if slave in scanned:
+                continue
+            elapsed = self._answered[slave]
+            rows.append({"section": "modbus", "key": str(slave), "name": tr("Slave {0}").format(slave),
+                         "detail": tr("Ha risposto, {0:.0f} ms").format(elapsed) if elapsed is not None
+                                   else tr("Ha risposto al Monitor"),
+                         "tone": "success"})
         for item in self.bacnet.devices.items[:3]:
             rows.append({"section": "bacnet", "key": str(item["instance"]),
                          "name": item.get("name") or tr("Dispositivo {0}").format(item["instance"]),
@@ -873,6 +917,9 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             return
         if ok:
             self._session += 1
+            if self._answered:
+                self._answered = {}
+                self.overviewChanged.emit()
         self._set_state("connected" if ok else "disconnected")
         if ok:
             self.log(tr("Connesso: {0} (in {1:.0f} ms)").format(self._endpoint, elapsed_ms), "success")

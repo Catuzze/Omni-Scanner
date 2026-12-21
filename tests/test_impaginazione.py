@@ -637,7 +637,10 @@ def test_strumenti_bacnet_colonne_alte_uguali(ui, lang):
     ui.backend.i18n.setLanguage(lang)
     go(ui, "pageBacnetTools")
     tools = ui.win.findChild(QObject, "bacnetTools")
-    cards = [c for c in tools.findChildren(QObject) if c.metaObject().className().startswith("Card")]
+    # 7.33: le colonne sono nella vista "Ricerca e reti"; le schede delle altre viste sono nascoste
+    ui.win.setProperty("bacnetToolsTab", "search")
+    cards = [c for c in tools.findChildren(QObject) if c.metaObject().className().startswith("Card")
+             and c.property("shown")]
     two_columns = 0
     for width in WIDTHS:
         ui.win.setProperty("width", width)

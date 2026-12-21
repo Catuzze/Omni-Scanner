@@ -520,6 +520,7 @@ class ReaderMixin:
         if session is not None and session != self._session:
             return          # 7.18.2: risposta di una connessione che non c'e' piu' (BS-01)
         self._sync_link()
+        self._note_answer(spec["slave"], elapsed_ms)
         if request is not None and request != self._reader_request:
             return          # una lettura singola chiesta prima di un'altra: vale l'ultima
         if self._reader_spec_superseded(spec, generation, request):

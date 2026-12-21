@@ -4,8 +4,11 @@ import QtQuick.Layouts
 import Scanner
 
 // Tabella leggera: columns = [{title, role, width | flex, mono, strong, color: function(value,row),
-// sortable (false: niente ordinamento su quella colonna)}]. Titoli e valori sono centrati in tutte
-// le colonne (7.10.1): "align" delle colonne non conta piu'.
+// sortable (false: niente ordinamento su quella colonna), align ("left", "right", "center")}].
+// 7.33: senza align i testi vanno a sinistra e i numeri a destra (si leggono in colonna); una
+// colonna e' "di numeri" quando tutti i valori del campione misurato lo sono (anche 0x..).
+// Dalla 7.10.1 alla 7.32 era tutto centrato: con le righe fra le colonne il testo a sinistra
+// sembrava disallineato, ma dalla 7.30 le tabelle non hanno piu' la griglia.
 // 7.10: tasto destro sull'intestazione per ordinare e scegliere le colonne (prima un pulsante
 // "Colonne"), clic sull'intestazione per ordinare (crescente, decrescente, ordine originale),
 // le colonne riempiono sempre la larghezza senza separatori.
@@ -103,6 +106,19 @@ Item {
     // righe (le prime e le ultime), misurati con il carattere della cella. Cresce soltanto (le
     // colonne non ballano mentre i valori cambiano) e riparte quando la tabella si svuota.
     property var contentWidths: ({})
+    property var numericColumns: ({})
+    function isNumber(value) {
+        if (typeof value === "number") return isFinite(value)
+        var text = String(value).trim()
+        if (!text.length) return false
+        return /^[-+]?(0x[0-9a-f]+|(\d+([.,]\d*)?|[.,]\d+)(e[-+]?\d+)?)\s*%?$/i.test(text)
+    }
+    function alignOf(column) {
+        if (column.align === "right") return Text.AlignRight
+        if (column.align === "center") return Text.AlignHCenter
+        if (column.align === "left") return Text.AlignLeft
+        return numericColumns[column.role] ? Text.AlignRight : Text.AlignLeft
+    }
     readonly property int measureSample: 120
     FontMetrics { id: fmSans; font.family: theme.sans; font.pixelSize: 13 }
     FontMetrics { id: fmSansStrong; font.family: theme.sans; font.pixelSize: 13; font.weight: Font.DemiBold }
@@ -118,19 +134,25 @@ Item {
             for (var t = Math.max(measureSample, count - 40); t < count; t++) rows.push(m.get(t))
         }
         var out = {}
+        var numeric = {}
         for (var i = 0; i < columns.length; i++) {
             var col = columns[i]
             var title = String(col.title || "")
             var need = fmHead.advanceWidth(title) + title.length * 0.4 + 22
             var fm = col.mono ? (col.strong ? fmMonoStrong : fmMono) : (col.strong ? fmSansStrong : fmSans)
+            var numbers = 0, others = 0
             for (var k = 0; k < rows.length; k++) {
                 var value = rows[k][col.role]
-                if (value === undefined || value === null || value === "") continue
+                if (value === undefined || value === null || value === "" || value === "—" || value === "-") continue
+                if (isNumber(value)) numbers++
+                else others++
                 need = Math.max(need, fm.advanceWidth(col.translate ? qsTr(String(value)) : String(value)) + 18)
             }
             out[col.role] = Math.max(count > 0 ? (contentWidths[col.role] || 0) : 0, Math.ceil(need))
+            numeric[col.role] = numbers > 0 && others === 0
         }
         contentWidths = out
+        numericColumns = numeric
     }
     Timer { id: measureTimer; interval: 300; onTriggered: root.measureColumns() }
     Connections {
@@ -274,10 +296,14 @@ Item {
                     objectName: "tableHead_" + modelData.role
                     width: root.widths[index] || 80
                     height: header.height
-                    // 7.10.1: titoli e valori centrati in tutte le colonne (prima a sinistra il testo,
-                    // a destra i numeri: con le righe fra le colonne sembravano disallineati)
+                    // 7.33: il titolo segue i valori (testo a sinistra, numeri a destra)
+                    readonly property int align: root.alignOf(modelData)
                     Row {
-                        anchors.centerIn: parent
+                        id: headRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: headCell.align === Text.AlignRight ? headCell.width - width - 8
+                         : headCell.align === Text.AlignHCenter ? (headCell.width - width) / 2 : 8
+                        layoutDirection: headCell.align === Text.AlignRight ? Qt.RightToLeft : Qt.LeftToRight
                         spacing: 2
                         Text {
                             id: headTitle
@@ -387,7 +413,7 @@ Item {
                         font.pixelSize: 13
                         font.family: modelData.mono ? theme.mono : theme.sans
                         font.weight: modelData.strong ? Font.DemiBold : Font.Normal
-                        horizontalAlignment: Text.AlignHCenter
+                        horizontalAlignment: root.alignOf(modelData)
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: index === 0 && rowItem.warning ? 19 : 8
                         rightPadding: index === 0 && rowItem.warning ? 5 : 8
@@ -461,39 +487,49 @@ Item {
     }
 
     // stato vuoto: titolo con l'icona piccola accanto e sotto la spiegazione, sottovoce.
-    // 7.18: senza il cerchio grande con l'icona e il titolo in evidenza, da segnaposto di modello
+    // 7.18: senza il cerchio grande con l'icona e il titolo in evidenza, da segnaposto di modello.
+    // 7.33: uguale in tutte le tabelle e vicino a quello dello Scanner IP: l'icona in una piastrella
+    // piccola sopra il titolo, al massimo tre righe di spiegazione (il resto al passaggio del mouse)
     Column {
         id: emptyState
+        objectName: "tableEmptyState"
         anchors.centerIn: list
-        spacing: 4
+        spacing: 6
         visible: list.count === 0 && !root.emptyContent
-        width: Math.min(360, root.width - 40)
-        Row {
+        width: Math.min(380, root.width - 40)
+        Rectangle {
+            visible: root.emptyIcon.length > 0 && list.height >= 120
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 6
-            Icon {
-                visible: root.emptyIcon.length > 0
-                anchors.verticalCenter: parent.verticalCenter
-                name: root.emptyIcon
-                size: 16
-                color: root.c.textFaint
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.emptyTitle
-                color: root.c.textMuted
-                font.pixelSize: 13
-                font.weight: Font.Medium
-            }
+            width: 36; height: 36; radius: 11
+            color: root.c.surface2
+            border.color: root.c.border
+            Icon { anchors.centerIn: parent; name: root.emptyIcon; size: 18; color: root.c.textMuted }
         }
         Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: root.emptyTitle
+            color: root.c.text
+            font.pixelSize: 14
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+        Text {
+            id: emptyHint
             text: root.emptyText
+            textFormat: Text.PlainText
             visible: text.length > 0 && list.height >= 90
             color: root.c.textMuted
             font.pixelSize: 12
             width: parent.width
             wrapMode: Text.WordWrap
+            maximumLineCount: 3
+            elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
+            HoverHandler { id: emptyHover; enabled: emptyHint.truncated }
+            ToolTip.visible: emptyHover.hovered && emptyHint.truncated
+            ToolTip.delay: 400
+            ToolTip.text: root.emptyText
         }
     }
 }

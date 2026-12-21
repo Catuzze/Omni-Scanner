@@ -84,7 +84,8 @@ Flickable {
                 detail: backend.connected ? backend.endpoint : qsTr("Nessuna connessione aperta")
                 error: backend.connectionError
                 metrics: [
-                    {label: qsTr("Dispositivi trovati"), value: backend.devices.count},
+                    // 7.33: anche gli slave che hanno risposto a Lettura e Monitor, non solo la Scansione
+                    {label: qsTr("Slave che rispondono"), value: backend.modbusAnswering},
                     // 7.21: una riga per uno (prima "Lettura / Monitor: Ferma / Fermo")
                     {label: qsTr("Lettura continua"), value: backend.readerRunning ? qsTr("Attiva") : qsTr("Ferma", "stato"), tone: backend.readerRunning ? "success" : ""},
                     {label: qsTr("Monitor"), value: backend.monitorAlertCount ? qsTr("%1 fuori soglia").arg(backend.monitorAlertCount)
@@ -128,7 +129,9 @@ Flickable {
                 error: backend.network.error || backend.network.capture.error
                 metrics: [
                     {label: qsTr("Host rilevati"), value: backend.network.found},
-                    {label: qsTr("Pacchetti acquisiti"), value: backend.network.capture.total}
+                    {label: qsTr("Pacchetti acquisiti"), value: backend.network.capture.total},
+                    // 7.33: tre righe come Modbus e BACnet (la scheda era mezza vuota)
+                    {label: qsTr("Schede di rete"), value: backend.network.interfaces.length}
                 ]
                 onOpenSection: root.openSection("network")
             }
@@ -243,7 +246,7 @@ Flickable {
                     visible: backend.overviewDevices.length === 0
                     Layout.fillWidth: true
                     Layout.topMargin: 4
-                    text: qsTr("Qui vedrai i primi tre dispositivi trovati per ogni protocollo e i primi tre host di rete.")
+                    text: qsTr("Ancora nessun dispositivo: fai una scansione o una lettura Modbus, una ricerca BACnet o una scansione IP.")
                     color: root.c.textMuted
                     font.pixelSize: 12
                     wrapMode: Text.Wrap
