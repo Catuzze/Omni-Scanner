@@ -81,13 +81,13 @@ jobs:
             if command -v apt-get > /dev/null; then
               export DEBIAN_FRONTEND=noninteractive
               apt-get update -qq
-              apt-get install -y -qq --no-install-recommends /w/dist/*.deb xvfb xauth x11-utils imagemagick > /tmp/apt.log 2>&1 || { tail -n 30 /tmp/apt.log; exit 1; }
+              apt-get install -y -qq --no-install-recommends /w/dist/*.deb xvfb x11-utils imagemagick > /tmp/apt.log 2>&1 || { tail -n 30 /tmp/apt.log; exit 1; }
               file=installato
             else
               if command -v dnf > /dev/null; then
-                dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth xwininfo ImageMagick mesa-libGL mesa-libEGL mesa-libgbm libX11-xcb fontconfig freetype iproute iputils shadow-utils util-linux > /tmp/dnf.log 2>&1 || { tail -n 30 /tmp/dnf.log; exit 1; }
+                dnf -y -q install xorg-x11-server-Xvfb xwininfo ImageMagick mesa-libGL mesa-libEGL mesa-libgbm libX11-xcb fontconfig freetype iproute iputils shadow-utils util-linux > /tmp/dnf.log 2>&1 || { tail -n 30 /tmp/dnf.log; exit 1; }
               else
-                zypper -n -q install xorg-x11-server-Xvfb xauth xwininfo ImageMagick Mesa-libGL1 Mesa-libEGL1 libgbm1 libX11-xcb1 fontconfig libfreetype6 libexpat1 iproute2 iputils shadow util-linux tar gzip > /tmp/zyp.log 2>&1 || { tail -n 30 /tmp/zyp.log; exit 1; }
+                zypper -n -q install xorg-x11-server-Xvfb xwininfo ImageMagick Mesa-libGL1 Mesa-libEGL1 libgbm1 libX11-xcb1 fontconfig libfreetype6 libexpat1 iproute2 iputils shadow util-linux tar gzip > /tmp/zyp.log 2>&1 || { tail -n 30 /tmp/zyp.log; exit 1; }
               fi
               cp /w/dist/*.AppImage /tmp/; chmod 755 /tmp/*.AppImage
               file=$(ls /tmp/*.AppImage)

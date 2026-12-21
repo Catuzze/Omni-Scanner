@@ -2,7 +2,7 @@
 # Prova un pacchetto Linux gia' fatto: riga di comando con una lettura Modbus vera, poi l'app sotto
 # Xvfb finche' compare la finestra principale (non il radar), con una schermata.
 # Uso: tools/test-linux.sh <file .AppImage, oppure "installato" per il .deb> [schermata.png]
-# Servono: xvfb-run (xauth), xwininfo e, per la schermata, import (ImageMagick).
+# Servono: Xvfb, xwininfo e, per la schermata, import (ImageMagick).
 set -euo pipefail
 version="$(tr -d '[:space:]' < "$(dirname "${BASH_SOURCE[0]}")/../VERSION")"
 schermata="${2:-}"
@@ -30,19 +30,21 @@ wait "$sim" || true
 echo "==> finestra"
 export HOME="$(mktemp -d)" QT_QUICK_BACKEND=software
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
-prova='
-"$0" & pid=$!
+# Xvfb da solo e non xvfb-run, che openSUSE non ha
+exec 3< <(exec Xvfb -displayfd 1 -screen 0 1500x980x24 -nolisten tcp 2>/dev/null)
+xvfb=$!
+read -r -t 30 -u 3 numero || { echo "Xvfb non parte" >&2; exit 1; }
+export DISPLAY=":$numero"
+"${APP[0]}" & app=$!
+trap 'kill "$app" "$xvfb" 2>/dev/null || true' EXIT
+aperta=no
 for _ in $(seq 120); do
     sleep 0.5
-    kill -0 "$pid" 2>/dev/null || { echo "app chiusa da sola"; exit 1; }
-    if xwininfo -root -tree | grep -F "\"Omni-Scanner $VERSIONE\""; then
-        sleep 5
-        kill -0 "$pid" || exit 1
-        [ -z "$SCHERMATA" ] || import -window root "$SCHERMATA"
-        kill "$pid"; wait "$pid" 2>/dev/null
-        exit 0
-    fi
+    kill -0 "$app" 2>/dev/null || { echo "app chiusa da sola" >&2; exit 1; }
+    if xwininfo -root -tree | grep -F "\"Omni-Scanner $version\""; then aperta=si; break; fi
 done
-xwininfo -root -tree; kill "$pid"; exit 1'
-VERSIONE="$version" SCHERMATA="$schermata" xvfb-run -a -s "-screen 0 1500x980x24" bash -c "$prova" "${APP[0]}"
+[ "$aperta" = si ] || { xwininfo -root -tree; exit 1; }
+sleep 5
+kill -0 "$app" || { echo "app chiusa da sola" >&2; exit 1; }
+[ -z "$schermata" ] || import -window root "$schermata"
 echo "==> a posto"
