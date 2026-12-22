@@ -261,10 +261,6 @@ class SnifferModel(ViewModel):
             parts.append(f"{sn.PROTOCOL_NAMES[protocol]} {baud} {sn.line_format(parity, stop)}")
         return " · ".join(parts)
 
-    @Slot(result=bool)
-    def demoMode(self):
-        return bool(self._demo_fn())
-
     @Property(str, notify=errorChanged)
     def error(self):
         return self._error
@@ -595,10 +591,6 @@ class SnifferModel(ViewModel):
     @Property(str, notify=statsChanged)
     def ringText(self):
         return self._ring_text
-
-    @Property(bool, notify=statsChanged)
-    def modbusSeen(self):
-        return self._modbus_seen
 
     @Property(bool, notify=statsChanged)
     def mstpSeen(self):

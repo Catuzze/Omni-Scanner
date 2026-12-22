@@ -86,9 +86,10 @@ def test_stop_during_scan_prevents_tcp_and_remaining_hosts(monkeypatch):
 
 
 def test_backend_scan_export_filter_and_restart(monkeypatch, tmp_path):
-    from PySide6.QtCore import QCoreApplication, QUrl
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QGuiApplication
     from frontend.network_backend import NetworkBackend
-    app = QCoreApplication.instance() or QCoreApplication([])
+    app = QGuiApplication.instance() or QGuiApplication([])
     monkeypatch.setattr(network, "ping", lambda *a: (False, None))
     monkeypatch.setattr(network, "arp_cache", lambda: {})
     net = NetworkBackend()
@@ -129,9 +130,9 @@ def test_backend_scan_export_filter_and_restart(monkeypatch, tmp_path):
 
 def test_chi_non_risponde_non_compare(monkeypatch):
     """7.4: prima ogni indirizzo provato finiva in tabella come "Nessuna risposta"."""
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QGuiApplication
     from frontend.network_backend import NetworkBackend
-    app = QCoreApplication.instance() or QCoreApplication([])
+    app = QGuiApplication.instance() or QGuiApplication([])
     monkeypatch.setattr(network, "ping", lambda host, *a: (host == "192.0.2.2", 1.5 if host == "192.0.2.2" else None))
     monkeypatch.setattr(network, "tcp_probe", lambda *a: ("unknown", 100))
     monkeypatch.setattr(network, "arp_cache", lambda: {"192.0.2.2": "AA-BB-CC-00-00-02"})
@@ -155,9 +156,9 @@ def test_dispositivi_visti_nel_traffico():
     """Dalla Cattura: compare solo chi manda pacchetti, e solo nelle reti di questo PC;
     i nomi annunciati completano le righe; due MAC per un IP si segnalano."""
     import ipaddress
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QGuiApplication
     from frontend.network_backend import NetworkBackend
-    QCoreApplication.instance() or QCoreApplication([])
+    QGuiApplication.instance() or QGuiApplication([])
     net = NetworkBackend()
     net._resolve_name = lambda *a: None
     try:
@@ -183,9 +184,9 @@ def test_dispositivi_visti_nel_traffico():
 
 
 def test_reverse_dns_callback():
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QGuiApplication
     from frontend.network_backend import NetworkBackend
-    app = QCoreApplication.instance() or QCoreApplication([])
+    app = QGuiApplication.instance() or QGuiApplication([])
     net = NetworkBackend()
     try:
         net._all_rows["127.0.0.1"] = {"ip": "127.0.0.1", "name": ""}
@@ -201,8 +202,8 @@ def test_reverse_dns_callback():
 # ------------------------------------------------------------------ produttore
 def _scan(net, subnet, source="", timeout=".2", ports="80", limit=8):
     """Una scansione dal backend fino alla fine, con i produttori gia' caricati."""
-    from PySide6.QtCore import QCoreApplication
-    app = QCoreApplication.instance() or QCoreApplication([])
+    from PySide6.QtGui import QGuiApplication
+    app = QGuiApplication.instance() or QGuiApplication([])
     net.start(subnet, ports, timeout, source)
     deadline = time.monotonic() + limit
     while (net.busy or not oui.ready() or net._queue) and time.monotonic() < deadline:
@@ -215,9 +216,10 @@ def test_produttore_nelle_righe_nel_filtro_e_nel_csv(monkeypatch, tmp_path):
     """Produttore dal MAC: nella riga, cercabile dal filtro, nel CSV; per un MAC amministrato
     localmente "MAC casuale o virtuale". L'elenco si legge in un thread, mai su quello
     dell'interfaccia."""
-    from PySide6.QtCore import QCoreApplication, QUrl
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QGuiApplication
     from frontend.network_backend import NetworkBackend
-    QCoreApplication.instance() or QCoreApplication([])
+    QGuiApplication.instance() or QGuiApplication([])
     readers, real_read = [], oui._read
 
     def read(path):
@@ -260,9 +262,9 @@ def test_produttore_dei_dispositivi_visti_nel_traffico():
     """Un MAC che arriva dalla Cattura (thread dell'interfaccia): il produttore compare dopo il
     caricamento in sottofondo, senza leggere il file da qui."""
     import ipaddress
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QGuiApplication
     from frontend.network_backend import NetworkBackend
-    app = QCoreApplication.instance() or QCoreApplication([])
+    app = QGuiApplication.instance() or QGuiApplication([])
     oui._reset()
     net = NetworkBackend()
     net._resolve_name = lambda *a: None

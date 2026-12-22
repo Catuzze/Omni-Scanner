@@ -2252,10 +2252,6 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
         return self._objects_of("file")
 
     @Property("QVariantList", notify=objectsChanged)
-    def notificationClasses(self):
-        return self._objects_of("notification-class")
-
-    @Property("QVariantList", notify=objectsChanged)
     def calendarNumbers(self):
         return [str(r["instance"]) for r in self._object_cache.get(self._device, []) if r["type"] == "calendar"]
 
@@ -2328,11 +2324,6 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
             self._ui(self._trend_loaded, generation, instance, key, info, data, "", time.monotonic() - started)
 
         self._thread(work)
-
-    @Slot()
-    def refreshTrend(self):
-        if self._trend_key:
-            self.openTrend(self._trend_key)
 
     def _trend_progress(self, generation, text):
         if generation == self._trend_generation:

@@ -339,3 +339,30 @@ def test_registro_che_non_e_un_intero_a_16_bit_rifiutato(client, value):
         client.write_register(SLAVE, 0, value)
     assert err.value.category == "value"
     assert client.slave_stats == {}
+
+
+@pytest.mark.parametrize("write", [
+    lambda e: e.write_coil(SLAVE, 0, True), lambda e: e.write_register(SLAVE, 0, 1),
+    lambda e: e.write_coils(SLAVE, 0, [True, False]), lambda e: e.write_registers(SLAVE, 0, [1, 2])])
+def test_una_scrittura_senza_risposta_parte_una_volta_sola(write):
+    """pymodbus la ripeteva 3 volte: un comando a impulso poteva scattare 4 volte."""
+    received = []
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        def silent():
+            with listener.accept()[0] as peer:
+                while data := peer.recv(256):
+                    received.append(data)
+
+        thread = threading.Thread(target=silent, daemon=True)
+        thread.start()
+        engine = ModbusEngine()
+        assert engine.connect_tcp("127.0.0.1", listener.getsockname()[1], timeout=0.3)
+        try:
+            with pytest.raises(ModbusError) as err:
+                write(engine)
+            assert err.value.category == "timeout"
+            assert engine.client.transaction.retries == 3          # le letture tengono i tentativi
+        finally:
+            engine.disconnect()
+        thread.join(timeout=3)
+    assert len(received) == 1

@@ -551,6 +551,8 @@ class CaptureBackend(QObject):
                           truncated, "")
             except (OSError, capture.CaptureError) as exc:
                 result = ([], False, str(exc))
+            except Exception as exc:  # noqa: BLE001 - senza risultato la pagina resterebbe in caricamento
+                result = ([], False, tr("errore interno {0}: {1}").format(type(exc).__name__, exc))
             self._queue.append(("file", generation, path, *result))
 
         threading.Thread(target=work, daemon=True).start()

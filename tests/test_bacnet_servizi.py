@@ -215,6 +215,48 @@ def test_orario_leggi_e_scrivi(net):
         engine.schedule_write_weekly(1001, "schedule,1", [[{"time": "08:00", "value": "abc"}]] * 7, "unsigned")
 
 
+def _non_si_legge(monkeypatch, engine, prop, reason, a_pezzi=False):
+    """Il dispositivo rifiuta prop, da sola e insieme alle altre; a_pezzi: un elemento alla volta la da'."""
+    read, read_multiple = engine.read, engine.read_multiple
+
+    def one(instance, oid, name, index=None):
+        if name == prop and not (a_pezzi and index is not None):
+            raise bn.BacnetError("error", "rifiutata", reason)
+        return read(instance, oid, name, index)
+
+    def many(instance, requests):
+        return {key: bn.PropertyError("rifiutata", reason) if key[1] == prop else value
+                for key, value in read_multiple(instance, requests).items()}
+
+    monkeypatch.setattr(engine, "read", one)
+    monkeypatch.setattr(engine, "read_multiple", many)
+
+
+@pytest.mark.parametrize("prop", ["weekly-schedule", "exception-schedule", "date-list"])
+def test_un_orario_non_letto_e_un_errore_non_un_orario_vuoto(net, monkeypatch, prop):
+    """Mostrato vuoto, un Salva cancellava gli orari veri del dispositivo."""
+    engine, _, _ = net
+    leggi = (lambda: engine.calendar_read(1001, "calendar,1")) if prop == "date-list" else (
+        lambda: engine.schedule_read(1001, "schedule,1"))
+    with monkeypatch.context() as m:
+        _non_si_legge(m, engine, prop, "read-access-denied")
+        with pytest.raises(bn.BacnetError, match="rifiutata"):
+            leggi()
+    with monkeypatch.context() as m:                     # il dispositivo non ha la proprieta': davvero vuoto
+        _non_si_legge(m, engine, prop, "unknown-property")
+        assert leggi()["entries" if prop == "date-list" else {"weekly-schedule": "weekly"}.get(prop, "exceptions")] in (
+            [], [[]] * 7)
+
+
+def test_un_orario_troppo_grande_si_legge_a_pezzi(net, monkeypatch):
+    engine, _, _ = net
+    intero = engine.schedule_read(1001, "schedule,1")
+    for prop in ("weekly-schedule", "exception-schedule"):
+        with monkeypatch.context() as m:
+            _non_si_legge(m, engine, prop, "segmentation-not-supported", a_pezzi=True)
+            assert engine.schedule_read(1001, "schedule,1") == intero
+
+
 def test_calendario_leggi_e_scrivi(net):
     engine, _, _ = net
     calendar = engine.calendar_read(1001, "calendar,1")

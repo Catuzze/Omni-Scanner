@@ -33,7 +33,7 @@ class Stopper:
 
     def __enter__(self):
         if threading.current_thread() is threading.main_thread():
-            for name in ("SIGINT", "SIGTERM"):
+            for name in ("SIGINT", "SIGTERM", "SIGBREAK"):      # SIGBREAK: Ctrl+Interr su Windows
                 number = getattr(signal, name, None)
                 if number is not None:
                     self._old[number] = signal.signal(number, lambda *_: self.event.set())

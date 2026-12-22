@@ -221,8 +221,12 @@ class ChecksMixin:
             try:
                 if path.stat().st_size > 2_000_000:
                     raise OSError(tr("file più grande di 2 MB"))
-                text = path.read_text(encoding="utf-8-sig", errors="replace")
-            except OSError as exc:
+                raw = path.read_bytes()
+                try:
+                    text = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    text = raw.decode("cp1252")                # il "CSV" di Excel su Windows
+            except (OSError, UnicodeDecodeError) as exc:
                 self._ui(self._writes_loaded, path, [], [tr("file non letto: {0}").format(exc)])
                 return
             items, errors = bc.parse_writes(text)

@@ -265,7 +265,7 @@ def download(update, folder, progress=None, timeout=30):
         raise
     except OSError as exc:
         partial.unlink(missing_ok=True)
-        raise UpdateError(f"download interrotto ({exc})") from None
+        raise UpdateError(tr("download interrotto ({0})").format(exc)) from None
     if digest.hexdigest() != expected:
         partial.unlink(missing_ok=True)
         raise UpdateError(tr("il file scaricato non corrisponde all'originale (impronta SHA-256 diversa): "

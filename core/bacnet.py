@@ -385,7 +385,7 @@ def property_label(name, vendor_id=None):
     if name.isdigit():
         if int(name) >= 512:
             known = bacnet_vendor.property_name(vendor_id, name) if vendor_id is not None else ""
-            return f"{known} ({name})" if known else f"proprietaria {name}"
+            return f"{known} ({name})" if known else tr("proprietaria {0}").format(name)
         return tr("proprietà {0}").format(name)
     return name
 
@@ -1230,7 +1230,10 @@ class BacnetEngine:
         async def ask():
             return await app.who_is(low, high, target, timeout=wait_s)
 
-        answers = self._call(ask(), wait_s + 10)
+        return self._devices_found(self._call(ask(), wait_s + 10))
+
+    def _devices_found(self, answers):
+        """Le risposte I-Am -> [dict] ordinati per istanza; gli indirizzi restano in self.devices."""
         found = {}
         for iam in answers or []:
             instance = int(iam.iAmDeviceIdentifier[1])
@@ -1257,17 +1260,7 @@ class BacnetEngine:
                     answers += list(result or [])
             return answers
 
-        answers = self._call(ask(), wait_s + 10)
-        found = {}
-        for iam in answers or []:
-            instance = int(iam.iAmDeviceIdentifier[1])
-            self.devices[instance] = iam.pduSource
-            found[instance] = {
-                "instance": instance, "address": str(iam.pduSource), "vendorId": int(iam.vendorID),
-                "maxApdu": int(iam.maxAPDULengthAccepted), "segmentation": str(iam.segmentationSupported),
-                "network": remote_network(iam.pduSource),
-            }
-        return [found[i] for i in sorted(found)]
+        return self._devices_found(self._call(ask(), wait_s + 10))
 
     def i_am(self, address=None):
         """Annuncia il client (I-Am) in broadcast o a un indirizzo: router e BBMD imparano dov'e'."""
@@ -1567,7 +1560,7 @@ class BacnetEngine:
         if priority is not None and not 1 <= int(priority) <= 16:
             raise BacnetError("value", tr("priorità fuori da 1–16"))
         if index is not None and int(index) < 0:
-            raise BacnetError("value", "indice dell'array negativo")
+            raise BacnetError("value", tr("indice dell'array negativo"))
         value = self._convert(oid, prop, text, priority, index, instance)
         app = self.app
 
@@ -1941,13 +1934,8 @@ class BacnetEngine:
             value = values.get((object_text(oid), prop))
             return None if isinstance(value, ErrorType) else value
 
-        weekly = get("weekly-schedule")
-        if weekly is None and self._too_big(values.get((object_text(oid), "weekly-schedule"))):
-            weekly = [self.read(instance, oid, "weekly-schedule", day) for day in range(1, 8)]
-        exceptions = get("exception-schedule")
-        if exceptions is None and self._too_big(values.get((object_text(oid), "exception-schedule"))):
-            size = int(self.read(instance, oid, "exception-schedule", 0))
-            exceptions = [self.read(instance, oid, "exception-schedule", i) for i in range(1, size + 1)]
+        weekly = self._whole(instance, oid, "weekly-schedule", values)
+        exceptions = self._whole(instance, oid, "exception-schedule", values)
         default = get("schedule-default")
         kind = bd.value_kind(default)
         for day in weekly or []:
@@ -1976,9 +1964,21 @@ class BacnetEngine:
             "outOfService": bool(get("out-of-service")),
         }
 
-    @staticmethod
-    def _too_big(value):
-        return isinstance(value, ErrorType) and str(value.errorCode) in TOO_BIG
+    def _whole(self, instance, oid, prop, values):
+        """Una proprieta' che si riscrive intera: None solo se il dispositivo non ce l'ha. Se non si
+        legge e' un errore: mostrata vuota, un Salva cancellerebbe quello che c'e' nel dispositivo."""
+        value = values.get((object_text(oid), prop))
+        if value is not None and not isinstance(value, ErrorType):
+            return value
+        try:
+            return self.read(instance, oid, prop)
+        except BacnetError as exc:
+            if exc.reason == "unknown-property":
+                return None
+            if prop == "date-list" or not (exc.reason in TOO_BIG or exc.category == "abort"):
+                raise                                    # date-list e' una lista: non si legge a pezzi
+        size = int(self.read(instance, oid, prop, 0))
+        return [self.read(instance, oid, prop, i) for i in range(1, size + 1)]
 
     def _write_value(self, instance, oid, prop, value, index=None):
         address = self.address_of(instance)
@@ -2029,7 +2029,7 @@ class BacnetEngine:
             "name": format_value(get("object-name")) if get("object-name") is not None else "",
             "description": format_value(get("description")) if get("description") is not None else "",
             "present": bool(get("present-value")) if get("present-value") is not None else None,
-            "entries": [bd.calendar_entry(e) for e in get("date-list") or []],
+            "entries": [bd.calendar_entry(e) for e in self._whole(instance, oid, "date-list", values) or []],
         }
 
     def calendar_write(self, instance, oid, entries):
