@@ -761,6 +761,13 @@ def transition_of(state):
     return "to-offnormal"
 
 
+def unacked_transitions(bits):
+    """Le transizioni di acked-transitions ancora da riconoscere; [] se la proprieta' manca o non si legge."""
+    if bits is None or isinstance(bits, (ErrorType, RawValue)):
+        return []
+    return [t for i, t in enumerate(TRANSITIONS) if not bd._bit(bits, i)]
+
+
 def event_values_text(params):
     """NotificationParameters -> 'valore 30 oltre il limite 25' e simili."""
     if params is None:
@@ -2093,27 +2100,35 @@ class BacnetEngine:
                 row["value"] = format_value(value) if value is not None and not isinstance(value, ErrorType) else ""
         return {"rows": rows, "method": method}
 
-    def acknowledge(self, instance, oid, transition=None):
-        """Riconosce un allarme (AcknowledgeAlarm). transition: to-offnormal,
-        to-fault o to-normal; di default quella dello stato attuale. Lo stato e
-        l'ora dell'evento si rileggono dall'oggetto, come vuole lo standard."""
+    def acknowledge(self, instance, oid):
+        """Riconosce un allarme: un AcknowledgeAlarm per ogni transizione in sospeso
+        (allarme, guasto, rientro), o quella dello stato attuale se non si sa quali sono.
+        Lo stato e l'ora dell'evento si rileggono dall'oggetto, come vuole lo standard."""
         address = self.address_of(instance)
         oid = _oid(oid)
-        values = self.read_multiple(instance, [(oid, ["event-state", "event-time-stamps"])])
+        values = self.read_multiple(instance, [(oid, ["event-state", "event-time-stamps", "acked-transitions"])])
         state = values.get((object_text(oid), "event-state"))
         stamps = values.get((object_text(oid), "event-time-stamps"))
         if isinstance(state, ErrorType) or isinstance(stamps, ErrorType) or state is None or stamps is None:
             raise BacnetError("error", tr("l'oggetto non ha event-state o event-time-stamps: non è un allarme"))
         state = str(state)
-        transition = transition or transition_of(state)
-        index = TRANSITIONS.index(transition)
-        acked_state = state if transition_of(state) == transition else \
-            {"to-normal": "normal", "to-fault": "fault"}.get(transition, "offnormal")
-        request = AcknowledgeAlarmRequest(
-            acknowledgingProcessIdentifier=1, eventObjectIdentifier=oid, eventStateAcknowledged=acked_state,
-            timeStamp=list(stamps)[index], acknowledgmentSource=CharacterString(NAME),
-            timeOfAcknowledgment=TimeStamp(dateTime=bd.make_datetime()), destination=address)
-        self._ask(request)
+        error = None
+        for transition in (unacked_transitions(values.get((object_text(oid), "acked-transitions")))
+                           or [transition_of(state)]):
+            acked_state = state if transition_of(state) == transition else \
+                {"to-normal": "normal", "to-fault": "fault"}.get(transition, "offnormal")
+            request = AcknowledgeAlarmRequest(
+                acknowledgingProcessIdentifier=1, eventObjectIdentifier=oid, eventStateAcknowledged=acked_state,
+                timeStamp=list(stamps)[TRANSITIONS.index(transition)], acknowledgmentSource=CharacterString(NAME),
+                timeOfAcknowledgment=TimeStamp(dateTime=bd.make_datetime()), destination=address)
+            try:
+                self._ask(request)
+            except BacnetError as exc:
+                if exc.category == "timeout":
+                    raise
+                error = error or exc                     # una transizione rifiutata non ferma le altre
+        if error:
+            raise error
 
     def _recipient(self, instance):
         """L'app come destinatario: per indirizzo sulla rete locale, per

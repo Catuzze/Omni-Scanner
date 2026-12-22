@@ -78,7 +78,7 @@ Usa la Demo per provare le modifiche. Un orario settimanale definisce il comport
 Se un valore visualizzato differisce da quello atteso, controlla l’unità, la data, l’ora e le priorità attive. Un comando con priorità superiore può prevalere sull’orario. Documenta la differenza prima di intervenire.
 ## Monitor COV e allarmi
 Il Monitor COV segue le notifiche di variazione di un oggetto. Verifica che la sottoscrizione sia attiva. Se il valore resta stabile può non arrivare alcuna notifica. Confrontalo con una lettura aggiornata.
-In Allarmi verifica origine, ora e stato. La conferma registra la presa in carico. Controlla separatamente che la causa sia stata risolta e che la condizione sia rientrata.
+In Allarmi verifica origine, ora e stato. Puoi riconoscere un allarme anche dal punto in Esplora, con Riconosci. La conferma registra la presa in carico. Controlla separatamente che la causa sia stata risolta e che la condizione sia rientrata.
 > Il simulatore BACnet serve per prove su banco. Al termine chiudi le sottoscrizioni e ferma la simulazione.
 # Messa in servizio BACnet e MS/TP
 In Strumenti, Controllo dell'impianto legge gli oggetti dei dispositivi trovati in Esplora. Mostra gli oggetti fuori servizio, l'affidabilità diversa da no-fault-detected, gli allarmi, i guasti, le forzature locali, le priorità occupate e i COV increment a 0. Il controllo non scrive niente.

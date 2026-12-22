@@ -151,6 +151,20 @@ Rectangle {
                         model: root.flagList()
                         delegate: Pill { text: modelData.text; tone: modelData.tone }
                     }
+                    Pill {
+                        visible: !bacnet.propertiesLoading && (root.detail.unacked || "").length > 0
+                        tone: "warning"
+                        text: qsTr("Da riconoscere: %1").arg(root.detail.unacked || "")
+                    }
+                    AppButton {
+                        objectName: "acknowledgeObject"
+                        compact: true; variant: "secondary"; iconName: "\ue876"; text: qsTr("Riconosci")
+                        visible: (root.detail.unacked || "").length > 0
+                        enabled: bacnet.running && !bacnet.propertiesLoading
+                        onClicked: bacnet.acknowledgeObject()
+                        ToolTip.visible: hovered; ToolTip.delay: 500
+                        ToolTip.text: qsTr("Riconosci l'allarme di questo oggetto (AcknowledgeAlarm)")
+                    }
                     Pill { visible: bacnet.propertiesLoading; tone: "info"; pulse: true; text: qsTr("Lettura") }
                 }
             }

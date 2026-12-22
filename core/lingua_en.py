@@ -1629,6 +1629,8 @@ EN = {
     "BACnet: registro {0} di {1}: {2} con {3} in {4:.1f} s": "BACnet: trend log {0} of {1}: {2} via {3} in {4:.1f} s",
     "BACnet: registro {0} salvato in {1} ({2})": "BACnet: trend log {0} saved to {1} ({2})",
     "BACnet: riconoscimento non riuscito: {0}": "BACnet: acknowledgement failed: {0}",
+    "Riconoscimento non riuscito: {0}": "Acknowledgement failed: {0}",
+    "Allarme riconosciuto": "Alarm acknowledged",
     "BACnet: simulatore avviato su {0}: device,{1} \"{2}\" ({3})": "BACnet: simulator started on {0}: device,{1} \"{2}\" ({3})",
     "BACnet: traffico non esportato: la cattura è vuota": "BACnet: traffic not exported: the capture is empty",
     "BACnet: traffico non salvato: {0} ({1})": "BACnet: traffic not saved: {0} ({1})",
@@ -2049,6 +2051,8 @@ EN = {
     "valore, stato, priorità e proprietà; registri, orari e file hanno la loro vista": "value, status, priority and properties; trend logs, schedules and files have their own view",
     "Who-Is in corso": "Who-Is in progress",
     # ---- frontend/qml/BacnetObjectView.qml
+    "Da riconoscere: %1": "To acknowledge: %1",
+    "Riconosci l'allarme di questo oggetto (AcknowledgeAlarm)": "Acknowledge this object's alarm (AcknowledgeAlarm)",
     ". Clic: scrivi e rilascia qui": ". Click: write and relinquish here",
     ": comanda la priorità occupata più forte, quella col numero più basso. Clic su una casella qui sotto per cambiarla.": ": the strongest occupied priority, the one with the lowest number, is in control. Click a box below to change it.",
     ": libera": ": free",
@@ -2267,6 +2271,7 @@ EN = {
     "Traffico BACnet": "BACnet traffic",
     "→ in uscita da %1, ← in arrivo. ID = invoke id: lega una richiesta confermata alla sua risposta. Clic destro: copia la riga.": "→ outgoing from %1, ← incoming. ID = invoke id: links a confirmed request to its reply. Right-click: copy the row.",
     # ---- frontend/qml/BacnetTree.qml
+    "Riconosci l'allarme": "Acknowledge the alarm",
     " dispositivo": " device",
     " letti · ": " read · ",
     "Aggiorna i valori": "Refresh values",
