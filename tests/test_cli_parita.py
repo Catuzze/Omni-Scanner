@@ -276,19 +276,23 @@ def test_chiavi_json_e_csv_non_si_traducono(server):
         assert out[0] == "address,raw,value,status" and out[1] == "0,16712,16712,ok"
 
 
-def test_redirezione_su_file_in_bash(server, tmp_path):
+def su_file(out, err, *args, env=None):
+    """`omni ... > out 2> err`, senza una shell: su Windows "bash" puo' essere quello di WSL, senza un Linux."""
+    with open(out, "wb") as stdout, open(err, "wb") as stderr:
+        return subprocess.run([sys.executable, "-m", "omni_cli", *args], cwd=ROOT, stdout=stdout, stderr=stderr,
+                              env=dict(os.environ, QT_QPA_PLATFORM="offscreen", **(env or {})), timeout=60).returncode
+
+
+def test_redirezione_su_file(server, tmp_path):
     """`> file 2> errori`: i risultati nel primo, i messaggi nel secondo, anche con l'errore."""
     ok, bad = tmp_path / "ok.json", tmp_path / "bad.json"
     errors = tmp_path / "errori.txt"
-    base = f'"{sys.executable}" -m omni_cli --lang en modbus read --host 127.0.0.1 --port {server[1]} --slave {SLAVE}'
-    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    done = subprocess.run(["bash", "-c", f'{base} --address 0 --count 2 --format json > "{ok}" 2> "{errors}"'],
-                          cwd=ROOT, env=env, timeout=60)
-    assert done.returncode == 0 and len(json.loads(ok.read_text(encoding="utf-8"))) == 2
+    base = ("--lang", "en", "modbus", "read", "--host", "127.0.0.1", "--port", str(server[1]), "--slave", str(SLAVE),
+            "--format", "json")
+    assert su_file(ok, errors, *base, "--address", "0", "--count", "2") == 0
+    assert len(json.loads(ok.read_text(encoding="utf-8"))) == 2
     assert errors.read_text() == ""
-    done = subprocess.run(["bash", "-c", f'{base} --address 65530 --count 6 --format json > "{bad}" 2> "{errors}"'],
-                          cwd=ROOT, env=env, timeout=60)
-    assert done.returncode == output.EXIT_DEVICE
+    assert su_file(bad, errors, *base, "--address", "65530", "--count", "6") == output.EXIT_DEVICE
     assert bad.read_text() == "" and "ILLEGAL DATA ADDRESS" in errors.read_text()
 
 
@@ -399,11 +403,8 @@ def test_nome_con_accenti_in_json_e_csv(bacnet_sim, core, tmp_path):
         assert "più".encode("utf-8") in done.stdout                        # i byte sono utf-8, non escape
         done = proc("--lang", "it", *args, "--format", "csv", env=env)
         assert NAME in done.stdout.decode("utf-8").splitlines()[1]
-    # su file con la redirezione di bash
+    # su file
     target = tmp_path / "dispositivi.csv"
-    cmd = f'"{sys.executable}" -m omni_cli bacnet whois {" ".join(args[2:])} --format csv > "{target}" 2>/dev/null'
-    done = subprocess.run(["bash", "-c", cmd], cwd=ROOT, env=dict(os.environ, QT_QPA_PLATFORM="offscreen",
-                                                                   LC_ALL="C"), timeout=60)
-    assert done.returncode == 0
+    assert su_file(target, tmp_path / "errori.txt", *args, "--format", "csv", env={"LC_ALL": "C"}) == 0
     assert NAME in target.read_text(encoding="utf-8")
     assert core.read(INSTANCE, f"device,{INSTANCE}", "object-name") == NAME     # stesso nome che vede l'app
