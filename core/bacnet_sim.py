@@ -38,6 +38,7 @@ from bacpypes3.apdu import (
     ReadRangeACK, ReinitializeDeviceRequest, SimpleAckPDU, WhoHasRequest, WhoIsRequest,
 )
 from bacpypes3.app import Application
+from bacpypes3 import basetypes as bt
 from bacpypes3.basetypes import (
     AtomicReadFileACKAccessMethodChoice, AtomicReadFileACKAccessMethodRecordAccess,
     AtomicReadFileACKAccessMethodStreamAccess, DateRange, DeviceObjectPropertyReference, DeviceObjectReference,
@@ -51,6 +52,7 @@ from bacpypes3.local.analog import (
 )
 from bacpypes3.local.binary import BinaryInputObject, BinaryInputObjectIR, BinaryOutputObject, BinaryValueObject
 from bacpypes3.local.cmd import Commandable
+from bacpypes3.local.cov import GenericCriteria
 from bacpypes3.local.device import DeviceObject
 from bacpypes3.local.multistate import MultiStateInputObject, MultiStateOutputObject, MultiStateValueObject
 from bacpypes3.local.networkport import NetworkPortObject
@@ -244,7 +246,89 @@ DEMO_ROUTED = [
 ]
 DEMO_ALL = sorted([i for i, *_ in DEMO_DEVICES] + [DEMO_ROUTER[0]] + [i for i, *_ in DEMO_ROUTED])
 
-class BinaryValueObjectCmd(Commandable, BinaryValueObject):
+class _CovNotify:
+    """Notifiche COV che BACpypes3 0.0.110 non manda: status-flags e' calcolato al volo da out-of-service,
+    reliability ed event-state, e nessuno avvisa chi e' iscritto; una scrittura dalla rete su un oggetto
+    non comandabile salta gli avvisi di __setattr__."""
+    _FLAG_SOURCES = ("outOfService", "reliability", "eventState")
+
+    def _notify(self, attr, old, new):
+        for monitor in list(self._property_monitors.get(attr, ())):
+            monitor(old, new)
+
+    def __setattr__(self, attr, value):
+        if attr not in self._FLAG_SOURCES or not self._property_monitors.get("statusFlags"):
+            super().__setattr__(attr, value)
+            return
+        before = self.statusFlags
+        super().__setattr__(attr, value)
+        after = self.statusFlags
+        if list(before) != list(after):
+            self._notify("statusFlags", before, after)
+
+    async def write_property(self, attr, value, index=None, priority=None):
+        attr = bt.PropertyIdentifier(attr).attr
+        tracked = [name for name in (attr, "statusFlags") if self._property_monitors.get(name)
+                   and not (name == "presentValue" and "priorityArray" in self._required)]   # avvisa gia' Commandable
+        before = {name: getattr(self, name) for name in tracked}
+        await super().write_property(attr, value, index, priority)
+        for name in tracked:
+            after = getattr(self, name)
+            if (list(before[name]) != list(after)) if name == "statusFlags" else before[name] != after:
+                self._notify(name, before[name], after)
+
+
+class _InputWrites(_CovNotify):
+    """Ingressi: present-value si scrive solo con out-of-service attivo (135, 12.2.4 e simili);
+    in servizio il valore viene dal campo e il dispositivo risponde write-access-denied."""
+
+    async def write_property(self, attr, value, index=None, priority=None):
+        if bt.PropertyIdentifier(attr) == bt.PropertyIdentifier.presentValue and not self.outOfService:
+            raise ExecutionError(errorClass="property", errorCode="writeAccessDenied")
+        await super().write_property(attr, value, index, priority)
+
+
+class SimAnalogInput(_InputWrites, AnalogInputObject):
+    pass
+
+
+class SimAnalogInputIR(_InputWrites, AnalogInputObjectIR):
+    pass
+
+
+class SimAnalogOutput(_CovNotify, AnalogOutputObject):
+    pass
+
+
+class SimAnalogValue(_CovNotify, AnalogValueObject):
+    pass
+
+
+class SimAnalogValueCmd(_CovNotify, AnalogValueObjectCmd):
+    pass
+
+
+class SimBinaryInput(_InputWrites, BinaryInputObject):
+    pass
+
+
+class SimBinaryInputIR(_InputWrites, BinaryInputObjectIR):
+    pass
+
+
+class SimBinaryOutput(_CovNotify, BinaryOutputObject):
+    pass
+
+
+class SimFeedbackBinaryOutput(_CovNotify, FeedbackBinaryOutput):
+    pass
+
+
+class SimBinaryValue(_CovNotify, BinaryValueObject):
+    pass
+
+
+class BinaryValueObjectCmd(_CovNotify, Commandable, BinaryValueObject):
     """Binary value comandabile, con l'array delle priorita'. Quello di
     BACpypes3 (BinaryValueObjectCmd) salta l'oggetto locale: niente COV e
     property-list. Come per il BO, un client che scrive con una priorita'
@@ -252,15 +336,30 @@ class BinaryValueObjectCmd(Commandable, BinaryValueObject):
     _required = ("priorityArray",)
 
 
-class MultiStateValueObjectCmd(Commandable, MultiStateValueObject):
+# Multistato: in BACpypes3 0.0.110 il criterio COV e' quello con cov-increment, che questi
+# oggetti non hanno, e l'iscrizione finisce in operational-problem. Come i binari: a ogni cambio.
+class SimMultiStateInput(_InputWrites, MultiStateInputObject):
+    _cov_criteria = GenericCriteria
+
+
+class SimMultiStateOutput(_CovNotify, MultiStateOutputObject):
+    _cov_criteria = GenericCriteria
+
+
+class SimMultiStateValue(_CovNotify, MultiStateValueObject):
+    _cov_criteria = GenericCriteria
+
+
+class MultiStateValueObjectCmd(_CovNotify, Commandable, MultiStateValueObject):
     """Multi-state value comandabile (in BACpypes3 non c'e')."""
     _required = ("priorityArray",)
+    _cov_criteria = GenericCriteria
 
 
 _CLASSES = {
-    "ai": AnalogInputObject, "ao": AnalogOutputObject, "avc": AnalogValueObjectCmd,
-    "bi": BinaryInputObject, "bo": BinaryOutputObject, "bv": BinaryValueObject, "bvc": BinaryValueObjectCmd,
-    "msi": MultiStateInputObject, "mso": MultiStateOutputObject, "msv": MultiStateValueObject,
+    "ai": SimAnalogInput, "ao": SimAnalogOutput, "avc": SimAnalogValueCmd,
+    "bi": SimBinaryInput, "bo": SimBinaryOutput, "bv": SimBinaryValue, "bvc": BinaryValueObjectCmd,
+    "msi": SimMultiStateInput, "mso": SimMultiStateOutput, "msv": SimMultiStateValue,
     "msvc": MultiStateValueObjectCmd,
 }
 _TYPES = {
@@ -689,11 +788,11 @@ def build_objects(profile_name, objects=None, translate=True):
                 kwargs["numberOfStates"] = len(props["stateText"])
             klass = _CLASSES[kind]
             if alarm:
-                klass = {"ai": AnalogInputObjectIR, "bi": BinaryInputObjectIR}[kind]
+                klass = {"ai": SimAnalogInputIR, "bi": SimBinaryInputIR}[kind]
                 kwargs.update(_alarm_kwargs(alarm))
             if feedback:
                 # 7.16: comando e stato reale, con l'allarme "comando non eseguito"
-                klass = FeedbackBinaryOutput
+                klass = SimFeedbackBinaryOutput
                 kwargs.update(_alarm_kwargs({"nc": feedback.get("nc", 1)}, limits=False),
                               timeDelay=int(feedback.get("delay", 30)), feedbackValue=kwargs["presentValue"])
             obj = klass(**kwargs)
@@ -1103,8 +1202,8 @@ class SimApplication(Application):
         await super().do_WritePropertyRequest(apdu)
 
     # --- creazione ed eliminazione
-    _CREATABLE = {"analog-value": AnalogValueObject, "binary-value": BinaryValueObject,
-                  "multi-state-value": MultiStateValueObject}
+    _CREATABLE = {"analog-value": SimAnalogValue, "binary-value": SimBinaryValue,
+                  "multi-state-value": SimMultiStateValue}
 
     async def _create_error(self, apdu, code):
         await self.response(CreateObjectError(errorType=ErrorType(errorClass="object", errorCode=code),
