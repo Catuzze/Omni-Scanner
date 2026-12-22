@@ -53,7 +53,7 @@ jobs:
   prova:
     needs: costruisci
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -63,7 +63,9 @@ jobs:
           - { sistema: 'debian:12', pacchetto: deb }
           - { sistema: 'debian:13', pacchetto: deb }
           - { sistema: 'fedora:42', pacchetto: AppImage }
-          - { sistema: 'opensuse/leap:15.6', pacchetto: AppImage }
+          # le librerie piu' recenti. openSUSE Leap 15.6 e' stata provata qui il 21/12/2026: i suoi
+          # server dei pacchetti spesso non rispondono a GitHub e fermerebbero anche una pubblicazione
+          - { sistema: 'archlinux:latest', pacchetto: AppImage }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -87,16 +89,7 @@ jobs:
               if command -v dnf > /dev/null; then
                 dnf -y -q install xorg-x11-server-Xvfb xwininfo ImageMagick mesa-libGL mesa-libEGL mesa-libgbm libX11-xcb fontconfig freetype iproute iputils shadow-utils util-linux > /tmp/dnf.log 2>&1 || { tail -n 30 /tmp/dnf.log; exit 1; }
               else
-                # i server di openSUSE a volte restano fermi per minuti: tempo massimo e nuovi tentativi.
-                # Bastano i due archivi principali
-                zypper -n -q modifyrepo --disable --all > /dev/null
-                zypper -n -q modifyrepo --enable repo-oss repo-update > /dev/null
-                fatto=no
-                for _ in 1 2 3 4; do
-                  if timeout -k 10 170 zypper -n -q install xorg-x11-server-Xvfb xwininfo ImageMagick Mesa-libGL1 Mesa-libEGL1 libgbm1 libX11-xcb1 fontconfig libfreetype6 libexpat1 iproute2 iputils shadow util-linux tar gzip > /tmp/zyp.log 2>&1; then fatto=si; break; fi
-                  rm -f /run/zypp.pid
-                done
-                [ "$fatto" = si ] || { tail -n 30 /tmp/zyp.log; exit 1; }
+                pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xwininfo imagemagick mesa libglvnd libx11 fontconfig freetype2 expat iproute2 iputils > /tmp/pac.log 2>&1 || { tail -n 30 /tmp/pac.log; exit 1; }
               fi
               cp /w/dist/*.AppImage /tmp/; chmod 755 /tmp/*.AppImage
               file=$(ls /tmp/*.AppImage)
