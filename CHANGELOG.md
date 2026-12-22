@@ -1,5 +1,11 @@
 # Novità / Release notes
 
+## 7.32.1
+
+- **BACnet MS/TP dalla seriale**: con un adattatore vero il PC perdeva spesso il token, e la ricerca poteva non trovare i dispositivi. Ora i frame si leggono appena arrivano e prima di rispondere il PC aspetta il tempo previsto dallo standard.
+
+**English** · **BACnet MS/TP from the serial port**: with a real adapter the PC often lost the token, and searches could miss devices. Frames are now read as they arrive, and replies respect the standard turnaround time.
+
 ## 7.32.0
 
 - **BACnet MS/TP dalla seriale.** Nella barra BACnet scegli MS/TP, la porta dell'adattatore RS-485, la velocità e il MAC del PC: Omni-Scanner entra nell'anello come master e cerca, legge e scrive come su BACnet/IP. Dopo l'avvio il log dice se il token arriva. La porta resta riservata: Modbus RTU, il server RTU e l'ascolto non la aprono finché BACnet è attivo.
