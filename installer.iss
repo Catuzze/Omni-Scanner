@@ -72,6 +72,8 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; 7.32: "Aggiungi omni al PATH" cambia la variabile d'ambiente: Windows va avvisato
+ChangesEnvironment=yes
 ShowLanguageDialog=yes
 LanguageDetectionMethod=uilanguage
 UsePreviousLanguage=no
@@ -91,6 +93,12 @@ Filename: "{app}\setup-language.ini"; Section: "setup"; Key: "language"; String:
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+; 7.32: omni.exe (la riga di comando) sta nella cartella del programma; non spuntato di default
+Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[CustomMessages]
+english.AddToPath=Add omni (command line) to the PATH
+italian.AddToPath=Aggiungi omni (riga di comando) al PATH
 
 [InstallDelete]
 ; un aggiornamento parte pulito: niente DLL rimaste da una versione precedente
@@ -120,6 +128,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: DopoAggiorn
 
 [UninstallDelete]
 Type: files; Name: "{app}\setup-language.ini"
+Type: files; Name: "{app}\path-aggiunto.txt"
 ; i log (core/logfiles.py, uno al giorno) e quelli accanto all'exe delle
 ; versioni fino alla 6.1.1; le impostazioni (registro utente) restano
 Type: filesandordirs; Name: "{localappdata}\{#AppDataDir}\log"
@@ -137,4 +146,144 @@ Type: files; Name: "{app}\{#AppExeName}.log"
 function DopoAggiornamento: Boolean;
 begin
   Result := ExpandConstant('{param:AGGIORNA|0}') = '1';
+end;
+
+{ 7.32: PATH dell'utente (installazione solo per me) o del computer (tutti gli utenti, amministratore) }
+function PathRoot: Integer;
+begin
+  if IsAdminInstallMode then
+    Result := HKEY_LOCAL_MACHINE
+  else
+    Result := HKEY_CURRENT_USER;
+end;
+
+function PathSubkey: String;
+begin
+  if IsAdminInstallMode then
+    Result := 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+  else
+    Result := 'Environment';
+end;
+
+{ Restituisce il PATH senza la cartella dell'app (confronto senza maiuscole, tra punti e virgola) }
+function PathWithout(const Path, Dir: String): String;
+var
+  Rest, Item: String;
+  P: Integer;
+begin
+  Result := '';
+  Rest := Path;
+  while Rest <> '' do
+  begin
+    P := Pos(';', Rest);
+    if P = 0 then
+    begin
+      Item := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Item := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, Length(Rest));
+    end;
+    if (Item <> '') and (CompareText(RemoveBackslash(Item), RemoveBackslash(Dir)) <> 0) then
+    begin
+      if Result <> '' then
+        Result := Result + ';';
+      Result := Result + Item;
+    end;
+  end;
+end;
+
+{ Segno che il PATH l'ha messo questo installer: un file nella cartella del programma.
+  Alla disinstallazione la voce si toglie SOLO se il segno c'e': una cartella che l'utente
+  aveva gia' nel PATH da solo non si tocca. }
+function PathMarker: String;
+begin
+  Result := ExpandConstant('{app}\path-aggiunto.txt');
+end;
+
+{ True se la cartella e' una delle voci del PATH. Non si confronta PathWithout con il PATH
+  intero: PathWithout toglie anche le voci vuote, e un PATH che finisce con ";" (frequente)
+  sembrerebbe contenere gia' la cartella, che cosi' non verrebbe mai aggiunta. }
+function PathContains(const Path, Dir: String): Boolean;
+var
+  Rest, Item: String;
+  P: Integer;
+begin
+  Result := False;
+  Rest := Path;
+  while (Rest <> '') and not Result do
+  begin
+    P := Pos(';', Rest);
+    if P = 0 then
+    begin
+      Item := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Item := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, Length(Rest));
+    end;
+    if (Item <> '') and (CompareText(RemoveBackslash(Item), RemoveBackslash(Dir)) = 0) then
+      Result := True;
+  end;
+end;
+
+function AppInPath: Boolean;
+var
+  Old: String;
+begin
+  Result := RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) and
+            PathContains(Old, ExpandConstant('{app}'));
+end;
+
+{ Aggiunge la cartella al PATH solo se non c'e' gia'; in quel caso non segna nulla.
+  Reinstallazione sopra una nostra: il segno c'e' gia', la voce resta e resta nostra. }
+procedure AddAppToPath;
+var
+  Old, Dir: String;
+begin
+  if FileExists(PathMarker) then
+    Exit;
+  if AppInPath then
+    Exit;   { l'aveva messa l'utente: non e' nostra, nessun segno }
+  Dir := ExpandConstant('{app}');
+  if not RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) then
+    Old := '';
+  if (Old <> '') and (Copy(Old, Length(Old), 1) <> ';') then
+    Old := Old + ';';
+  if RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', Old + Dir) then
+    SaveStringToFile(PathMarker, 'Aggiunto al PATH dall''installer / Added to PATH by the installer' + #13#10, False);
+end;
+
+procedure RemoveAppFromPath;
+var
+  Old, New, Dir: String;
+begin
+  Dir := ExpandConstant('{app}');
+  if RegQueryStringValue(PathRoot, PathSubkey, 'Path', Old) then
+  begin
+    New := PathWithout(Old, Dir);
+    if New <> Old then
+      RegWriteExpandStringValue(PathRoot, PathSubkey, 'Path', New);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+    AddAppToPath;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    { solo se il PATH l'aveva messo l'installer (c'e' il segno) }
+    if FileExists(PathMarker) then
+      RemoveAppFromPath;
+    DeleteFile(PathMarker);
+  end;
 end;

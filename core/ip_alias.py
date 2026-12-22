@@ -17,7 +17,9 @@ lo aggiunge da se':
 - con PowerShell da amministratore: Windows chiede il permesso una volta per
   gruppo di indirizzi (niente richiesta se l'app e' gia' amministratore).
 
-Solo Windows: altrove le funzioni che cambiano la scheda danno IpAliasError.
+Su Linux (7.33) lo stesso con `ip -batch` eseguito da amministratore (core/permessi.py): una sola
+password per tutti gli indirizzi, che spariscono al riavvio. Il DHCP non e' un problema: Linux
+tiene l'indirizzo automatico accanto a quelli aggiunti.
 """
 import base64
 import ipaddress
@@ -31,7 +33,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import network
+from . import network, permessi
 from .i18n import tr
 
 POWERSHELL_TIMEOUT_S = 300          # il permesso di Windows e il primo indirizzo
@@ -257,6 +259,84 @@ def parse_dhcp_states(text):
     return {int(index): state for index, state in re.findall(r"^\s*(\d+)=(\w+)\s*$", text, re.M)}
 
 
+# ------------------------------------------------------------------ Linux
+def linux_addresses():
+    """{ip: (nome della scheda, prefisso)} degli indirizzi IPv4 del PC."""
+    try:
+        proc = subprocess.run([permessi.find_tool("ip"), "-json", "-4", "addr", "show"], capture_output=True, timeout=10)
+        return {entry["local"]: (link["ifname"], entry["prefixlen"]) for link in json.loads(proc.stdout or b"[]")
+                for entry in link.get("addr_info", []) if "local" in entry}
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+        return {}
+
+
+def batch_errors(text):
+    """{riga (da 1): motivo} dall'uscita di `ip -force -batch -`: ogni errore e' seguito da
+    "Command failed -:N"."""
+    errors, last = {}, ""
+    for line in (text or "").splitlines():
+        match = re.match(r"\s*Command failed .*:(\d+)\s*$", line)
+        if match:
+            errors[int(match[1])] = last
+            last = ""
+        elif line.strip():
+            last = re.sub(r"^(Error: |RTNETLINK answers: )(ipv4: )?", "", line.strip())
+    return errors
+
+
+def run_ip_batch(lines, timeout=POWERSHELL_TIMEOUT_S):
+    """Esegue le righe con `ip` da amministratore, con una sola password. {riga: motivo} di
+    quelle non riuscite; IpAliasError se non si puo' o se il permesso e' negato."""
+    prefix, tool = permessi.prefix(), permessi.find_tool("ip")
+    if prefix is None or not tool:
+        raise IpAliasError(tr("per aggiungere indirizzi IP alla scheda servono i comandi pkexec e ip: aggiungili tu "
+                              "con «sudo ip addr add <indirizzo>/24 dev <scheda>»"))
+    try:
+        proc = subprocess.run([*prefix, tool, "-force", "-batch", "-"], input="\n".join(lines) + "\n",
+                              capture_output=True, text=True, errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise IpAliasError(tr("il permesso di amministratore non è arrivato in tempo")) from None
+    except OSError as exc:
+        raise IpAliasError(str(exc)) from None
+    refused = permessi.refused(proc.returncode, proc.stderr)
+    if refused:
+        raise IpAliasError(tr("{0}: niente è cambiato sulla scheda").format(refused))
+    return batch_errors(proc.stderr)
+
+
+def _linux_change(action, items):
+    """action: add o del; items: [(ip, prefix, nome della scheda)] -> {ip: (ok, messaggio)}."""
+    errors = run_ip_batch([f"addr {action} {ipaddress.IPv4Address(ip)}/{int(prefix)} dev {name}"
+                           for ip, prefix, name in items])
+    present = linux_addresses()
+    results = {}
+    for number, (ip, _prefix, _name) in enumerate(items, 1):
+        ok = (ip in present) == (action == "add")
+        results[ip] = (ok, "" if ok else errors.get(number) or tr("il sistema non ha dato l'esito"))
+    return results
+
+
+def _linux_add(items):
+    try:
+        named = [(ip, prefix, socket.if_indextoname(index)) for ip, prefix, index in items]
+    except OSError as exc:              # la scheda (un adattatore USB) non c'e' piu'
+        raise IpAliasError(str(exc)) from None
+    return _linux_change("add", named)
+
+
+def _linux_remove(ips):
+    present = linux_addresses()
+    results = {ip: (True, "") for ip in ips if ip not in present}
+    items = [(ip, present[ip][1], present[ip][0]) for ip in ips if ip in present]
+    return {**results, **(_linux_change("del", items) if items else {})}
+
+
+def supported():
+    """Il simulatore puo' aggiungere indirizzi alla scheda da solo?"""
+    from core import piattaforma
+    return piattaforma.supports("ip_alias")
+
+
 def is_admin():
     if sys.platform != "win32":
         return False
@@ -291,7 +371,8 @@ def run_elevated(script_for, write, on_progress=None, first_timeout=POWERSHELL_T
     Tempo: first_timeout per il permesso di Windows e il primo indirizzo, poi finche' va
     avanti (al massimo idle_timeout fermo). IpAliasError se non si puo' o se il permesso e' negato."""
     if sys.platform != "win32":
-        raise IpAliasError(tr("si possono aggiungere indirizzi IP alla scheda solo su Windows"))
+        raise IpAliasError(tr("si possono aggiungere indirizzi IP alla scheda solo su Windows: su Linux aggiungili tu "
+                              "con «sudo ip addr add <indirizzo>/24 dev <scheda>»"))
     folder = tempfile.mkdtemp(prefix="scanner-ip-")
     paths = {key: os.path.join(folder, name) for key, name in
              (("items", "indirizzi.json"), ("result", "esito.json"), ("progress", "avanzamento.txt"),
@@ -355,6 +436,8 @@ def add_addresses(items, on_progress=None):
     items = list(items)
     if not items:
         return {}
+    if sys.platform.startswith("linux"):
+        return _linux_add(items)
     return run_elevated(add_script, lambda path: write_items(path, items), on_progress)
 
 
@@ -362,6 +445,8 @@ def remove_addresses(ips, on_progress=None):
     ips = list(ips)
     if not ips:
         return {}
+    if sys.platform.startswith("linux"):
+        return _linux_remove(ips)
     return run_elevated(remove_script, lambda path: write_ips(path, ips), on_progress)
 
 

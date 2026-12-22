@@ -17,6 +17,7 @@ ApplicationWindow {
     color: theme.c.bg
     font.family: theme.sans
     font.pixelSize: 13
+    LinuxPalette { target: win }
 
     property int page: 0
     // 7.18.2 (BS-02): con l'elenco del Monitor o la mappa non salvati la finestra chiede prima di
@@ -679,14 +680,18 @@ ApplicationWindow {
                     }
                     AppButton {
                         variant: "ghost"; compact: true; iconName: ""; text: qsTr("Novità")
+                        visible: backend.platform.autoUpdate
                         onClicked: backend.openUpdatePage()
                     }
                     AppButton {
                         objectName: "updateInstall"
                         variant: "primary"; compact: true; iconName: ""
-                        text: updateBar.failed ? qsTr("Riprova") : qsTr("Aggiorna e riavvia")
+                        text: !backend.platform.autoUpdate ? qsTr("Apri la pagina delle release")
+                            : updateBar.failed ? qsTr("Riprova") : qsTr("Aggiorna e riavvia")
                         enabled: !updateBar.busy
-                        onClicked: win.guardUnsaved(function() { backend.installUpdate() }, qsTr("Aggiorna senza salvare"))
+                        onClicked: backend.platform.autoUpdate
+                            ? win.guardUnsaved(function() { backend.installUpdate() }, qsTr("Aggiorna senza salvare"))
+                            : backend.openUpdatePage()
                     }
                     AppButton {
                         variant: "ghost"; compact: true; iconName: ""

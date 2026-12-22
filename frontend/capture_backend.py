@@ -134,7 +134,7 @@ class CaptureBackend(QObject):
         self._has_t0 = False
         self._generation = 0
         self._stop = threading.Event()
-        self._running = self._loading = False
+        self._running = self._loading = self._waiting = False
         self._error = ""
         self._source = ""
         self._dropped = 0
@@ -161,6 +161,9 @@ class CaptureBackend(QObject):
 
     @Property(bool, notify=changed)
     def running(self): return self._running
+
+    @Property(bool, notify=changed)
+    def waitingPermission(self): return self._waiting
 
     @Property(bool, notify=changed)
     def loading(self): return self._loading
@@ -241,7 +244,7 @@ class CaptureBackend(QObject):
             # prima le schede con un indirizzo, il loopback in fondo
             rows.sort(key=lambda r: (r["loopback"], not r["ip"]))
         elif capture.is_admin():
-            self._engine, self._engine_text = "raw", tr("socket raw di Windows, solo IPv4")
+            self._engine, self._engine_text = "raw", (tr("socket raw di Windows, solo IPv4") if sys.platform == "win32" else tr("socket raw, solo IPv4"))
             for ip, human in names.items():
                 if not ip.startswith("127."):
                     rows.append({"label": f"{human} · {ip}", "id": ip, "ip": ip, "kind": "raw", "detail": "",
@@ -260,7 +263,7 @@ class CaptureBackend(QObject):
             return
         iface = self._interfaces[index]
         try:
-            source = (capture.NpcapSource(iface["id"]) if iface["kind"] == "npcap"
+            source = (capture.open_source(iface["id"]) if iface["kind"] == "npcap"
                       else capture.RawSource(iface["id"]))
         except capture.CaptureError as exc:
             self._error = str(exc)
@@ -272,10 +275,14 @@ class CaptureBackend(QObject):
         generation = self._generation
         self._stop = threading.Event()
         stop = self._stop
-        linktype = source.linktype
         self._running, self._error, self._source = True, "", iface["label"]
+        # 7.33, Linux: la cattura parte quando il sistema ha avuto la password
+        self._waiting = source.linktype is None
+        if self._waiting:
+            source.on_ready = lambda: self._queue.append(("ready", generation))
 
         def on_packet(ts, data, length):
+            linktype = source.linktype
             self._queue.append(("packet", generation, ts, data, length, linktype, dissect.dissect(data, linktype)))
 
         def work():
@@ -328,6 +335,9 @@ class CaptureBackend(QObject):
                     new = []
                 self._filtered(*item[2:])
                 loaded = True
+            elif item[0] == "ready":
+                self._waiting = False
+                loaded = True
             elif item[0] == "end":
                 end = item[2]
             else:
@@ -336,7 +346,7 @@ class CaptureBackend(QObject):
         if new:
             self._add(new)
         if end is not None:
-            self._running = False
+            self._running = self._waiting = False
             if end:
                 self._error = end
         if new or end is not None or loaded:

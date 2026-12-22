@@ -1,5 +1,6 @@
 """Configurazione comune ai test: la cartella del progetto va nel path, cosi'
 `from core import decoding` funziona lanciando pytest da qualunque cartella."""
+import gc
 import os
 import sys
 import tempfile
@@ -25,6 +26,28 @@ def _lingua_di_partenza():
     yield
     if i18n.language() != i18n.DEFAULT:
         i18n.set_language(i18n.DEFAULT)
+
+
+@pytest.fixture(autouse=True)
+def _mai_da_amministratore(monkeypatch):
+    """Nessuna prova chiede la password o cambia la scheda di rete vera (7.33): lanciata da root, una
+    prova del simulatore aggiungeva davvero un indirizzo. Chi prova quel codice lo sostituisce."""
+    from core import permessi
+    monkeypatch.setattr(permessi, "prefix", lambda: None)
+
+
+# Gli oggetti Qt delle prove finite si liberano solo qui, nel thread principale: il garbage collector
+# automatico parte nel thread che crea piu' oggetti, che spesso e' quello del simulatore BACnet, e una
+# finestra distrutta da li' fa cadere Python (Aborted o Segmentation fault, 7.33: un gruppo su
+# quattro lanciando la suite in parallelo).
+gc.disable()
+
+
+@pytest.fixture(autouse=True)
+def _pulizia_nel_thread_principale():
+    yield
+    if gc.get_count()[0] > 100_000:
+        gc.collect()
 
 
 def pytest_report_header(config):

@@ -389,6 +389,14 @@ Item {
         id: distechDialog
         onAccessReady: function(instance) { root.openGfx(instance) }
     }
+    // 7.32: vecchio accesso salvato in forma leggibile: si propone di toglierlo (una volta per sessione)
+    DistechLegacyDialog { id: distechLegacyDialog }
+    Connections {
+        target: bacnet
+        function onDistechLegacyChanged() { if (bacnet.distechLegacy && !distechLegacyDialog.opened) distechLegacyDialog.open() }
+        function onDistechLegacyRemoved(ok, message) { if (root.toast) root.toast.show(message, ok ? "success" : "danger") }
+    }
+    Component.onCompleted: if (bacnet.distechLegacy) distechLegacyDialog.open()
 
     // --- opzioni del Who-Is
     OriginPopup {

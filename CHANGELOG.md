@@ -1,5 +1,23 @@
 # Novità / Release notes
 
+## 7.33.0-beta1
+
+- Nuovo comando `omni` (anche `omni-scanner`) per PowerShell e bash: `scan`, `modbus read/write`, `bacnet whois/objects/read/write`, `sim bacnet`, `sim modbus` e `capture`. Uscita in tabella, JSON o CSV, codici di uscita fissi, scritture con conferma o `--yes`. Su Windows `omni.exe` è nell'installer e nel portatile, con l'opzione per aggiungerlo al PATH.
+- **Linux, in beta**: l'app completa e il comando `omni` in un pacchetto .deb (Ubuntu 22.04, Debian 12 e successivi) e in una AppImage per le altre distribuzioni.
+  - Cattura dei pacchetti e indirizzi IP del simulatore chiedono la password di amministratore solo in quel momento: l'app non si avvia con `sudo`.
+  - L'AppImage si aggiorna da sola; con il .deb l'app apre la pagina della versione nuova.
+  - Se manca il permesso sulla porta seriale, l'app ti dice a quale gruppo aggiungere il tuo utente.
+  - Restano solo su Windows EC-gfxProgram e l'accesso Distech ricordato.
+- `omni capture --out -` manda la cattura a un altro programma.
+- Immagine Docker con la riga di comando e i simulatori, e `compose.yaml` per un laboratorio di prova.
+- L'accesso Distech non si salva più fuori da Windows: senza la protezione di Windows la password resterebbe leggibile. Se una versione precedente aveva lasciato un accesso in forma leggibile, l'app lo dice e ti chiede se toglierlo.
+- `omni modbus write` rifiuta i valori fuori dall'intervallo del tipo (per esempio -1 come uint16) prima di collegarsi. Le opzioni non si abbreviano: `--yes` va scritto intero.
+- Il JSON è sempre standard: un valore NaN o infinito diventa `"value": null` con `"status"` `NaN`, `+Inf` o `-Inf`; le letture Modbus hanno sempre `status` (`ok` per i valori normali).
+- Nel laboratorio Docker il simulatore Modbus si raggiunge solo dal tuo PC (`127.0.0.1:5020`); BACnet è un profilo a parte con l'interfaccia scritta da te in `OMNI_BACNET_INTERFACE`.
+- Su Windows, disinstallando, la cartella di `omni` si toglie dal PATH solo se l'aveva aggiunta l'installer.
+
+**English** · New `omni` command for PowerShell and bash (`scan`, `modbus`, `bacnet`, `sim`, `capture`) with table, JSON or CSV output, fixed exit codes and confirmed writes; `omni.exe` ships with the Windows installer and portable package. **Linux beta**: the full app and the `omni` command as a .deb package (Ubuntu 22.04, Debian 12 and later) and an AppImage for other distributions. Packet capture and simulator IP addresses ask for the administrator password only when needed, the AppImage updates itself, and serial port messages name the group to join; EC-gfxProgram and remembered Distech access stay Windows only. `omni capture --out -` pipes the capture to another program. A Docker image bundles the command line and simulators. Distech access is no longer stored outside Windows, and readable access left by earlier versions can be removed on request. `omni modbus write` rejects values outside the type range before connecting, and options cannot be abbreviated. JSON output is always standard: NaN and infinities become `"value": null` with `"status"` `NaN`, `+Inf` or `-Inf`; Modbus readings always carry `status`. The Docker lab publishes Modbus on `127.0.0.1:5020` only; BACnet is an optional profile configured with `OMNI_BACNET_INTERFACE`. Uninstalling on Windows removes `omni` from the PATH only if Setup added it.
+
 ## 7.32.1
 
 - **BACnet MS/TP dalla seriale**: con un adattatore vero il PC perdeva spesso il token, e la ricerca poteva non trovare i dispositivi. Ora i frame si leggono appena arrivano e prima di rispondere il PC aspetta il tempo previsto dallo standard.

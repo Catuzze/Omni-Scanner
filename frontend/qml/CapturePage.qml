@@ -80,7 +80,8 @@ Item {
             Layout.fillWidth: true
             title: qsTr("Cattura pacchetti")
             subtitle: root.cap.source.length ? root.cap.source : qsTr("Il traffico della rete pacchetto per pacchetto")
-            Pill { anchors.verticalCenter: parent.verticalCenter; visible: root.cap.running; tone: "danger"; pulse: true; text: qsTr("In cattura") }
+            Pill { anchors.verticalCenter: parent.verticalCenter; visible: root.cap.running && !root.cap.waitingPermission; tone: "danger"; pulse: true; text: qsTr("In cattura") }
+            Pill { objectName: "captureWaiting"; anchors.verticalCenter: parent.verticalCenter; visible: root.cap.waitingPermission; tone: "info"; pulse: true; text: qsTr("In attesa della password di amministratore…") }
             Pill { anchors.verticalCenter: parent.verticalCenter; visible: root.cap.loading; tone: "info"; pulse: true; text: qsTr("Apertura del file…") }
             Pill {
                 anchors.verticalCenter: parent.verticalCenter
@@ -156,16 +157,18 @@ Item {
                     Icon { name: ""; size: 22; color: root.c.warning }
                     Text {
                         Layout.fillWidth: true
-                        text: qsTr("Per catturare serve Npcap, il driver gratuito per la cattura dei pacchetti, oppure avvia %1 come amministratore. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
+                        text: backend.platform.isLinux
+                              ? qsTr("Per catturare serve la libreria libpcap: installala con il gestore dei pacchetti (su Debian e Ubuntu è libpcap0.8). Intanto si aprono i file PCAP e PCAPNG.")
+                              : qsTr("Per catturare serve Npcap, il driver gratuito per la cattura dei pacchetti, oppure avvia %1 come amministratore. Intanto si aprono i file PCAP e PCAPNG.").arg(theme.edition.name)
                         color: root.c.text
                         wrapMode: Text.WordWrap
                         font.pixelSize: 12
                     }
-                    AppButton { compact: true; variant: "secondary"; iconName: ""; text: qsTr("Scarica Npcap"); onClicked: Qt.openUrlExternally(root.cap.npcapUrl) }
+                    AppButton { compact: true; variant: "secondary"; visible: !backend.platform.isLinux; iconName: ""; text: qsTr("Scarica Npcap"); onClicked: Qt.openUrlExternally(root.cap.npcapUrl) }
                     AppButton { compact: true; variant: "ghost"; iconName: ""; text: qsTr("Controlla di nuovo"); onClicked: root.cap.refreshInterfaces() }
                     AppButton {
                         compact: true; variant: "secondary"; iconName: ""
-                        visible: !root.cap.isAdmin
+                        visible: !root.cap.isAdmin && !backend.platform.isLinux
                         text: qsTr("Riavvia come amministratore")
                         // revisione 7.18.4: prima la domanda sul lavoro non salvato, poi l'avvio della
                         // seconda istanza (prima partiva subito e con Annulla restavano due app)

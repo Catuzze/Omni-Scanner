@@ -24,6 +24,10 @@ completi delle licenze sono qui sotto, nello stesso ordine.
 11. Nomi delle proprietà proprietarie dei produttori BACnet - dalla tabella
     VendorPropertyMapping.csv di Yet Another BACnet Explorer 2.2.1 -
     Copyright (c) 2014 Yabe project - MIT
+12. Solo nei pacchetti per Linux: libpcap (cattura dei pacchetti) - The
+    Tcpdump Group - BSD a 3 clausole, e le librerie di sistema di Ubuntu che
+    servono a Qt (libxcb, libxkbcommon, GLib, D-Bus e altre), ognuna con la
+    sua licenza
 
 
 ==============================================================================
@@ -1735,3 +1739,36 @@ THE SOFTWARE.
 I nomi dei produttori citati nella tabella sono marchi dei rispettivi
 titolari. L'elenco può essere incompleto: una proprietà senza nome resta
 "proprietaria" con il suo numero.
+
+
+==============================================================================
+12. Librerie incluse nei pacchetti per Linux
+==============================================================================
+
+I pacchetti per Linux (AppImage e .deb) contengono libpcap e le librerie di
+Ubuntu 22.04 che servono a Qt. L'elenco e le licenze complete sono nella
+cartella _internal/licenze-linux del pacchetto, un file per ogni libreria,
+come li distribuisce Ubuntu. Sono librerie separate, che si possono sostituire
+con una versione compatibile; i sorgenti sono su https://packages.ubuntu.com
+e https://launchpad.net/ubuntu. La AppImage si avvia con il runtime di
+https://github.com/AppImage/type2-runtime (MIT).
+
+libpcap:
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in
+     the documentation and/or other materials provided with the
+     distribution.
+  3. The names of the authors may not be used to endorse or promote
+     products derived from this software without specific prior
+     written permission.
+
+THIS SOFTWARE IS PROVIDED ``AS IS'' AND WITHOUT ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.

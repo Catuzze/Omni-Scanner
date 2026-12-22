@@ -25,6 +25,7 @@ ApplicationWindow {
     color: theme.c.bg
     font.family: theme.sans
     font.pixelSize: 13
+    LinuxPalette { target: dw }
     // la pagina e' larga quanto nella finestra principale a 1180 px con Personalizza aperto
     // (barra laterale di 300 px): la misura piu' stretta per cui sono gia' impaginate tutte
     readonly property int baseMinimumWidth: 880

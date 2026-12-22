@@ -1,0 +1,105 @@
+name: Pacchetti Linux
+# AppImage e .deb, provati su piu' distribuzioni. Lo chiamano linux.yml (nelle PR) e windows.yml
+# (fuori dalle PR: la release ha i file di tutti e due i sistemi). Da solo non pubblica niente.
+on:
+  workflow_call:
+    inputs:
+      manuals:
+        description: "Include i manuali PDF (artefatto Manuals dello stesso workflow)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  costruisci:
+    # 22.04 e non piu' recente: i pacchetti girano da questa glibc (2.35) in su
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        if: inputs.manuals
+        with:
+          name: Manuals
+          path: build/manuali
+      - name: Librerie di Qt da mettere nel pacchetto
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends file desktop-file-utils appstream \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 \
+            libxcb-xinerama0 libxkbcommon-x11-0 libwayland-cursor0 libwayland-egl1 libpcap0.8 libegl1 libgl1 libfontconfig1
+      - run: tools/linux.sh
+        env:
+          PYTHON: python
+      - name: Menu e scheda dell'applicazione
+        run: |
+          desktop-file-validate build/linux/deb/usr/share/applications/*.desktop
+          appstreamcli validate --no-net build/linux/deb/usr/share/metainfo/*.xml || true
+      - name: I manuali sono nel pacchetto
+        if: inputs.manuals
+        run: |
+          test -s build/linux/deb/opt/omni-scanner/_internal/manuals/Omni-Scanner-IT.pdf
+          test -s build/linux/deb/opt/omni-scanner/_internal/manuals/Omni-Scanner-EN.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+  prova:
+    needs: costruisci
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sistema: 'ubuntu:22.04', pacchetto: deb }
+          - { sistema: 'ubuntu:24.04', pacchetto: deb }
+          - { sistema: 'debian:12', pacchetto: deb }
+          - { sistema: 'debian:13', pacchetto: deb }
+          - { sistema: 'fedora:42', pacchetto: AppImage }
+          # le librerie piu' recenti. openSUSE Leap 15.6 e' stata provata qui il 21/12/2026: i suoi
+          # server dei pacchetti spesso non rispondono a GitHub e fermerebbero anche una pubblicazione
+          - { sistema: 'archlinux:latest', pacchetto: AppImage }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Linux
+          path: dist
+      - name: Installa e avvia su ${{ matrix.sistema }}
+        env:
+          SISTEMA: ${{ matrix.sistema }}
+          PACCHETTO: ${{ matrix.pacchetto }}
+        run: |
+          mkdir -p schermate
+          # dalla cartella montata si legge soltanto; l'app gira da utente normale
+          docker run --rm -e PACCHETTO -v "$PWD:/w:ro" -v "$PWD/schermate:/s" "$SISTEMA" bash -euc '
+            if command -v apt-get > /dev/null; then
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq --no-install-recommends /w/dist/*.deb xvfb x11-utils imagemagick > /tmp/apt.log 2>&1 || { tail -n 30 /tmp/apt.log; exit 1; }
+              file=installato
+            else
+              if command -v dnf > /dev/null; then
+                dnf -y -q install xorg-x11-server-Xvfb xwininfo ImageMagick mesa-libGL mesa-libEGL mesa-libgbm libX11-xcb fontconfig freetype iproute iputils shadow-utils util-linux > /tmp/dnf.log 2>&1 || { tail -n 30 /tmp/dnf.log; exit 1; }
+              else
+                pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xwininfo imagemagick mesa libglvnd libx11 fontconfig freetype2 expat iproute2 iputils > /tmp/pac.log 2>&1 || { tail -n 30 /tmp/pac.log; exit 1; }
+              fi
+              cp /w/dist/*.AppImage /tmp/; chmod 755 /tmp/*.AppImage
+              file=$(ls /tmp/*.AppImage)
+            fi
+            useradd -m tecnico
+            chmod 777 /s
+            su tecnico -c "cd && /w/tools/test-linux.sh $file /s/finestra.png"
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Schermata ${{ strategy.job-index }}
+          path: schermate

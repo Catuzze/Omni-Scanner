@@ -21,7 +21,7 @@ from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
 from core import bacnet as bn
 from core import bacnet_sim as sim_points
 from core.documenti import save_json
-from core import ip_alias
+from core import ip_alias, piattaforma
 from core.bacnet_plant import BEHAVIOUR
 from core.bacnet_sim import (
     COV_LOAD_MODES, COV_LOAD_POINTS, COV_LOAD_PROFILE, COV_LOAD_RATE, CUSTOM_PROFILE, DEVICE_FAULTS, OBJECT_FAULTS,
@@ -593,6 +593,13 @@ class SimulatorMixin:
             return
         indexes = self._sim_rows_of(row)
         missing = self._sim_missing(indexes)
+        if missing and not piattaforma.supports("ip_alias"):
+            # senza un modo di chiedere il permesso la voce non parte e dice come fare
+            errors = {ip: tr("{0} non è un indirizzo di questo PC: qui l'app non lo può aggiungere alla scheda. "
+                             "Aggiungilo tu (per esempio con «ip addr add») oppure scegli un indirizzo del PC").format(ip)
+                      for ip in missing}
+            self._sim_ips_done(row, indexes, [], errors)
+            return
         adapters = self._adapters()
         items, errors = [], {}
         for ip, rows in missing.items():
@@ -603,7 +610,7 @@ class SimulatorMixin:
                                 "rete dell'impianto").format(ip)
             else:
                 items.append((ip, prefix or adapter["prefix"], adapter["index"], adapter["name"]))
-        self._sim_busy = tr("Controllo di {0} e aggiunta alla scheda di rete: confermare la richiesta di Windows…").format(
+        self._sim_busy = tr("Controllo di {0} e aggiunta alla scheda di rete: conferma la richiesta del sistema…").format(
             _ips_text([ip for ip, *_ in items])) if items else ""
         self.simChanged.emit()
         if not items:
@@ -630,7 +637,7 @@ class SimulatorMixin:
             except ip_alias.IpAliasError as exc:
                 results = {ip: (False, str(exc)) for ip, *_ in free}
             for ip, prefix, index, name in free:
-                ok, message = results.get(ip, (False, tr("Windows non ha dato l'esito")))
+                ok, message = results.get(ip, (False, tr("il sistema non ha dato l'esito")))
                 if ok:
                     added.append((ip, prefix, name))
                 else:
@@ -694,7 +701,7 @@ class SimulatorMixin:
         for i, entry in enumerate(self._sim_devices):
             if entry["kind"] != "routed" and entry["interface"].split("/")[0] in ips:
                 self._sim_stop(i, wait=True)
-        self._sim_busy = tr("Rimozione di {0} dalla scheda di rete: confermare la richiesta di Windows…").format(_ips_text(ips))
+        self._sim_busy = tr("Rimozione di {0} dalla scheda di rete: conferma la richiesta del sistema…").format(_ips_text(ips))
         self._sim_changed()
         self._thread(self._sim_remove_worker, ips)
 

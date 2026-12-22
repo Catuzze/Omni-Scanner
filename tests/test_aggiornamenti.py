@@ -343,6 +343,7 @@ def test_app_avvisa_della_versione_nuova(app_backend, github):
 
 def test_app_aggiorna_e_si_riavvia(app_backend, github, monkeypatch):
     monkeypatch.setattr(updates, "can_self_update", lambda: True)
+    monkeypatch.setattr(updates, "auto_update_supported", lambda: True)  # 7.32: come su Windows
     github.publish("v99.0")
     checked(app_backend)
     app_backend.installUpdate()
@@ -357,6 +358,7 @@ def test_app_aggiorna_e_si_riavvia(app_backend, github, monkeypatch):
 
 def test_app_non_installa_un_download_manomesso(app_backend, github, monkeypatch):
     monkeypatch.setattr(updates, "can_self_update", lambda: True)
+    monkeypatch.setattr(updates, "auto_update_supported", lambda: True)  # 7.32: come su Windows
     github.publish("v99.0")
     checked(app_backend)
     github.routes[f"/dl/{EXE}-99.0-Setup.exe"] = (200, INSTALLER[:-1] + b"X")
