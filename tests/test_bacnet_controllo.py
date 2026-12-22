@@ -93,6 +93,14 @@ def test_file_di_scritture_con_errori():
     assert "serve la priorità" in errors[3] and len(items) == 1
 
 
+def test_file_di_scritture_colonne_in_piu():
+    """Con la virgola come separatore 21,5 diventava 21 con priorita' 5, e l'8 spariva."""
+    items, errors = bc.parse_writes("1001,AV 3,present-value,21,5,8\n")
+    assert items == [] and "più di 5 colonne" in errors[0]
+    items, errors = bc.parse_writes("1001;AV 3;present-value;21,5;8;;\n")          # colonne vuote di Excel
+    assert errors == [] and (items[0]["value"], items[0]["priority"]) == ("21,5", 8)
+
+
 # ------------------------------------------------------------------ interfaccia
 def wait_for(condition, timeout=15.0):
     from PySide6.QtCore import QCoreApplication
@@ -180,3 +188,14 @@ def test_interfaccia_scritture_da_file(demo, tmp_path):
     assert [b.writeRows.get(i)["state"] for i in range(3)] == ["ok", "ok", "error"]
     b.clearWrites()
     assert b.writeRows.count == 0 and b.writeInfo["count"] == 0
+
+
+def test_scritture_da_un_csv_ansi_di_excel(demo, tmp_path):
+    from PySide6.QtCore import QUrl
+    _backend, b = demo
+    path = tmp_path / "ansi.csv"
+    path.write_bytes("1001;AV 1;description;Unità è;\n".encode("cp1252"))
+    b.loadWrites(QUrl.fromLocalFile(str(path)))
+    assert wait_for(lambda: b.writeInfo["count"] == 1)
+    assert b.writeRows.get(0)["label"].endswith("= Unità è")
+    b.clearWrites()

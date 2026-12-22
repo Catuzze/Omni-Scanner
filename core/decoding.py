@@ -417,7 +417,7 @@ def parse_slaves(text, minimum=1, maximum=247):
         if a > b:
             a, b = b, a
         if a < minimum or b > maximum:
-            raise ValueError(f"ID ammessi {minimum}–{maximum} (\"{token}\")")
+            raise ValueError(tr("ID ammessi {0}–{1} (\"{2}\")").format(minimum, maximum, token))
         slaves.extend(range(a, b + 1))
     return sorted(set(slaves))
 

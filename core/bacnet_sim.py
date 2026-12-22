@@ -36,6 +36,7 @@ from bacpypes3.apdu import (
     AtomicReadFileACK, AtomicWriteFileACK, CreateObjectACK, CreateObjectError,
     DeviceCommunicationControlRequest, GetAlarmSummaryACK, GetEventInformationACK, IAmRequest, IHaveRequest,
     ReadRangeACK, ReinitializeDeviceRequest, SimpleAckPDU, WhoHasRequest, WhoIsRequest,
+    WritePropertyMultipleError,
 )
 from bacpypes3.app import Application
 from bacpypes3 import basetypes as bt
@@ -268,8 +269,7 @@ class _CovNotify:
 
     async def write_property(self, attr, value, index=None, priority=None):
         attr = bt.PropertyIdentifier(attr).attr
-        tracked = [name for name in (attr, "statusFlags") if self._property_monitors.get(name)
-                   and not (name == "presentValue" and "priorityArray" in self._required)]   # avvisa gia' Commandable
+        tracked = [name for name in (attr, "statusFlags") if self._property_monitors.get(name)]
         before = {name: getattr(self, name) for name in tracked}
         await super().write_property(attr, value, index, priority)
         for name in tracked:
@@ -1180,7 +1180,11 @@ class SimApplication(Application):
 
     async def do_WritePropertyMultipleRequest(self, apdu):
         self._writes_allowed()
-        await super().do_WritePropertyMultipleRequest(apdu)
+        try:
+            await super().do_WritePropertyMultipleRequest(apdu)
+        except WritePropertyMultipleError as exc:      # BACpypes3 0.0.110 lo solleva ma non lo spedisce
+            await self.response(WritePropertyMultipleError(
+                errorType=exc.errorType, firstFailedWriteAttempt=exc.firstFailedWriteAttempt, context=apdu))
 
     async def do_SubscribeCOVRequest(self, apdu):
         if "nocov" in self._faults:

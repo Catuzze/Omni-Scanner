@@ -213,14 +213,6 @@ class CsvReplay(Signal):
     _cache_lock = threading.Lock()
 
     @classmethod
-    def clear_cache(cls):
-        """Svuota la cache dei CSV letti. Non serve all'uso normale: c'e' per
-        i test e per chi volesse liberare memoria a mano."""
-
-        with cls._cache_lock:
-            cls._cache.clear()
-
-    @classmethod
     def _cache_key(cls, path, column, time_column, dt):
 
         try:

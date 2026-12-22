@@ -247,8 +247,8 @@ def test_socket_raw_senza_amministratore_dice_cosa_fare():
 # ------------------------------------------------------------------ view-model
 @pytest.fixture
 def qt_app():
-    from PySide6.QtCore import QCoreApplication
-    return QCoreApplication.instance() or QCoreApplication([])
+    from PySide6.QtGui import QGuiApplication      # non QCoreApplication: le prove con la finestra dopo cadrebbero
+    return QGuiApplication.instance() or QGuiApplication([])
 
 
 def _feed(cap, frames, start=1000.0):
@@ -362,5 +362,35 @@ def test_filtro_su_molti_pacchetti_in_un_thread(qt_app, monkeypatch):
         assert cap.packets.count == 1 and cap.packets.get(0)["key"] == "bacnet"
         cap.setFilter("")
         assert cap.packets.count == 3
+    finally:
+        cap.shutdown()
+
+
+def test_un_file_malformato_non_blocca_la_pagina(qt_app, tmp_path, monkeypatch):
+    from PySide6.QtCore import QUrl
+    from frontend.capture_backend import CaptureBackend
+
+    def block(kind, body):
+        size = 12 + len(body)
+        return struct.pack("<II", kind, size) + body + struct.pack("<I", size)
+
+    # l'opzione della risoluzione del tempo dichiara un byte che non c'e'
+    path = tmp_path / "rovinato.pcapng"
+    path.write_bytes(block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
+                     + block(1, struct.pack("<HHI", 1, 0, 65535) + struct.pack("<HH", 9, 1)))
+    assert capture.read_capture(str(path), 10) == ([], False)
+
+    def broken(*_):
+        raise IndexError("rotto")
+
+    monkeypatch.setattr(capture, "read_capture", broken)
+    cap = CaptureBackend()
+    try:
+        cap.openFile(QUrl.fromLocalFile(str(path)))
+        deadline = time.monotonic() + 5
+        while cap.loading and time.monotonic() < deadline:
+            time.sleep(0.02)
+            cap._flush()
+        assert not cap.loading and "IndexError" in cap.error
     finally:
         cap.shutdown()

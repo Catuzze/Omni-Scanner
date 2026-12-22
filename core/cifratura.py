@@ -54,7 +54,7 @@ def call(name, data, entropy):
     ui_forbidden = 0x01
     if not function(ctypes.byref(source), None, ctypes.byref(salt), None, None, ui_forbidden,
                     ctypes.byref(result)):
-        raise OSError(ctypes.get_last_error(), f"{name} non riuscita")
+        raise OSError(ctypes.get_last_error(), tr("{0} non riuscita").format(name))
     try:
         return ctypes.string_at(result.pbData, result.cbData)
     finally:

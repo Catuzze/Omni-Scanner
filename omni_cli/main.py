@@ -92,7 +92,8 @@ def main(argv=None):
     i18n.set_language(_language_from(argv))
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(errors="replace")
+            # verso un file o un altro programma sempre UTF-8 (su Windows sarebbe cp1252)
+            stream.reconfigure(encoding=None if stream.isatty() else "utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
     parser = build_parser()

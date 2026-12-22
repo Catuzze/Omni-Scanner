@@ -553,7 +553,7 @@ def _read_pcapng(raw, limit):
                 code, olen = struct.unpack(order + "HH", body[opt:opt + 4])
                 if code == 0:
                     break
-                if code == 9 and olen >= 1:                 # risoluzione del tempo
+                if code == 9 and olen >= 1 and opt + 4 < len(body):               # risoluzione del tempo
                     value = body[opt + 4]
                     unit = 2.0 ** -(value & 0x7F) if value & 0x80 else 10.0 ** -value
                 opt += 4 + olen + (-olen % 4)

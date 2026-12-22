@@ -7,6 +7,7 @@ Dall'altra parte c'e' una finta linea Modbus TCP su 127.0.0.1 (byte veri su
 un socket, come un gateway con piu' slave dietro): si vede quali domande
 arrivano davvero e si puo' spegnere o riaccendere uno slave durante il test.
 """
+from datetime import datetime
 import csv
 import json
 import logging
@@ -452,8 +453,9 @@ def test_csv_con_nome_tipo_e_valore(backend, line, tmp_path):
     assert wait_for(lambda: (tmp_path / "campioni.csv").exists())     # 7.18.4: si scrive nel lavoro
     with open(tmp_path / "campioni.csv", encoding="utf-8-sig", newline="") as stream:
         table = list(csv.reader(stream, delimiter=";"))
-    assert table[0] == ["Ora", "Slave", "Nome", "Tabella", "Indirizzo", "Tipo", "Grezzo", "Valore", "Unità"]
+    assert table[0] == ["Data e ora", "Slave", "Nome", "Tabella", "Indirizzo", "Tipo", "Grezzo", "Valore", "Unità"]
     first = {row[2]: row for row in table[1:]}
+    datetime.strptime(first["Tensione"][0], "%Y-%m-%d %H:%M:%S")       # con la data: si registra anche oltre mezzanotte
     assert first["Tensione"][1:] == ["1", "Tensione", "Holding Registers", "HR 0", "FLOAT32 · ABCD",
                                      " ".join(f"0x{v:04X}" for v in float32_to_registers(230.5, "ABCD")),
                                      "230,5", "V"]

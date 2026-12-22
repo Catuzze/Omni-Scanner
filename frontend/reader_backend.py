@@ -161,10 +161,6 @@ class ReaderMixin:
         rows = (self._registers.get(i) for i in range(start, start + count))
         return [{"address": prefix + row["address"], "hex": row["hex"][2:]} for row in rows]
 
-    @Property(str, notify=interpretationChanged)
-    def selectedInfo(self):
-        return self._selected_info
-
     @Property(int, notify=interpretationChanged)
     def selectedRow(self):
         return self._selected_row
@@ -583,7 +579,7 @@ class ReaderMixin:
         spec, values = self._last_spec, self._last_values
         f = self._reader_fields
         kind, order = f["kind"], f["order"]
-        self._interp_value, self._interp_info, self._order_preview, self._selected_info = "—", "", [], ""
+        self._interp_value, self._interp_info, self._order_preview = "—", "", []
         if spec is None or not values:
             self._interp_info = tr("Nessuna lettura.")
         elif spec["regtype"] in dec.BIT_TYPES:
@@ -908,18 +904,6 @@ class ReaderMixin:
             if a.is_finite() and b.is_finite():
                 delta = f"{b-a:+}"
         return dict(error="", rows=rows, before=before, after=after, delta=delta)
-
-    @Slot(str, "QVariantList", result=str)
-    def previewWrite(self, text, meta):
-        """Anteprima dei registri che verrebbero scritti (per il dialogo)."""
-        kind, regtype = meta[0], meta[1]
-        try:
-            values = dec.encode_for_write(kind, text, self._reader_fields["order"], regtype)
-        except Exception as exc:
-            return str(exc)
-        if regtype == "Coils":
-            return "Coil → " + ("ON" if values[0] else "OFF")
-        return "  ".join(f"0x{v:04X}" for v in values)
 
     @Slot(bool, result=str)
     def tableAsText(self, header=True):

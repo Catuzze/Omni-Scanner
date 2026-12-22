@@ -3,6 +3,7 @@ import struct
 import threading
 import time
 from collections import deque
+from contextlib import contextmanager
 
 from pymodbus.client import ModbusTcpClient
 from pymodbus.client import ModbusSerialClient
@@ -580,8 +581,8 @@ class ModbusEngine:
         else:
             reason = tr("interrotta dalla rete o dal dispositivo")
 
-        self.link_error = f"connessione persa ({reason})"
-        return ModbusError("connection", f"connessione persa ({reason})")
+        self.link_error = tr("connessione persa ({0})").format(reason)
+        return ModbusError("connection", self.link_error)
 
     def _classify_exception(self, exc):
 
@@ -606,7 +607,7 @@ class ModbusEngine:
             retries = getattr(getattr(self.client, "transaction", None), "retries", 0) or 0
             if timeout and retries:
                 return ModbusError("timeout", tr("il dispositivo non ha risposto ({0} tentativi da {1:g} s)").format(retries + 1, timeout))
-            within = f" entro {timeout:g} s" if timeout else ""
+            within = tr(" entro {0:g} s").format(timeout) if timeout else ""
             return ModbusError("timeout", tr("il dispositivo non ha risposto{0}").format(within))
 
         if isinstance(exc, ModbusIOException):
@@ -749,52 +750,60 @@ class ModbusEngine:
         """Come read_table ma con una sola domanda: pymodbus ne farebbe 4 prima
         di arrendersi. Per il Monitor, che rilegge comunque a ogni ciclo: uno
         slave spento costa un timeout per ciclo invece di quattro."""
-        transaction = getattr(self.client, "transaction", None)
-        saved_retries = getattr(transaction, "retries", None)
-        if saved_retries is not None:
-            transaction.retries = 0
-        try:
+        with self._one_attempt():
             return self.read_table(regtype, slave, address, count)
-        finally:
-            if saved_retries is not None:
-                transaction.retries = saved_retries
 
     # ==========================================================
     # HOLDING REGISTERS
     # ==========================================================
 
+    @contextmanager
+    def _one_attempt(self):
+        """pymodbus ripete 3 volte una richiesta senza risposta: qui dentro una volta sola."""
+        transaction = getattr(self.client, "transaction", None)
+        saved_retries = getattr(transaction, "retries", None)
+        if saved_retries is not None:
+            transaction.retries = 0
+        try:
+            yield
+        finally:
+            if saved_retries is not None:
+                transaction.retries = saved_retries
+
+    def _request(self, slave, method, finish, **params):
+        """Una richiesta al dispositivo: connessione, errori e statistiche uguali per tutte."""
+        if not self.connected:
+            raise ModbusError("connection", tr("non connesso"))
+        try:
+            rr = getattr(self.client, method)(device_id=slave, **params)
+            if rr.isError():
+                code = getattr(rr, "exception_code", None)
+                self._record_result(slave, False, category="modbus", code=code)
+                raise ModbusError("modbus", _describe_error_response(rr), code=code)
+            return finish(rr)
+        except ModbusError:
+            raise
+        except Exception as exc:
+            error = self._classify_exception(exc)
+            self._record_result(slave, False, category=error.category)
+            raise error
+
+    def _write(self, slave, method, **params):
+        """Una scrittura parte una volta sola: il dispositivo puo' averla eseguita anche se la
+        risposta si perde, e un comando a impulso ripetuto scatterebbe piu' volte."""
+        def done(_rr):
+            self._record_result(slave, True)
+            return True
+
+        with self._one_attempt():
+            return self._request(slave, method, done, **params)
+
     @_synchronized
     def read_holding(self, slave, address, count):
         self._validate_request(slave, address, count, 125)
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
-        try:
-
-            rr = self.client.read_holding_registers(
-                address=address,
-                count=count,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            return self._complete_response(slave, rr.registers, count, "registri")
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._request(slave, "read_holding_registers",
+                             lambda rr: self._complete_response(slave, rr.registers, count, tr("registri")),
+                             address=address, count=count)
 
     # ==========================================================
     # DEVICE IDENTIFICATION (FC43 / MEI 0x0E)
@@ -874,7 +883,7 @@ class ModbusEngine:
             else:
                 text = str(value).strip()
 
-            label = cls.DEVICE_ID_OBJECTS.get(object_id, f"Oggetto {object_id}")
+            label = cls.DEVICE_ID_OBJECTS.get(object_id, tr("Oggetto {0}").format(object_id))
             out[label] = text
 
         return out
@@ -886,35 +895,9 @@ class ModbusEngine:
     @_synchronized
     def read_input(self, slave, address, count):
         self._validate_request(slave, address, count, 125)
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
-        try:
-
-            rr = self.client.read_input_registers(
-                address=address,
-                count=count,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            return self._complete_response(slave, rr.registers, count, "registri")
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._request(slave, "read_input_registers",
+                             lambda rr: self._complete_response(slave, rr.registers, count, tr("registri")),
+                             address=address, count=count)
 
     # ==========================================================
     # WRITE SINGLE REGISTER
@@ -924,37 +907,7 @@ class ModbusEngine:
     def write_register(self, slave, address, value):
         self._validate_request(slave, address, 1, 1)
         self._validate_register_values([value])
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
-        try:
-
-            rr = self.client.write_register(
-                address=address,
-                value=value,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            self._record_result(slave, True)
-
-            return True
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._write(slave, "write_register", address=address, value=value)
 
     # ==========================================================
     # WRITE SINGLE COIL
@@ -964,37 +917,7 @@ class ModbusEngine:
     def write_coil(self, slave, address, value):
         self._validate_request(slave, address, 1, 1)
         self._validate_coil_values([value])
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
-        try:
-
-            rr = self.client.write_coil(
-                address=address,
-                value=value,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            self._record_result(slave, True)
-
-            return True
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._write(slave, "write_coil", address=address, value=value)
 
     # ==========================================================
     # WRITE MULTIPLE REGISTERS (FC16)
@@ -1005,41 +928,10 @@ class ModbusEngine:
         """Scrive più registri consecutivi in un'unica transazione (FC16).
         Serve per i valori tipizzati a 32/64 bit e le stringhe ASCII, che
         occupano 2 o più registri e vanno scritti atomicamente."""
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
         values = list(values)
         self._validate_request(slave, address, len(values), 123)
         self._validate_register_values(values)
-
-        try:
-
-            rr = self.client.write_registers(
-                address=address,
-                values=values,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            self._record_result(slave, True)
-
-            return True
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._write(slave, "write_registers", address=address, values=values)
 
     # ==========================================================
     # WRITE MULTIPLE COILS (FC15)
@@ -1048,42 +940,10 @@ class ModbusEngine:
     @_synchronized
     def write_coils(self, slave, address, values):
         """Scrive più coil consecutive in un'unica transazione (FC15)."""
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
         values = list(values)
         self._validate_request(slave, address, len(values), 1968)
         self._validate_coil_values(values)
-        values = [bool(v) for v in values]
-
-        try:
-
-            rr = self.client.write_coils(
-                address=address,
-                values=values,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            self._record_result(slave, True)
-
-            return True
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._write(slave, "write_coils", address=address, values=[bool(v) for v in values])
 
     # ==========================================================
     # READ COILS
@@ -1092,35 +952,9 @@ class ModbusEngine:
     @_synchronized
     def read_coils(self, slave, address, count):
         self._validate_request(slave, address, count, 2000)
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
-        try:
-
-            rr = self.client.read_coils(
-                address=address,
-                count=count,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            return self._complete_response(slave, rr.bits, count, "bit")
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._request(slave, "read_coils",
+                             lambda rr: self._complete_response(slave, rr.bits, count, "bit"),
+                             address=address, count=count)
 
     # ==========================================================
     # READ DISCRETE INPUTS
@@ -1129,35 +963,9 @@ class ModbusEngine:
     @_synchronized
     def read_discrete_inputs(self, slave, address, count):
         self._validate_request(slave, address, count, 2000)
-
-        if not self.connected:
-            raise ModbusError("connection", tr("non connesso"))
-
-        try:
-
-            rr = self.client.read_discrete_inputs(
-                address=address,
-                count=count,
-                device_id=slave
-            )
-
-            if rr.isError():
-                self._record_result(slave, False, category="modbus", code=getattr(rr, "exception_code", None))
-                raise ModbusError("modbus", _describe_error_response(rr),
-                                  code=getattr(rr, "exception_code", None))
-
-            return self._complete_response(slave, rr.bits, count, "bit")
-
-        except ModbusError:
-
-            raise
-
-        except Exception as exc:
-
-            error = self._classify_exception(exc)
-            self._record_result(slave, False, category=error.category)
-
-            raise error
+        return self._request(slave, "read_discrete_inputs",
+                             lambda rr: self._complete_response(slave, rr.bits, count, "bit"),
+                             address=address, count=count)
 
     # ==========================================================
     # SCAN DEI REGISTRI (mappatura + dump)
@@ -1458,30 +1266,6 @@ def summarize_scan(results):
         blocks.append({"start": address, "end": address, "state": state, "count": 1})
 
     return blocks
-
-
-def format_scan_summary(blocks):
-    """Rende leggibile l'uscita di summarize_scan, per il log della GUI."""
-
-    labels = {
-        "ok": "leggibili",
-        "doubt": "dubbi (rispondono 0)",
-        "absent": "assenti",
-        "error": tr("nessuna risposta"),
-    }
-
-    lines = []
-
-    for block in blocks:
-
-        label = labels.get(block["state"], block["state"])
-
-        if block["start"] == block["end"]:
-            lines.append(f"{block['start']}: {label}")
-        else:
-            lines.append(f"{block['start']}-{block['end']} ({block['count']}): {label}")
-
-    return lines
 
 
 # ==================================================================
@@ -2621,7 +2405,6 @@ class ModbusServerEngine:
         # Riproduzione di un clone: fotogrammi registrati, riscritti in giro.
         self._replay_running = False
         self._replay_generation = 0
-        self._replay_frame = 0
 
         self._start_headless()
 
@@ -2866,7 +2649,6 @@ class ModbusServerEngine:
             return
         self._replay_running = True
         self._replay_generation += 1
-        self._replay_frame = 0
         generation = self._replay_generation
         threading.Thread(target=self._replay_loop, args=(generation, list(frames), max(0.05, float(interval_s))),
                          daemon=True).start()
@@ -2882,9 +2664,6 @@ class ModbusServerEngine:
     def is_replay_running(self):
         return self._replay_running
 
-    def replay_position(self):
-        return self._replay_frame
-
     def _replay_loop(self, generation, frames, interval_s):
         def current():
             return self._replay_running and generation == self._replay_generation
@@ -2892,8 +2671,7 @@ class ModbusServerEngine:
         index = 0
         while current():
             tick = time.monotonic()
-            self._replay_frame = index % len(frames)
-            for table, start, values in frames[self._replay_frame]:
+            for table, start, values in frames[index % len(frames)]:
                 if not current():
                     return
                 try:
@@ -3403,21 +3181,6 @@ class ModbusServerEngine:
 
     # vecchio nome, mantenuto per i chiamanti esistenti
     clear_random_simulation = clear_simulation
-
-    def get_simulation(self, address, table):
-        """Il Signal associato a un indirizzo, o None. La GUI lo usa per
-        mostrare signal.label() nella colonna Simulazione."""
-
-        with self._sim_lock:
-            record = self._sim_addresses.get((table, address))
-
-        return record["signal"] if record else None
-
-    def has_simulation_targets(self):
-        """True se almeno un indirizzo e' marcato per la simulazione."""
-
-        with self._sim_lock:
-            return bool(self._sim_addresses)
 
     def set_simulation_interval(self, seconds):
         # 50 ms di minimo (era 100): una sinusoide con periodo breve ha bisogno

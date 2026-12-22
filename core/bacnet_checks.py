@@ -168,10 +168,6 @@ def export_csv(path, found):
 # =====================================================================
 # scritture in serie da file
 # =====================================================================
-class WriteFileError(ValueError):
-    pass
-
-
 def _split(line):
     delimiter = ";" if line.count(";") >= line.count(",") else ","
     return [cell.strip() for cell in next(csv.reader([line], delimiter=delimiter))]
@@ -195,6 +191,8 @@ def parse_writes(text):
         cells += [""] * (5 - len(cells))
         device, obj, prop, value, priority = cells[:5]
         try:
+            if any(cells[5:]):                                 # "...,21,5,8": 21 con priorita' 5, e l'8 perso
+                raise ValueError(tr("più di 5 colonne (con la virgola decimale separa le colonne con il punto e virgola)"))
             if not device.isdigit() or not 0 <= int(device) <= 4194303:
                 raise ValueError(tr("dispositivo \"{0}\" non valido").format(device))
             try:

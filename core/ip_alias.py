@@ -88,12 +88,6 @@ def consecutive(first, count, prefix):
     return out
 
 
-def in_use(ip, timeout=0.8):
-    """Qualcuno risponde gia' a ip? Ping, poi la tabella ARP (un PC che blocca il ping
-    risponde comunque all'ARP)."""
-    return ip in in_use_many([ip], timeout)
-
-
 def in_use_many(ips, timeout=0.8):
     """Gli indirizzi a cui qualcuno risponde gia': i ping in parallelo (con 100 indirizzi
     liberi, uno dopo l'altro, si aspettava un minuto e mezzo), poi una sola lettura della

@@ -35,7 +35,8 @@ class Process:
     def __init__(self, *args):
         env = dict(os.environ, OMNI_LANG="it", PYTHONUNBUFFERED="1", QT_QPA_PLATFORM="offscreen")
         self.proc = subprocess.Popen([sys.executable, "-m", "omni_cli", *args], cwd=ROOT, env=env,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",
+                                     creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
         self.lines = []
         self._ready = threading.Event()
         self._thread = threading.Thread(target=self._read, daemon=True)
@@ -54,7 +55,8 @@ class Process:
 
     def stop(self):
         if self.proc.poll() is None:
-            self.proc.send_signal(signal.SIGINT)
+            # Windows non sa mandare Ctrl+C a un solo processo: Ctrl+Interr
+            self.proc.send_signal(getattr(signal, "CTRL_BREAK_EVENT", signal.SIGINT))
         try:
             code = self.proc.wait(timeout=20)
         except subprocess.TimeoutExpired:

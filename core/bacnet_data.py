@@ -581,10 +581,6 @@ def _bit(bits, index):
         return False
 
 
-def bits_text(bits, names):
-    return ", ".join(n for i, n in enumerate(names) if _bit(bits, i))
-
-
 def make_bitstring(kind, text):
     """Testo -> BitString del tipo della proprieta': '1,0,0,0', '1000' o i nomi dei bit."""
     raw = str(text or "").strip()

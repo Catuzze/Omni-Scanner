@@ -1115,7 +1115,7 @@ class MonitorMixin:
         # 7.18.4 (prestazioni): fino a 600 campioni x 1000 righe formattati e scritti sul thread
         # dell'interfaccia fermavano la finestra per secondi. Qui si copiano solo i dati (veloce);
         # testo e file nel lavoro, su un file a parte rinominato alla fine (compare solo intero)
-        header = [tr("Ora"), "Slave", tr("Nome"), tr("Tabella"), tr("Indirizzo"), tr("Tipo"), tr("Grezzo"), tr("Valore"), tr("Unità")]
+        header = [tr("Data e ora"), "Slave", tr("Nome"), tr("Tabella"), tr("Indirizzo"), tr("Tipo"), tr("Grezzo"), tr("Valore"), tr("Unità")]
         snapshot = []
         for item in self._monitor_rows.items:
             key = item["key"]
@@ -1161,10 +1161,10 @@ class MonitorMixin:
                     writer = csv.writer(stream, delimiter=";")
                     writer.writerow(header)
                     for item, conf, history in snapshot:
-                        for when, raw, value, _ in history:
+                        for _, raw, value, when in history:
                             # virgola decimale: il separatore di campo è ';' perché il
                             # foglio di calcolo è italiano, e il numero deve seguirlo
-                            writer.writerow([when, item["slave"], item["name"], item["regtype"], item["addressText"],
+                            writer.writerow([when.isoformat(" ", "seconds"), item["slave"], item["name"], item["regtype"], item["addressText"],
                                              item["typeText"], raw, dec.full_number_text(value, conf).replace(".", ","),
                                              item["unit"]])
                 os.replace(partial, path)

@@ -91,7 +91,6 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
     exitDecided = Signal()          # l'app sta per chiudersi (installer avviato): Main.qml non chiede piu'
     connectionErrorChanged = Signal()
     autoReconnectChanged = Signal()
-    metricsChanged = Signal()
     errorCountChanged = Signal()
     statusChanged = Signal()
     # scansione
@@ -234,7 +233,6 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
         self._interp_value = "—"
         self._interp_info = ""
         self._order_preview = []
-        self._selected_info = ""
         self._reader_fields = {
             "slave": self._settings.value("reader/slave", "1"),
             "regtype": self._settings.value("reader/regtype", "Holding Registers"),
@@ -512,7 +510,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             self._endpoint = self._demo_endpoint()
         self.bacnet.retranslate()
         self._network.retranslate()
-        for signal in (self.metricsChanged, self.readerSpecChanged, self.scanChanged, self.monitorChanged,
+        for signal in (self.readerSpecChanged, self.scanChanged, self.monitorChanged,
                        self.exploreChanged, self.diagnosisChanged, self.serverChanged, self.decodeChanged,
                        self.busChanged, self.updateChanged, self.connectionChanged):
             signal.emit()
@@ -990,25 +988,7 @@ class Backend(ReaderMixin, MonitorMixin, ProfileMixin, ViewModel):
             stats = self.engine.get_slave_stats(slave) or {}
             for key in totals:
                 totals[key] += stats.get(key, 0)
-        if totals != self._metrics:
-            self._metrics = totals
-            self.metricsChanged.emit()
-
-    @Property(int, notify=metricsChanged)
-    def requestCount(self):
-        return self._metrics["requests"]
-
-    @Property(int, notify=metricsChanged)
-    def okCount(self):
-        return self._metrics["ok"]
-
-    @Property(int, notify=metricsChanged)
-    def failureCount(self):
-        return self._metrics["errors"] + self._metrics["timeouts"]
-
-    @Property(int, notify=metricsChanged)
-    def timeoutCount(self):
-        return self._metrics["timeouts"]
+        self._metrics = totals
 
     def _on_connection_lost(self, failures):
         """Chiamato dai worker (via _ui) dopo errori di connessione ripetuti."""

@@ -94,6 +94,12 @@ def test_ingresso_si_scrive_solo_fuori_servizio(net, oid, value):
         engine.write(DEVICE, oid, "present-value", value)
 
 
+def test_scrittura_multipla_su_un_ingresso_risponde_il_rifiuto(net):
+    engine, _ = net
+    with pytest.raises(bn.BacnetError, match="write-access-denied"):      # prima: nessuna risposta
+        engine.write_multiple(DEVICE, [("analog-input,1", "present-value", "15", None, None)])
+
+
 def received(seen, prop):
     return [bn.format_value(data[1]) for event, data in seen if event == "value" and data[0] == prop]
 

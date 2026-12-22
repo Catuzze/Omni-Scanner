@@ -113,9 +113,12 @@ def confirm(prompt, yes=False, stdin=None):
     if yes:
         return True
     stdin = stdin or sys.stdin
+    refused = tr("scrittura non confermata: aggiungi --yes per scrivere da uno script")
     if not stdin.isatty():
-        raise CliError(tr("scrittura non confermata: aggiungi --yes per scrivere da uno script"))
+        raise CliError(refused)
     sys.stderr.write(prompt + " [s/N] ")
     sys.stderr.flush()
-    answer = stdin.readline().strip().lower()
-    return answer in ("s", "si", "sì", "y", "yes")
+    answer = stdin.readline()
+    if not answer:                   # fine dell'ingresso: su Windows NUL si dichiara un terminale
+        raise CliError(refused)
+    return answer.strip().lower() in ("s", "si", "sì", "y", "yes")
