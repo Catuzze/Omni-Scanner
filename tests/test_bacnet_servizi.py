@@ -303,6 +303,25 @@ def test_allarmi_riconoscimento_e_notifiche(net):
     while time.monotonic() < deadline and not any(e["toState"] == "normal" for e in events):
         time.sleep(0.1)
     assert any(e["object"] == "analog-input,4" and e["toState"] == "normal" for e in events)
+    # allarme e rientro tutti e due in sospeso: un riconoscimento solo li chiude
+    in_loop(loop, lambda: setattr(pressure, "ackedTransitions", [0, 1, 0]))
+    engine.acknowledge(2001, "analog-input,4")
+    assert [int(b) for b in pressure.ackedTransitions] == [1, 1, 1]
+    # il dispositivo rifiuta la prima: l'altra si riconosce lo stesso, e l'errore arriva
+    in_loop(loop, lambda: setattr(pressure, "ackedTransitions", [0, 1, 0]))
+    real = engine._ask
+
+    def ask(request, *args, **kwargs):
+        if str(getattr(request, "eventStateAcknowledged", "")) == "offnormal":
+            raise bn.BacnetError("error", "rifiutato")
+        return real(request, *args, **kwargs)
+    engine._ask = ask
+    try:
+        with pytest.raises(bn.BacnetError, match="rifiutato"):
+            engine.acknowledge(2001, "analog-input,4")
+    finally:
+        engine._ask = real
+    assert [int(b) for b in pressure.ackedTransitions] == [0, 1, 1]
     assert engine.alarm_subscribe(2001, [1], on=False) == 1
     assert engine.alarm_subscriptions(2001, [1]) == {1: False}
 
@@ -605,6 +624,21 @@ def test_interfaccia_allarmi_e_notifiche(demo):
     assert any("allarme device,2001 AI 4" in i["message"] for i in backend._log.items)
     b.markNotificationsRead()
     assert b.unreadNotifications == 0
+
+
+def test_interfaccia_riconosci_dal_punto_in_esplora(demo):
+    backend, b = demo
+    open_device(b, 1001)
+    b.openObject("analog-input,3")
+    assert wait_for(lambda: not b.propertiesLoading and b.objectDetail.get("unacked") == "allarme")
+    results = []
+    b.writeFinished.connect(lambda ok, message: results.append((ok, message)))
+    b.acknowledgeObject()
+    assert wait_for(lambda: results and not b.propertiesLoading and b.objectDetail.get("unacked") == "")
+    assert results == [(True, "Allarme riconosciuto")]
+    b.openObject("analog-value,1")                       # senza allarmi: niente da riconoscere
+    assert wait_for(lambda: not b.propertiesLoading and b.objectDetail.get("present"))
+    assert b.objectDetail["unacked"] == ""
 
 
 def test_interfaccia_strumenti(demo, tmp_path):

@@ -119,7 +119,7 @@ class AlarmMixin:
             "device": instance, "object": row["object"], "short": row["short"], "name": row.get("name", ""),
             "state": state, "stateText": tr(bn.EVENT_STATES.get(state, state)),
             "ackText": (tr("da riconoscere: ") + ", ".join(missing)) if needs else "riconosciuto",
-            "needsAck": needs, "transition": transition,
+            "needsAck": needs,
             "time": row["times"][bn.TRANSITIONS.index(transition)] or (times[0] if times else ""),
             "value": row.get("value", ""), "priority": str(row["priorities"][index]) if len(row["priorities"]) > index else "",
             "notifyType": {"alarm": tr("allarme"), "event": tr("evento")}.get(row["notifyType"], row["notifyType"]),
@@ -190,25 +190,38 @@ class AlarmMixin:
         if items and self._state == "running":
             self._acknowledge(items)
 
-    def _acknowledge(self, items):
+    @Slot()
+    def acknowledgeObject(self):
+        """Riconosce l'allarme dell'oggetto aperto in Esplora."""
+        if self._state == "running" and self._device >= 0 and self._object_key:
+            self._acknowledge([{"device": self._device, "object": self._object_key,
+                                "short": bn.object_short(bn.parse_object(self._object_key))}], toast=True)
+
+    def _acknowledge(self, items, toast=False):
         def work():
             ok, errors = 0, []
             for item in items:
                 try:
-                    self.engine.acknowledge(item["device"], item["object"], item["transition"])
+                    self.engine.acknowledge(item["device"], item["object"])
                     ok += 1
                 except bn.BacnetError as exc:
                     errors.append(f"device,{item['device']} {item['short']}: {exc.message}")
-            self._ui(self._acknowledged, ok, errors)
+            self._ui(self._acknowledged, items, ok, errors, toast)
 
         self._thread(work)
 
-    def _acknowledged(self, ok, errors):
+    def _acknowledged(self, items, ok, errors, toast):
         if ok:
             self.log(f"BACnet: {plural(ok, 'allarme riconosciuto', 'allarmi riconosciuti')}", "success")
         for error in errors:
             self.log(tr("BACnet: riconoscimento non riuscito: {0}").format(error), "error")
-        self.refreshAlarms()
+        if toast:                                    # il messaggio in Esplora, come per le scritture
+            self.writeFinished.emit(not errors, tr("Riconoscimento non riuscito: {0}").format(errors[0]) if errors
+                                    else tr("Allarme riconosciuto"))
+        if any((i["device"], i["object"]) == (self._device, self._object_key) for i in items):
+            self.reloadObject()
+        if self.alarmsStatus:                        # la pagina Allarmi, se e' gia' stata letta
+            self.refreshAlarms()
 
     @Slot(bool)
     def subscribeAlarms(self, on):

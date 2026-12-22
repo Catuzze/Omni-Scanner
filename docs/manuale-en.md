@@ -78,7 +78,7 @@ Try edits in Demo. A weekly schedule defines normal operation. A calendar groups
 If a displayed value differs from your expectations, check the unit, date, time and active priorities. A higher priority command may override a schedule. Document the discrepancy before making changes.
 ## COV monitor and alarms
 The COV monitor tracks change-of-value notifications from an object. Check that the subscription is active. A stable value may produce no notifications. Compare it with a fresh reading.
-In Alarms review the source, time and state. Acknowledgement records that someone has seen the alarm. Check separately that the cause has been resolved and the condition has cleared.
+In Alarms review the source, time and state. You can also acknowledge an alarm from its point in Explore, with Acknowledge. Acknowledgement records that someone has seen the alarm. Check separately that the cause has been resolved and the condition has cleared.
 > Use the BACnet simulator for bench tests. Close subscriptions and stop the simulation when you finish.
 # BACnet commissioning and MS/TP
 In Tools, Site check reads the objects of the devices found in Explore. It lists objects out of service, reliability other than no-fault-detected, alarms, faults, local overrides, priorities in use and COV increments at 0. The check writes nothing.

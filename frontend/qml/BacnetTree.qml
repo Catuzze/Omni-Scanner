@@ -579,6 +579,13 @@ Rectangle {
                                         "accumulator", "pulse-converter", "character-string-value"].indexOf(root.menuRow.type) >= 0
             onTriggered: bacnet.watch(root.menuRow.key)
         }
+        Action {
+            text: qsTr("Riconosci l'allarme")
+            // il clic destro apre l'oggetto: si accende quando la lettura dice che c'è da riconoscere
+            enabled: bacnet.running && !bacnet.propertiesLoading && bacnet.objectKey === root.menuRow.key
+                     && (bacnet.objectDetail.unacked || "").length > 0
+            onTriggered: bacnet.acknowledgeObject()
+        }
         Action { text: qsTr("Rileggi le proprietà"); enabled: bacnet.running; onTriggered: bacnet.openObject(root.menuRow.key) }
         Action { text: qsTr("Copia il valore"); onTriggered: backend.copyText(root.menuRow.value + (root.menuRow.units ? " " + root.menuRow.units : "")) }
         Action { text: qsTr("Copia l'oggetto (tipo,istanza)"); onTriggered: backend.copyText(root.menuRow.key) }

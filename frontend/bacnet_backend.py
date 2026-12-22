@@ -252,7 +252,7 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
         self._sched_target = None
         # allarmi e notifiche
         self._alarms = ListModel(("device", "object", "short", "name", "state", "stateText", "ackText", "needsAck",
-                                  "transition", "time", "value", "priority", "notifyType", "stale"), self)
+                                  "time", "value", "priority", "notifyType", "stale"), self)
         self._alarms_loading = False
         self._alarms_phase = ""
         self._alarms_generation = 0
@@ -1423,6 +1423,8 @@ class BacnetBackend(AlarmMixin, ToolsMixin, ChecksMixin, ScheduleMixin, DistechM
             detail["present"] = bn.format_value(by_name["present-value"])
         if by_name.get("out-of-service") is not None and not isinstance(by_name["out-of-service"], bn.RawValue):
             detail["outOfService"] = bool(by_name["out-of-service"])
+        detail["unacked"] = ", ".join(tr(bn.TRANSITION_NAMES[t])
+                                      for t in bn.unacked_transitions(by_name.get("acked-transitions")))
         return detail
 
     @Slot(str, str, str, str)
