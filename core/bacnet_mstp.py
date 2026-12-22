@@ -64,7 +64,7 @@ class SerialLine:
 
     def read(self, size, timeout):
         """Torna appena arriva qualcosa. pyserial con read(size) aspetta tutti i byte o tutto il
-        tempo: fino alla 7.32 ogni frame si leggeva a tempo scaduto e il token si perdeva (7.33)."""
+        tempo: fino alla 7.32.0 ogni frame si leggeva a tempo scaduto e il token si perdeva (7.32.1)."""
         if abs(timeout - self._timeout) > 0.001:
             self._port.timeout = timeout
             self._timeout = timeout
