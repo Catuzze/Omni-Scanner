@@ -37,7 +37,7 @@ jobs:
           omni --help
           python -m omni_cli --version
       - name: Prove
-        run: python -m pytest -q tests/test_cli_*.py tests/test_lingua.py tests/test_network.py tests/test_capture.py tests/test_decoding.py tests/test_linux_core.py tests/test_linux_grafica.py
+        run: python -m pytest -q tests/test_cli_*.py tests/test_bacnet*.py tests/test_lingua.py tests/test_network.py tests/test_capture.py tests/test_decoding.py tests/test_linux_core.py tests/test_linux_grafica.py
         env:
           QT_QPA_PLATFORM: offscreen
   # La riga di comando non deve portare Qt: si installa in un ambiente pulito, senza extra "gui"
